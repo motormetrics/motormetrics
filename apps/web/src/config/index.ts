@@ -52,13 +52,7 @@ export const ALL_EV_FUEL_TYPES: string[] = [
 // =============================================================================
 // UI Constants
 // =============================================================================
-export const announcements: Announcement[] = [
-  {
-    title: "SG Cars Trends is now MotorMetrics",
-    description:
-      "sgcarstrends.com links stop working on 1 December 2026, so please update your bookmarks to motormetrics.app.",
-  },
-];
+export const announcements: Announcement[] = [];
 
 // =============================================================================
 // Cache Keys
