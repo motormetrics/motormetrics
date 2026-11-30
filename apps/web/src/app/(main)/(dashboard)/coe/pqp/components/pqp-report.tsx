@@ -12,6 +12,7 @@ import {
   monthsCaption,
   type PQPCategoryRate,
   ratesCaption,
+  renewalsCaption,
   trendCaption,
 } from "@web/app/(main)/(dashboard)/coe/pqp/components/pqp-captions";
 import {
@@ -19,6 +20,7 @@ import {
   type PQPSeries,
   type PQPTrendPoint,
 } from "@web/app/(main)/(dashboard)/coe/pqp/components/pqp-chart";
+import { TrendViewTabs } from "@web/app/(main)/(dashboard)/coe/pqp/components/pqp-filters";
 import {
   PQPPremiumBars,
   type PQPPremiumPoint,
@@ -97,13 +99,17 @@ async function loadCategoryRates(): Promise<
 export async function PQPCalculator() {
   const { trendData } = await loadPqpData();
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full rounded-md" />}>
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
       <RenewalCalculator rates={trendData} />
     </Suspense>
   );
 }
 
-/** Figure 1: every category's PQP by month, at the selected term. */
+/**
+ * Figure 1: every category's PQP by month at the selected term, or how many
+ * COEs were renewed for that term each month. The switch changes only this
+ * figure, so it sits in the figure's head.
+ */
 export function PQPTrend({ searchParams }: PQPPageProps) {
   return (
     <section className={SECTION} id="pqp-trend">
@@ -115,38 +121,88 @@ export function PQPTrend({ searchParams }: PQPPageProps) {
         }
         eyebrow="Figure 1 · Trend"
         title={
-          <>
-            PQP by month,{" "}
-            <SelectedLabel part="term" searchParams={searchParams} /> renewal
-          </>
+          <Suspense fallback="PQP by month, 10-year renewal">
+            <TrendTitle searchParams={searchParams} />
+          </Suspense>
+        }
+        trailing={
+          <Suspense fallback={<Skeleton className="h-10 w-48" />}>
+            <TrendViewTabs />
+          </Suspense>
         }
       />
       <SectionErrorBoundary title="PQP trend unavailable">
-        <Suspense fallback={<Skeleton className="h-96 w-full rounded-md" />}>
+        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
           <TrendChart searchParams={searchParams} />
         </Suspense>
       </SectionErrorBoundary>
       <SourceNote>
-        Source: LTA via DataMall · PQP published for each month,{" "}
-        <SelectedLabel part="term" searchParams={searchParams} /> renewal.
-        Y-axis does not start at zero. Hover or tap for values.
+        <Suspense fallback="Source: LTA via DataMall · PQP published for each month, 10-year renewal. Y-axis does not start at zero. Hover or tap for values.">
+          <TrendSource searchParams={searchParams} />
+        </Suspense>
       </SourceNote>
     </section>
   );
 }
 
+async function TrendTitle({ searchParams }: PQPPageProps) {
+  const { term, trend } = await loadPqpView(searchParams);
+  return trend === "renewals"
+    ? `COEs renewed by month, ${term}-year`
+    : `PQP by month, ${term}-year renewal`;
+}
+
+async function TrendSource({ searchParams }: PQPPageProps) {
+  const { term, trend } = await loadPqpView(searchParams);
+  return trend === "renewals"
+    ? `Source: LTA via DataMall · COE revalidations (renewals) for ${term} years, by month. LTA publishes these a month or two behind the PQP. Hover or tap for values.`
+    : `Source: LTA via DataMall · PQP published for each month, ${term}-year renewal. Y-axis does not start at zero. Hover or tap for values.`;
+}
+
 async function TrendCaption({ searchParams }: PQPPageProps) {
-  const { category, rates } = await loadPqpView(searchParams);
-  return trendCaption(`Category ${category}`, rates) ?? null;
+  const { category, rates, renewals, term, trend } =
+    await loadPqpView(searchParams);
+  const caption =
+    trend === "renewals"
+      ? renewalsCaption(`Category ${category}`, term, renewals)
+      : trendCaption(`Category ${category}`, rates);
+  return caption ?? null;
 }
 
 async function TrendChart({ searchParams }: PQPPageProps) {
-  const { ascending, category, factor } = await loadPqpView(searchParams);
-
+  const view = await loadPqpView(searchParams);
   const series: PQPSeries[] = PQP_CATEGORY_KEYS.map((key) => ({
     key: categoryName(key),
     label: `Category ${key}`,
   }));
+
+  if (view.trend === "renewals") {
+    const data: PQPTrendPoint[] = view.renewals.map((point, index) => ({
+      label: formatChartMonth(point.month),
+      title: formatMonth(point.month),
+      year:
+        index === 0 || point.month.endsWith("-01")
+          ? point.month.slice(0, 4)
+          : "",
+      ...point.counts,
+    }));
+    const ticks = axisTicks(
+      view.renewals.flatMap((point) => Object.values(point.counts)),
+      { zero: true },
+    );
+
+    return (
+      <PQPChart
+        data={data}
+        selected={categoryName(view.category)}
+        series={series}
+        ticks={ticks}
+        unit="count"
+      />
+    );
+  }
+
+  const { ascending, category, factor } = view;
   const data: PQPTrendPoint[] = ascending.map((point, index) => ({
     label: formatChartMonth(point.month),
     title: formatMonth(point.month),
@@ -186,7 +242,7 @@ export function PQPRates({ searchParams }: PQPPageProps) {
         title={<RatesTitle />}
       />
       <SectionErrorBoundary title="PQP rates unavailable">
-        <Suspense fallback={<Skeleton className="h-40 w-full rounded-md" />}>
+        <Suspense fallback={<Skeleton className="h-40 w-full" />}>
           <RatesTable searchParams={searchParams} />
         </Suspense>
       </SectionErrorBoundary>
@@ -262,7 +318,7 @@ export function PQPCompare({ searchParams }: PQPPageProps) {
         title="PQP against the closing premium"
       />
       <SectionErrorBoundary title="Comparison unavailable">
-        <Suspense fallback={<Skeleton className="h-56 w-full rounded-md" />}>
+        <Suspense fallback={<Skeleton className="h-56 w-full" />}>
           <CompareBars searchParams={searchParams} />
         </Suspense>
       </SectionErrorBoundary>
@@ -325,7 +381,7 @@ export function PQPMonths({ searchParams }: PQPPageProps) {
         title="Published PQP per category"
       />
       <SectionErrorBoundary title="Monthly rates unavailable">
-        <Suspense fallback={<Skeleton className="h-96 w-full rounded-md" />}>
+        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
           <MonthRows searchParams={searchParams} />
         </Suspense>
       </SectionErrorBoundary>
@@ -357,7 +413,7 @@ async function MonthRows({ searchParams }: PQPPageProps) {
 
   return (
     <div className="flex max-w-3xl flex-col">
-      <div className="flex items-end gap-3.5 border-border border-b px-3 pb-2.5 font-semibold text-muted text-xs max-md:px-1.5">
+      <div className="flex items-end gap-4 px-4 pb-2 font-semibold text-muted text-xs max-md:px-2">
         <span className="min-w-0 flex-1">Month</span>
         {PQP_CATEGORY_KEYS.map((key) => (
           <span className={MONTH_CELL} key={key}>
@@ -371,7 +427,7 @@ async function MonthRows({ searchParams }: PQPPageProps) {
           return (
             <li
               className={cn(
-                "flex items-center gap-3.5 border-separator border-b px-3 py-2.5 max-md:px-1.5",
+                "flex items-center gap-4 px-4 py-2 max-md:px-2",
                 row.month === latestMonth && "bg-surface-secondary",
               )}
               key={row.key}
@@ -422,11 +478,11 @@ export function PQPTradeoffs() {
       <dl className="flex flex-col border-border border-t">
         {RENEWAL_TRADEOFFS.map(({ label, note }) => (
           <div
-            className="flex items-baseline gap-5 border-separator border-b py-3 max-md:flex-col max-md:gap-1"
+            className="flex items-baseline gap-4 py-4 max-md:flex-col max-md:gap-1"
             key={label}
           >
             <dt className="w-44 shrink-0 font-semibold text-sm">{label}</dt>
-            <dd className="text-muted-strong text-sm">{note}</dd>
+            <dd className="text-foreground text-sm">{note}</dd>
           </div>
         ))}
       </dl>

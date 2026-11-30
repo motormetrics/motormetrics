@@ -1,4 +1,3 @@
-import { Typography } from "@heroui/react";
 import {
   loadMakeRows,
   summariseLeaders,
@@ -9,19 +8,21 @@ import {
   TopMakesFigure,
 } from "@web/app/(main)/(dashboard)/components/car-figures";
 import {
+  CarCategoriesTrendFigure,
   CoePremiumsFigure,
-  PqpFigure,
 } from "@web/app/(main)/(dashboard)/components/coe-figures";
 import { buildHomeFaqs } from "@web/app/(main)/(dashboard)/components/faq-data";
 import {
-  MarketHero,
-  MarketKeyNumbers,
+  MarketAsOf,
+  NewCarsKeyNumbers,
+  PqpKeyNumbers,
 } from "@web/app/(main)/(dashboard)/components/market-head";
 import { MarketLinks } from "@web/app/(main)/(dashboard)/components/market-links";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
 import { Hairline, OverviewPage } from "@web/components/shared/overview";
 import { PageFaq } from "@web/components/shared/page-faq";
-import { SharePill } from "@web/components/shared/share-pill";
+import { PageHead } from "@web/components/shared/page-head";
+import { PageBody, RelatedLinks } from "@web/components/shared/page-layout";
 import { StructuredData } from "@web/components/structured-data";
 import { LOGO_URL, SITE_TITLE, SITE_URL, SUPPORT_EMAIL } from "@web/config";
 import { BRAND_SOCIAL_PROFILE_URLS } from "@web/config/socials";
@@ -128,70 +129,51 @@ async function HomeFaq() {
 
 export default function HomePage() {
   return (
-    <>
+    <OverviewPage className="gap-8 max-md:gap-6">
       <StructuredData data={webSiteSchema} />
       <OrganizationStructuredData />
 
-      <OverviewPage className="gap-10 max-md:gap-7">
-        {/* Direction D's head: eyebrow, title, the Category A range hero,
-            lead and source, with the key numbers beside it once the page is
-            wide and under it before then. Everything on this page reads
-            cached data only, so it is all part of the static shell and no
-            section needs a Suspense boundary. */}
-        <div className="@container">
-          <div className="grid @7xl:grid-cols-2 @7xl:gap-16 gap-10">
-            <div className="flex min-w-0 flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <Typography.Paragraph
-                  className="uppercase"
-                  color="muted"
-                  size="xs"
-                  weight="semibold"
-                >
-                  Singapore car market
-                </Typography.Paragraph>
-                <Typography.Heading level={1}>
-                  Market overview
-                </Typography.Heading>
-              </div>
-              <SectionErrorBoundary title="Headline figures unavailable">
-                <MarketHero />
-              </SectionErrorBoundary>
-              <div>
-                <SharePill title="Market overview" />
-              </div>
-            </div>
-            <SectionErrorBoundary title="Key numbers unavailable">
-              <MarketKeyNumbers />
-            </SectionErrorBoundary>
-          </div>
-        </div>
+      {/* The home page always reports the latest month and exercise: it has
+          no month parameter, so the head carries no scope control and the
+          sidebar no filters. Everything here reads cached data only, so it is
+          all part of the static shell and no section needs a Suspense
+          boundary. */}
+      <PageHead sub={<MarketAsOf />} title="Singapore car market" />
 
-        {/* COE and PQP lead the car figures, as the navigation does. */}
+      <PageBody
+        rail={
+          <>
+            <SectionErrorBoundary title="PQP rates unavailable">
+              <PqpKeyNumbers />
+            </SectionErrorBoundary>
+            <SectionErrorBoundary title="Key numbers unavailable">
+              <NewCarsKeyNumbers />
+            </SectionErrorBoundary>
+          </>
+        }
+      >
+        {/* COE leads the car figures, as the navigation does. */}
         <SectionErrorBoundary title="COE premiums unavailable">
           <CoePremiumsFigure />
         </SectionErrorBoundary>
-
         <Hairline />
-
-        <SectionErrorBoundary title="PQP rates unavailable">
-          <PqpFigure />
+        <SectionErrorBoundary title="Category A and B premiums unavailable">
+          <CarCategoriesTrendFigure />
         </SectionErrorBoundary>
-
         <Hairline />
-
         <SectionErrorBoundary title="Fuel types unavailable">
           <FuelMixFigure />
         </SectionErrorBoundary>
-
         <Hairline />
-
-        <SectionErrorBoundary title="Top makes unavailable">
+        <SectionErrorBoundary title="Leading makes unavailable">
           <TopMakesFigure />
         </SectionErrorBoundary>
+      </PageBody>
 
+      {/* Sections the artboard does not draw sit below the two columns, so
+          that on a narrow screen the key figures come before them. */}
+      <PageBody>
         <Hairline />
-
         <SectionErrorBoundary title="Vehicle figures unavailable">
           <RoadFigure />
         </SectionErrorBoundary>
@@ -199,7 +181,17 @@ export default function HomePage() {
         <MarketLinks />
 
         <HomeFaq />
-      </OverviewPage>
-    </>
+      </PageBody>
+
+      <RelatedLinks
+        links={[
+          { href: "/coe", label: "COE bidding results" },
+          { href: "/coe/pqp", label: "PQP rates" },
+          { href: "/cars", label: "New registrations" },
+          { href: "/cars/makes", label: "Makes" },
+          { href: "/learn", label: "Guides" },
+        ]}
+      />
+    </OverviewPage>
   );
 }

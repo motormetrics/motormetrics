@@ -33,8 +33,9 @@ export const siteCardImages = cardImages(
 );
 
 /**
- * Static section cards in `public/og`: one per section, shared by its index
- * and detail pages, so sharing a page costs no render.
+ * Section cards: one per section, shared by its index and detail pages. The
+ * route at `app/og/[card]` draws each once at build time, so sharing a page
+ * costs no render.
  */
 export const makesCardImages = cardImages(
   "/og/makes.png",
@@ -43,14 +44,6 @@ export const makesCardImages = cardImages(
 export const compareMakesCardImages = cardImages(
   "/og/compare-makes.png",
   "Compare car makes side by side - MotorMetrics",
-);
-export const fuelTypesCardImages = cardImages(
-  "/og/fuel-types.png",
-  "Petrol, hybrid and electric, by the numbers - MotorMetrics",
-);
-export const vehicleTypesCardImages = cardImages(
-  "/og/vehicle-types.png",
-  "SUVs, sedans, hatchbacks and more - MotorMetrics",
 );
 export const learnCardImages = cardImages(
   "/og/learn.png",

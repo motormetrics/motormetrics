@@ -7,12 +7,22 @@ export {
 export { cars, type InsertCar, type SelectCar } from "./cars";
 export {
   coe,
+  coeInterimResults,
+  coeResults,
   type InsertCOE,
+  type InsertCoeInterimResult,
   type InsertPqp,
   pqp,
   type SelectCOE,
+  type SelectCoeInterimResult,
+  type SelectCoeResult,
   type SelectPqp,
 } from "./coe";
+export {
+  coeRevalidation,
+  type InsertCoeRevalidation,
+  type SelectCoeRevalidation,
+} from "./coe-revalidation";
 export {
   deregistrations,
   type InsertDeregistration,

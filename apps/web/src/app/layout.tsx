@@ -4,19 +4,16 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Providers } from "@web/app/providers";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@web/config";
 import { BotIdClient } from "botid/client";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { baseOpenGraph, baseTwitter } from "@web/lib/metadata/social";
 
-// Geist is the single family across the app. The wordmark is outlined Urbanist,
-// so the logo keeps its face without the site loading a second font.
-// Exposed as a CSS variable so globals.css can map --font-sans onto it.
+// Geist is the single family across the app, the wordmark included.
 const geist = Geist({
   subsets: ["latin"],
-  variable: "--font-geist",
 });
 
 const title = `${SITE_TITLE} (formerly SG Cars Trends)`;
@@ -32,6 +29,12 @@ const protectedRoutes = [
     },
   },
 ];
+
+// The browser's own chrome takes the shell's Deep Blue band, the same in both
+// themes, as the web manifest does.
+export const viewport: Viewport = {
+  themeColor: "#062F5C",
+};
 
 export const metadata: Metadata = {
   metadataBase: url,
@@ -75,13 +78,13 @@ const RootLayout = ({ children }: { children: ReactNode }) => {
   return (
     <html
       lang="en"
-      className={cn("antialiased motion-safe:scroll-smooth", geist.variable)}
+      className={cn("antialiased motion-safe:scroll-smooth", geist.className)}
       data-scroll-behavior="smooth"
     >
       <head>
         <BotIdClient protect={protectedRoutes} />
       </head>
-      <body className="bg-background text-foreground">
+      <body>
         <Providers>
           <NuqsAdapter>{children}</NuqsAdapter>
         </Providers>

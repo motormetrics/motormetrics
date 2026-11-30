@@ -25,19 +25,19 @@ export function PremiumRangeBar({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-3">
+      <div className="flex items-baseline gap-2">
         <span className="font-semibold text-sm">{label}</span>
         <SourceNote className="ml-auto whitespace-nowrap tabular-nums">
           spread {formatCurrency(high.premium - low.premium)}
         </SourceNote>
       </div>
-      <div className="relative h-3 border-border border-l bg-surface-secondary">
+      <div className="relative h-3 border-border border-l bg-default">
         <span
           className="absolute inset-y-0 bg-chart-1"
           style={{ left: `${left.toFixed(1)}%`, width: `${width.toFixed(1)}%` }}
         />
       </div>
-      <div className="flex flex-wrap gap-3 text-muted-strong text-sm tabular-nums">
+      <div className="flex flex-wrap gap-4 text-foreground text-sm tabular-nums">
         <span>
           Low{" "}
           <span className="font-semibold text-foreground">

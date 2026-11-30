@@ -1,0 +1,240 @@
+"use client";
+
+import { Breadcrumbs, Card, Chip, Link, Typography } from "@heroui/react";
+import { Sidebar } from "@heroui-pro/react";
+import {
+  LogoMark,
+  MARK_ACCENT_ON_DARK,
+  Wordmark,
+} from "@web/components/brand-logo";
+import { FOOTER_NAV_ITEMS, SIDEBAR_GROUPS } from "@web/config/navigation";
+import NextLink from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+
+const matchesPath = (pathname: string, url: string) =>
+  url === "/"
+    ? pathname === "/"
+    : pathname === url || pathname.startsWith(`${url}/`);
+
+// The longest matching url wins, so /cars/makes lights up Makes rather than
+// New registrations (/cars) as well.
+const getCurrentUrl = (pathname: string) =>
+  SIDEBAR_GROUPS.flatMap(({ items }) => items)
+    .filter(({ url }) => matchesPath(pathname, url))
+    .sort((a, b) => b.url.length - a.url.length)[0]?.url;
+
+/**
+ * Where the page sits in the sidebar: its group, then its section. Pages
+ * under a section (a make, a guide, a post) show the section, as the sidebar
+ * does. A group of one has no label of its own, and a page outside the
+ * sidebar (About, Contact) is named from the footer links.
+ */
+const getCrumbs = (pathname: string, currentUrl?: string) => {
+  const group = SIDEBAR_GROUPS.find(({ items }) =>
+    items.some(({ url }) => url === currentUrl),
+  );
+  const item = group?.items.find(({ url }) => url === currentUrl);
+
+  if (!group || !item) {
+    const page = FOOTER_NAV_ITEMS.find(({ href }) => href === pathname);
+    return page ? [page.label] : [];
+  }
+
+  return [...(group.items.length > 1 ? [group.label] : []), item.title];
+};
+
+/** The bars and the wordmark in white, as the brand sheet sets them on deep blue. */
+function Brand() {
+  return (
+    <NextLink
+      aria-label="MotorMetrics home"
+      className="flex shrink-0 items-center gap-2 px-1 py-2 no-underline"
+      href="/"
+    >
+      <LogoMark inner={MARK_ACCENT_ON_DARK} outer="#FFFFFF" size={26} />
+      <Wordmark className="text-lg" colour="#FFFFFF" />
+    </NextLink>
+  );
+}
+
+/**
+ * The groups, written once and rendered twice: `Sidebar` on desktop and
+ * `Sidebar.Mobile` on phones. `idSuffix` keeps the two trees' row ids apart.
+ */
+function Groups({
+  currentUrl,
+  idSuffix = "",
+}: {
+  currentUrl?: string;
+  idSuffix?: string;
+}) {
+  return SIDEBAR_GROUPS.map(({ icon: Icon, items, label }) => {
+    const isSolo = items.length === 1;
+
+    return (
+      <Sidebar.Group key={label}>
+        {isSolo ? null : (
+          <Sidebar.GroupLabel className="flex items-center gap-2 uppercase">
+            <Icon aria-hidden="true" className="size-4" />
+            {label}
+          </Sidebar.GroupLabel>
+        )}
+        <Sidebar.Menu aria-label={label}>
+          {items.map(({ title, url }) => (
+            <Sidebar.MenuItem
+              href={url}
+              id={`${url}${idSuffix}`}
+              isCurrent={url === currentUrl}
+              key={url}
+              textValue={title}
+            >
+              {isSolo ? (
+                <Sidebar.MenuIcon>
+                  <Icon className="size-4" />
+                </Sidebar.MenuIcon>
+              ) : null}
+              {/* Rows under a label line up with the label's text, past its icon. */}
+              <Sidebar.MenuLabel className={isSolo ? undefined : "ps-6"}>
+                {title}
+              </Sidebar.MenuLabel>
+            </Sidebar.MenuItem>
+          ))}
+        </Sidebar.Menu>
+      </Sidebar.Group>
+    );
+  });
+}
+
+/**
+ * What is new on the site, above the source line. Temporary: remove it once the
+ * COE renewals data has been out for a month or so (around 2027-01-01).
+ *
+ * Transparent on the Deep Blue band: inside the sidebar `--default` and
+ * `--separator` are the band's own tint and rule, and the text takes the band's
+ * foreground, so a default (white) card would carry light text.
+ */
+function WhatsNew() {
+  return (
+    <Card
+      className="gap-2 border border-separator bg-default"
+      variant="transparent"
+    >
+      <Card.Header className="gap-1">
+        <Chip color="accent" size="sm" variant="primary">
+          New
+        </Chip>
+        <Typography.Heading className="text-sm" level={4}>
+          COE renewals
+        </Typography.Heading>
+        <Typography.Paragraph color="muted" size="sm">
+          See how many owners renew their COE each month.
+        </Typography.Paragraph>
+      </Card.Header>
+      <Card.Footer>
+        {/* The site's link colour is the accent, which sinks into the band. */}
+        <Link
+          className="text-foreground text-xs underline"
+          href="/coe/pqp?trend=renewals#pqp-trend"
+        >
+          View on PQP rates
+        </Link>
+      </Card.Footer>
+    </Card>
+  );
+}
+
+function Source() {
+  return (
+    <Typography.Paragraph
+      className="border-separator border-t px-2 pt-4"
+      color="muted"
+      size="xs"
+    >
+      Data from LTA via DataMall.
+    </Typography.Paragraph>
+  );
+}
+
+/**
+ * HeroUI Pro's inset sidebar: a Deep Blue band around the page's card, the
+ * same in both themes (the band's colours are set in globals.css, as the
+ * sidebar has no colour tokens of its own). The router is passed to the
+ * provider so menu items navigate client-side.
+ */
+export function InsetVariant({
+  announcement,
+  children,
+}: {
+  /** Site-wide notice, at the top of the content area. */
+  announcement?: ReactNode;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const currentUrl = getCurrentUrl(pathname);
+  const crumbs = getCrumbs(pathname, currentUrl);
+
+  return (
+    <Sidebar.Provider
+      collapsible="offcanvas"
+      navigate={router.push}
+      variant="inset"
+    >
+      <Sidebar>
+        <Sidebar.Header>
+          <Brand />
+        </Sidebar.Header>
+        <Sidebar.Content>
+          <Groups currentUrl={currentUrl} />
+        </Sidebar.Content>
+        <Sidebar.Footer>
+          <WhatsNew />
+          <Source />
+        </Sidebar.Footer>
+      </Sidebar>
+      <Sidebar.Mobile>
+        <Sidebar.Header>
+          <Brand />
+        </Sidebar.Header>
+        <Sidebar.Content>
+          <Groups currentUrl={currentUrl} idSuffix="-mobile" />
+        </Sidebar.Content>
+        <Sidebar.Footer>
+          <WhatsNew />
+          <Source />
+        </Sidebar.Footer>
+      </Sidebar.Mobile>
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Phones: the band becomes a strip with the logo and the menu button. */}
+        <div className="shell-band flex items-center justify-between px-4 py-2 md:hidden">
+          <Brand />
+          <Sidebar.Trigger />
+        </div>
+        <Sidebar.Main className="bg-background">
+          <div className="flex items-center gap-2 px-4 pt-4 max-md:hidden md:px-10">
+            <Sidebar.Trigger />
+            <Breadcrumbs className="min-w-0">
+              {crumbs.map((label, index) => (
+                <Breadcrumbs.Item
+                  className={
+                    index === crumbs.length - 1 ? "font-semibold" : "text-muted"
+                  }
+                  key={label}
+                >
+                  {label}
+                </Breadcrumbs.Item>
+              ))}
+            </Breadcrumbs>
+          </div>
+          {/* grid-cols-1 lets the column shrink below its content's width,
+              so a long unbroken row cannot widen the page on phones. */}
+          <div className="grid grid-cols-1 gap-4 p-4 md:px-10 md:pb-10">
+            {announcement}
+            {children}
+          </div>
+        </Sidebar.Main>
+      </div>
+    </Sidebar.Provider>
+  );
+}

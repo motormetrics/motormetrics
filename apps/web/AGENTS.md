@@ -48,14 +48,16 @@ Blog actions are **mutations only** (view incrementing, tag updates); blog reads
 
 ### Data Architecture
 
-**Cache Components** (Next.js 16): data-fetching queries use `"use cache: remote"` with `cacheLife("max")` and
+**Cache Components** (Next.js 16): data-fetching queries use plain `"use cache"` with `cacheLife("max")` and
 granular cache tags (e.g. `cars:month:2024-01`, `coe:period:12m`). The custom "max" profile is defined in
-`next.config.ts`. See the `cache-components` skill for implementation patterns.
+`next.config.ts`.
 
-**Why `remote`, not plain `"use cache"`**: at request time, plain `"use cache"` stores entries in a per-instance
-in-memory handler, which never persists across serverless invocations. Every request outside the static shell
-(anything reading `searchParams`) re-ran every query against Neon. `"use cache: remote"` writes to the shared
-Vercel Data Cache instead, while still prerendering into the static shell where possible.
+**When to use `"use cache: remote"`**: only per function, and only when measurement shows a request-time query is
+slow or putting pressure on Neon. Plain `"use cache"` prerenders into the static shell, but at request time
+(anything reading `searchParams`) it is in-memory per instance, so it is not shared across serverless invocations.
+`"use cache: remote"` is shared through Vercel's Runtime Cache, which caps items at 2 MB. Today only the EV charging
+live summary, price rankings and location utilisation queries use it; queries keyed on month pairs or date ranges
+gain almost nothing from it.
 
 **Why "max" (30-day stale/revalidate, 1-year expire)**: data updates monthly, so this yields ~2 regenerations/month
 (1 automatic + 1 on-demand) versus ~30 with daily checks — roughly **15x less** Vercel Fluid Compute. Do not shorten
@@ -168,8 +170,7 @@ the Next.js metadata template in `src/app/layout.tsx`:
     - Homepage `/` and `/about` — via `title.absolute` (bypasses the template).
     - All `openGraph.title` / `twitter.title` (social cards have no length penalty).
 - **Evergreen titles for "latest data" pages**: pages backed by a stable URL that renders
-  the latest month (`/cars/registrations`, `/cars/fuel-types`, `/cars/vehicle-types`,
-  `/cars/deregistrations`) use a fixed, keyword-focused `<title>` with **no month prefix**.
+  the latest month (`/cars`, `/cars/deregistrations`) use a fixed, keyword-focused `<title>` with **no month prefix**.
   The month lives in the H1 and meta description instead. Their `alternates.canonical` and
   `openGraph.url` must point to the **clean path** (no `?month=`) so all query-param
   variants consolidate to one indexed page.
@@ -241,10 +242,11 @@ Every other page names a static image in its `openGraph` block, because a page's
 discards any image inherited from a parent segment; Next.js reuses it for `twitter:image`. The
 constants are in `@web/lib/metadata/social`:
 
-- Makes, make comparisons, fuel types, vehicle types and the learn index use a section card
-  (`makesCardImages`, `learnCardImages`, …): a PNG in `public/og` shared by the section's index and
-  detail pages, so it costs no render. They were drawn once with the `Article` card (pill, title, one
-  line, no date); redraw one the same way if its copy changes.
+- Makes, make comparisons and the learn index use a section card
+  (`makesCardImages`, `learnCardImages`, …): one image shared by the section's index and detail
+  pages. The route handler at `src/app/og/[card]/route.tsx` draws them with the `Article` card (pill,
+  title, one line, no date) and prerenders each at build time through `generateStaticParams`, so
+  they cost no render and follow the shared frame. Their copy lives in that file.
 - About, advertise, brand, contact and legal use `siteCardImages`, the root `/opengraph-image`.
 
 Social referrals were under 1% of visitors and none landed on make, fuel-type, vehicle-type,
@@ -287,9 +289,15 @@ Web-specific variables (see root `AGENTS.md` for the cross-cutting ones):
   production via the dashboard or `vercel flags enable|disable --environment`. Keys:
   `advertise-page`. (`advertise-nav` and `blog-nav` were removed: they were
   read at request time in the main layout, which pulled every page out of the static shell.)
+- `NEON_REALTIME_SECRET` / `NEON_REALTIME_URL`: Neon Realtime, per Neon branch (enable it
+  with `neon realtime enable`; `neon env pull --service realtime` writes both). `/api/coe/live` seals
+  the same-day COE results query with the secret; `CoeResultsLive` opens the WebSocket at the URL during
+  the weekday results window. Without them the live refresh is off and pages still show interim results
+  on load
 - `QSTASH_TOKEN` / `QSTASH_CURRENT_SIGNING_KEY` / `QSTASH_NEXT_SIGNING_KEY`: Upstash QStash. The
   hourly (`0 * * * *`) `ev-charging-live` schedule lives in QStash, not `vercel.ts` crons; it forwards
-  `CRON_SECRET` as the bearer token so the route needs no QStash-specific verification
+  `CRON_SECRET` as the bearer token so the route needs no QStash-specific verification. So does the
+  weekday `coe-interim-results` schedule (`5-45/10 8 * * 1-5` UTC), which fills `coe_interim_results`
 - `VERCEL_ENV`: social media redirects and production-only features activate only when this is `"production"`
 - `NEXT_PUBLIC_VERCEL_URL`: client-side deployment URL, without the `https://` protocol. `SITE_URL` falls back to it
   when `NEXT_PUBLIC_SITE_URL` is unset

@@ -1,13 +1,13 @@
 import { Skeleton } from "@heroui/react";
 import { MdxLink } from "@web/app/(main)/(site)/blog/components/mdx-components";
 import { GuideHead } from "@web/app/(main)/(site)/learn/[slug]/components/guide-head";
-import { KeyTerms } from "@web/app/(main)/(site)/learn/[slug]/components/key-terms";
-import { RelatedGuides } from "@web/app/(main)/(site)/learn/[slug]/components/related-guides";
 import {
+  GUIDES,
   getAllGuideSlugs,
   getGuideBySlug,
 } from "@web/app/(main)/(site)/learn/lib/guides";
 import { Hairline, OverviewPage } from "@web/components/shared/overview";
+import { RelatedLinks } from "@web/components/shared/page-layout";
 import { StructuredData } from "@web/components/structured-data";
 import { SITE_TITLE, SITE_URL } from "@web/config";
 import { generateBreadcrumbSchema } from "@web/lib/metadata";
@@ -88,7 +88,7 @@ async function GuideContent({
   cacheTag(`learn:${slug}`);
 
   return (
-    <article className="prose dark:prose-invert max-w-prose prose-headings:scroll-mt-24 prose-headings:font-bold prose-a:text-accent-strong prose-headings:text-foreground prose-li:text-muted-strong prose-p:text-muted-strong prose-strong:text-foreground prose-td:text-muted-strong prose-th:text-muted prose-th:text-xs prose-p:leading-relaxed prose-headings:tracking-tight">
+    <article className="prose dark:prose-invert max-w-prose prose-headings:scroll-mt-24 prose-headings:font-bold prose-a:text-accent prose-headings:text-foreground prose-li:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-td:text-foreground prose-th:text-muted prose-th:text-xs prose-p:leading-relaxed prose-headings:tracking-tight">
       <MDXRemote
         components={{ a: MdxLink }}
         source={content}
@@ -121,7 +121,7 @@ async function GuideContent({
  */
 export default function GuidePage({ params }: PageProps) {
   return (
-    <OverviewPage className="gap-10 max-md:gap-7">
+    <OverviewPage className="mx-auto max-w-5xl gap-8 max-md:gap-6">
       <Suspense fallback={<GuideSkeleton />}>
         <Guide params={params} />
       </Suspense>
@@ -215,13 +215,21 @@ async function Guide({ params }: PageProps) {
 
       <GuideContent content={guide.content} slug={guide.slug} />
 
-      <Hairline />
-
-      <KeyTerms guide={guide} />
-
-      <Hairline />
-
-      <RelatedGuides guide={guide} />
+      {/* The guide ends as the data pages do: the pages carrying its live
+          figures, then the guides it leans on, as one row of links. */}
+      <RelatedLinks
+        links={[
+          ...guide.relatedLinks,
+          ...GUIDES.filter(
+            ({ slug, term }) =>
+              slug !== guide.slug && guide.relatedTerms.includes(term),
+          ).map(({ slug, term }) => ({
+            href: `/learn/${slug}`,
+            label: `Guide: ${term}`,
+          })),
+          { href: "/learn", label: "All guides" },
+        ]}
+      />
     </>
   );
 }

@@ -74,7 +74,7 @@ COE premiums fluctuate based on supply and demand. Key factors affecting prices:
 - **New model launches**: Popular models can spike demand in specific categories
 - **Speculation**: Some buyers time purchases based on expected price movements
 
-Check our [COE Premiums](/coe/premiums) page for the latest prices and trends.
+Check our [COE premium history](/coe/results) page for the latest prices and trends.
 
 ## COE Renewal (PQP)
 
@@ -116,9 +116,9 @@ Your deposit is returned, and you can bid again in the next exercise.
 - [PQP](/learn/pqp): Prevailing Quota Premium`,
     relatedTerms: ["ARF", "PARF", "OMV", "PQP"],
     relatedLinks: [
-      { label: "Current COE Premiums", href: "/coe/premiums" },
-      { label: "COE Price History", href: "/coe/results" },
-      { label: "PQP Rates", href: "/coe/pqp" },
+      { label: "Bidding results", href: "/coe" },
+      { label: "Premium history", href: "/coe/results" },
+      { label: "PQP rates", href: "/coe/pqp" },
     ],
     lastUpdated: "2026-04-11",
   },
@@ -252,8 +252,8 @@ PARF is a government rebate. Scrap value is what scrapyards pay for the vehicle'
 - [PQP](/learn/pqp): COE renewal cost`,
     relatedTerms: ["Deregistration Value", "ARF", "COE", "OMV", "PQP"],
     relatedLinks: [
-      { label: "PARF Rebate Calculator", href: "/cars/parf" },
-      { label: "Deregistration Statistics", href: "/cars/deregistrations" },
+      { label: "PARF calculator", href: "/cars/parf" },
+      { label: "Deregistrations", href: "/cars/deregistrations" },
     ],
     lastUpdated: "2026-09-25",
   },
@@ -366,8 +366,8 @@ Yes, if the COE has been renewed and still has unused months. The PARF rebate is
 - [PQP](/learn/pqp): The price of renewing a COE`,
     relatedTerms: ["PARF", "ARF", "COE", "PQP"],
     relatedLinks: [
-      { label: "PARF Rebate Calculator", href: "/cars/parf" },
-      { label: "Deregistration Statistics", href: "/cars/deregistrations" },
+      { label: "PARF calculator", href: "/cars/parf" },
+      { label: "Deregistrations", href: "/cars/deregistrations" },
     ],
     lastUpdated: "2026-10-21",
   },
@@ -513,9 +513,9 @@ No, ARF is mandatory for all new vehicle registrations in Singapore. There are n
 - [COE](/learn/coe): The other major registration cost`,
     relatedTerms: ["OMV", "PARF", "COE"],
     relatedLinks: [
-      { label: "ARF Calculator", href: "/cars/arf" },
-      { label: "PARF Rebate Calculator", href: "/cars/parf" },
-      { label: "Car Registrations", href: "/cars/registrations" },
+      { label: "ARF calculator", href: "/cars/arf" },
+      { label: "PARF calculator", href: "/cars/parf" },
+      { label: "New registrations", href: "/cars" },
     ],
     lastUpdated: "2026-10-21",
   },
@@ -681,8 +681,8 @@ Not exactly. Paper value for loans/insurance may differ from OMV as it includes 
 - [COE](/learn/coe): Separate from OMV-based taxes`,
     relatedTerms: ["ARF", "PARF", "COE"],
     relatedLinks: [
-      { label: "PARF Rebate Calculator", href: "/cars/parf" },
-      { label: "Car Registrations", href: "/cars/registrations" },
+      { label: "PARF calculator", href: "/cars/parf" },
+      { label: "New registrations", href: "/cars" },
     ],
     lastUpdated: "2026-04-11",
   },
@@ -810,8 +810,8 @@ PQP is a moving average, so it can lag behind recent price drops. Conversely, it
 - [ARF](/learn/arf): Not affected by renewal`,
     relatedTerms: ["COE", "PARF", "ARF"],
     relatedLinks: [
-      { label: "Current PQP Rates", href: "/coe/pqp" },
-      { label: "COE Results", href: "/coe/results" },
+      { label: "PQP rates", href: "/coe/pqp" },
+      { label: "Premium history", href: "/coe/results" },
     ],
     lastUpdated: "2026-04-11",
   },

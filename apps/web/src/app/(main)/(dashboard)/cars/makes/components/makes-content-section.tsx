@@ -2,6 +2,7 @@ import { slugify } from "@motormetrics/utils/slugify";
 import { ConcentrationCard } from "@web/app/(main)/(dashboard)/cars/makes/components/concentration-card";
 import { ElectricOnlyMakes } from "@web/app/(main)/(dashboard)/cars/makes/components/electric-only-makes";
 import { FastestGrowing } from "@web/app/(main)/(dashboard)/cars/makes/components/fastest-growing";
+import { MakesLead } from "@web/app/(main)/(dashboard)/cars/makes/components/makes-head";
 import { MakesIndex } from "@web/app/(main)/(dashboard)/cars/makes/components/makes-index";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
 import {
@@ -50,7 +51,7 @@ async function MakesDirectory() {
         eyebrow="Directory"
         title="Every make, A to Z"
       />
-      <ul className="flex flex-wrap gap-x-5 gap-y-2">
+      <ul className="flex flex-wrap gap-x-4 gap-y-2">
         {makes.map(({ make }) => (
           <li key={make}>
             <Link
@@ -67,10 +68,10 @@ async function MakesDirectory() {
 }
 
 /**
- * Everything under the page head. No section is wrapped whole in a Suspense
- * boundary: the ones that read only cached data are part of the static shell,
- * and the ones that follow the search params keep their headings in the shell
- * and hold their own boundaries around the parts that wait.
+ * The sections the artboard draws, beside the right sidebar. Neither is
+ * wrapped whole in a Suspense boundary: they keep their headings in the static
+ * shell and hold their own boundaries around the parts that wait on the search
+ * params.
  */
 export function MakesContentSection({
   searchParams,
@@ -81,15 +82,36 @@ export function MakesContentSection({
     <>
       <MakesItemList />
 
-      <SectionErrorBoundary title="Makes index unavailable">
-        <MakesIndex searchParams={searchParams} />
+      <SectionErrorBoundary title="Share of new cars unavailable">
+        <ConcentrationCard searchParams={searchParams} />
       </SectionErrorBoundary>
 
       <Hairline />
 
-      <SectionErrorBoundary title="Market concentration unavailable">
-        <ConcentrationCard searchParams={searchParams} />
+      <SectionErrorBoundary title="Makes list unavailable">
+        <MakesIndex searchParams={searchParams} />
       </SectionErrorBoundary>
+    </>
+  );
+}
+
+/**
+ * What the page had before and the artboard leaves out: the summary, the
+ * movers, the electric-only makes and the directory. Rendered below the two
+ * columns, so that on a narrow screen the key figures come before them.
+ */
+export function MakesSecondarySection({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  return (
+    <>
+      <section className="flex flex-col gap-2">
+        <SectionErrorBoundary title="Makes summary unavailable">
+          <MakesLead />
+        </SectionErrorBoundary>
+      </section>
 
       <Hairline />
 

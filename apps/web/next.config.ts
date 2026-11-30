@@ -27,7 +27,28 @@ const LEGACY_PATH_REDIRECTS = [
   ],
   // Added 2026-10-29, review 2027-10-29: the page moved into the blog.
   ["/coe/category-merger", "/blog/lta-coe-category-merger-proposal"],
+  // Added 2026-11-18, review 2027-11-18: folded into the pages they
+  // overlapped. Query strings carry over, and both destinations read the old
+  // pages' parameters.
+  ["/coe/premiums", "/coe/results"],
+  ["/cars/registrations", "/cars"],
+  // Added 2026-11-19, review 2027-11-19: the fuel type and vehicle type pages
+  // were folded into New registrations, which breaks the same figures down by
+  // either. Electric goes first so it wins over the fuel type catch-all;
+  // `:type*` covers the index and every detail page.
+  ["/cars/fuel-types/electric", "/cars/electric-vehicles"],
+  ["/cars/fuel-types/:type*", "/cars?dimension=fuelType"],
+  ["/cars/vehicle-types/:type*", "/cars?dimension=vehicleType"],
 ] as const;
+
+// The Neon Realtime endpoint CoeResultsLive opens a WebSocket to. It differs
+// per Neon branch, so it comes from the environment rather than a fixed host.
+// The Neon integration sets NEON_REALTIME_URL with no NEXT_PUBLIC_ twin, so
+// `env` below inlines it into the client bundle under its own name.
+const NEON_REALTIME_URL = process.env.NEON_REALTIME_URL ?? "";
+const NEON_REALTIME_ORIGIN = NEON_REALTIME_URL
+  ? new URL(NEON_REALTIME_URL).origin
+  : "";
 
 // Static CSP, not nonce-based: a nonce needs a per-request render, which
 // would pull every page out of the static shell. vercel.live and pusher
@@ -39,7 +60,7 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline' https://vercel.live",
   "img-src 'self' blob: data: https://assets.motormetrics.app https://*.blob.vercel-storage.com https://images.unsplash.com https://*.basemaps.cartocdn.com https://vercel.live https://vercel.com",
   "font-src 'self' data: https://vercel.live https://assets.vercel.com",
-  "connect-src 'self' https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://vercel.live wss://ws-us3.pusher.com",
+  `connect-src 'self' https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://vercel.live wss://ws-us3.pusher.com ${NEON_REALTIME_ORIGIN}`.trimEnd(),
   "worker-src 'self' blob:",
   "frame-src https://vercel.live",
   "frame-ancestors 'self'",
@@ -52,6 +73,7 @@ const CONTENT_SECURITY_POLICY = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   reactCompiler: true,
+  env: { NEON_REALTIME_URL },
   cacheComponents: true,
   partialPrefetching: true,
   images: {

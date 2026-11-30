@@ -1,6 +1,7 @@
 import { Typography } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { TwoShadeTrendChart } from "@web/app/(main)/(dashboard)/cars/components/two-shade-trend-chart";
+import { serializeCompareSearchParams } from "@web/app/(main)/(dashboard)/cars/makes/compare/search-params";
 import {
   loadMakeRows,
   type MakeRow,
@@ -9,6 +10,7 @@ import {
   periodLabel,
   rangeWindow,
 } from "@web/app/(main)/(dashboard)/cars/makes/components/make-rows";
+import { NavButton } from "@web/app/(main)/(dashboard)/cars/makes/components/nav-button";
 import {
   type MakesSearchParams,
   serialize,
@@ -107,8 +109,8 @@ export function monthSeries(
 const MIX_PARTS = 4;
 
 /** The bar colours, darkest first, then the lightest for "Other". */
-const MIX_COLOURS = ["bg-chart-1", "bg-chart-3", "bg-chart-4", "bg-chart-sand"];
-const OTHER_COLOUR = "bg-chart-6";
+const MIX_COLOURS = ["bg-chart-1", "bg-chart-3", "bg-chart-4", "bg-chart-2"];
+const OTHER_COLOUR = "bg-muted";
 
 export interface MixPart {
   count: number;
@@ -180,8 +182,8 @@ function MixBar({
     part.label === "Other" ? OTHER_COLOUR : MIX_COLOURS[index];
 
   return (
-    <section className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-col gap-0.5">
+    <section className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-col gap-1">
         <Typography.Heading level={3}>{title}</Typography.Heading>
         <span className="text-muted text-sm">{period}</span>
       </div>
@@ -196,10 +198,7 @@ function MixBar({
       </div>
       <ul className="flex flex-col">
         {parts.map((part, index) => (
-          <li
-            className="flex items-center gap-2.5 border-separator border-b py-2 text-sm"
-            key={part.label}
-          >
+          <li className="flex items-center gap-2 py-2 text-sm" key={part.label}>
             <span
               aria-hidden
               className={`size-3 shrink-0 rounded-xs ${colourOf(part, index)}`}
@@ -219,7 +218,8 @@ function MixBar({
 /**
  * Direction D's make detail beside the index list: the make's figures for the
  * selected period and powertrain, and its registrations by month. "All makes"
- * clears `?make=`; the make's own page stays one link away.
+ * clears `?make=`; the make's own page stays one link away. The compare
+ * controls are buttons, so no `?make=` or comparison URL is a crawlable link.
  */
 export async function MakeDetail({
   latestMonth,
@@ -233,8 +233,8 @@ export async function MakeDetail({
   /** How many makes registered cars in the period, for "Rank 6 of 63". */
   makesCount: number;
   params: MakesSearchParams;
-  /** The makes ranked either side, linked into a comparison with this one. */
-  peers: { href: string; make: string }[];
+  /** The makes ranked either side, offered as a comparison with this one. */
+  peers: Pick<MakeRow, "make" | "slug">[];
   row: MakeRow;
   /** All registrations in the period, for the share note. */
   total: number;
@@ -285,9 +285,9 @@ export async function MakeDetail({
       aria-label={`${row.make} detail`}
       className="flex min-w-0 flex-col gap-6"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-4">
         <MakeAvatar logoUrl={row.logoUrl} make={row.make} size="lg" />
-        <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-col gap-1">
           <Typography.Heading level={2}>{row.make}</Typography.Heading>
           <span className="text-muted text-sm tabular-nums">
             Rank {row.rank} of {makesCount} · {period}
@@ -312,18 +312,18 @@ export async function MakeDetail({
             {row.make} page
             <ArrowRight className="size-4" />
           </Link>
-          <Link
+          <NavButton
+            action="/cars/makes"
             aria-expanded={params.compare}
-            className={buttonVariants({ size: "sm", variant: "secondary" })}
-            href={serialize("/cars/makes", {
-              ...params,
-              compare: params.compare ? null : true,
-            })}
             scroll={false}
+            serialize={serialize}
+            values={{ ...params, compare: params.compare ? null : true }}
+            size="sm"
+            variant="secondary"
           >
             <Plus className="size-4" />
             Add to compare
-          </Link>
+          </NavButton>
         </div>
       </div>
 
@@ -332,29 +332,36 @@ export async function MakeDetail({
         // each make into the comparison, and the nearest ranks are offered
         // here as quick picks.
         <div
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-separator px-4 py-3 text-sm"
+          className="flex flex-wrap items-center gap-x-2 gap-y-2 rounded-lg border border-separator px-4 py-2 text-sm"
           role="status"
         >
           <span>
             Compare <span className="font-semibold">{row.make}</span> with
           </span>
           {peers.map((peer) => (
-            <Link
-              className={buttonVariants({ size: "sm", variant: "secondary" })}
-              href={peer.href}
-              key={peer.href}
+            <NavButton
+              action="/cars/makes/compare"
+              key={peer.slug}
+              serialize={serializeCompareSearchParams}
+              size="sm"
+              values={{ make: [row.slug, peer.slug] }}
+              variant="secondary"
             >
               {peer.make}
-            </Link>
+            </NavButton>
           ))}
           <span className="text-muted">or any make in the list</span>
-          <Link
-            className={`ml-auto ${buttonVariants({ size: "sm", variant: "tertiary" })}`}
-            href={serialize("/cars/makes", { ...params, compare: null })}
+          <NavButton
+            action="/cars/makes"
+            className="ml-auto"
             scroll={false}
+            serialize={serialize}
+            values={{ ...params, compare: null }}
+            size="sm"
+            variant="tertiary"
           >
             Cancel
-          </Link>
+          </NavButton>
         </div>
       ) : null}
 
@@ -370,10 +377,7 @@ export async function MakeDetail({
 
       <dl className="grid @3xl:grid-cols-4 grid-cols-2 gap-x-6">
         {stats.map(({ label, note, value }) => (
-          <div
-            className="flex flex-col gap-0.5 border-separator border-b py-3"
-            key={label}
-          >
+          <div className="flex flex-col gap-1 py-4" key={label}>
             <dt className="font-semibold text-muted text-xs">{label}</dt>
             <dd className="font-semibold text-xl tabular-nums">{value}</dd>
             <dd className="text-muted text-xs tabular-nums">{note}</dd>
@@ -381,8 +385,8 @@ export async function MakeDetail({
         ))}
       </dl>
 
-      <section className="flex min-w-0 flex-col gap-3">
-        <div className="flex flex-col gap-0.5">
+      <section className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-col gap-1">
           <Typography.Heading level={3}>
             Registrations by month
           </Typography.Heading>

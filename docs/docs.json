@@ -1,0 +1,22 @@
+{
+  "$schema": "https://context7.com/schema/docs7.json",
+  "name": "MotorMetrics API",
+  "colors": {
+    "primary": "#4e7c9b"
+  },
+  "feedback": {
+    "thumbsRating": true
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Getting Started",
+        "pages": ["api/index", "api/rate-limiting", "api/feature-requests"]
+      },
+      {
+        "group": "Endpoints",
+        "pages": ["api/cars", "api/coe", "api/deregistrations"]
+      }
+    ]
+  }
+}

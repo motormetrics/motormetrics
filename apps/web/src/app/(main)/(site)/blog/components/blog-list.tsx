@@ -5,6 +5,7 @@ import { Segment } from "@heroui-pro/react";
 import type { SelectPost } from "@motormetrics/database/schema";
 import { POST_CATEGORIES } from "@web/app/(main)/(site)/blog/components/post/utils";
 import { PostCard } from "@web/app/(main)/(site)/blog/components/post-card";
+import type { PostTrend } from "@web/queries/posts/trends";
 import Link from "next/link";
 import posthog from "posthog-js";
 import { useState } from "react";
@@ -12,10 +13,10 @@ import { useState } from "react";
 interface BlogListProps {
   /** Every dataType with at least one published post, alphabetical. */
   categories: string[];
-  /** The post leading the page, left out of "All" but kept under its topic. */
-  featuredId?: string;
   posts: SelectPost[];
   query: string;
+  /** The chart for each post's card, keyed by post id. */
+  trends: Record<string, PostTrend>;
 }
 
 const ALL = "all";
@@ -47,19 +48,12 @@ const GUIDE_HINTS: Record<string, string> = {
  * there are dozens of posts, not thousands, and a tab that responds on the
  * next frame reads better than one that suspends.
  */
-export function BlogList({
-  categories,
-  featuredId,
-  posts,
-  query,
-}: BlogListProps) {
+export function BlogList({ categories, posts, query, trends }: BlogListProps) {
   const [topic, setTopic] = useState(ALL);
   const [showAll, setShowAll] = useState(false);
 
   const filtered =
-    topic === ALL
-      ? posts.filter((post) => post.id !== featuredId)
-      : posts.filter((post) => post.dataType === topic);
+    topic === ALL ? posts : posts.filter((post) => post.dataType === topic);
 
   const count = filtered.length;
   const countLabel = `${topic === ALL ? "" : `${labels[topic] ?? topic} · `}${count} ${count === 1 ? "post" : "posts"}`;
@@ -73,7 +67,7 @@ export function BlogList({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {query ? (
           <Typography.Paragraph weight="semibold">
             Results for “{query}”
@@ -110,7 +104,7 @@ export function BlogList({
         <Typography.Paragraph color="muted" size="sm">
           {hint}{" "}
           <Link
-            className="font-semibold text-accent-strong no-underline transition-colors hover:text-accent-deep"
+            className="font-semibold text-accent no-underline transition-colors hover:text-accent"
             href="/learn"
           >
             Open Guides
@@ -119,10 +113,7 @@ export function BlogList({
       ) : null}
 
       {count === 0 ? (
-        <Typography.Paragraph
-          className="border-border border-t border-b border-b-separator py-4"
-          color="muted"
-        >
+        <Typography.Paragraph className="py-4" color="muted">
           {query
             ? `No posts match “${query}”.`
             : "No posts under this topic yet."}
@@ -131,12 +122,13 @@ export function BlogList({
         <div className="@container">
           {/* Cards past the first page stay in the HTML, hidden, so every
               post is linked from here before "Show all" is pressed. */}
-          <div className="grid @3xl:grid-cols-2 @6xl:grid-cols-3 grid-cols-1 gap-3.5">
+          <div className="grid @3xl:grid-cols-2 @6xl:grid-cols-3 grid-cols-1 gap-4">
             {filtered.map((post, index) => (
               <PostCard
                 hidden={!showAll && index >= PAGE_SIZE}
                 key={post.id}
                 post={post}
+                trend={trends[post.id]}
               />
             ))}
           </div>

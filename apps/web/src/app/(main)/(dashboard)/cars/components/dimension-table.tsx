@@ -21,13 +21,10 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import posthog from "posthog-js";
-import { type CSSProperties, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 
 type SortKey = "name" | "count" | "yoyChange";
 type SortDirection = "asc" | "desc";
-
-/** Ranks past this share the last chart colour rather than wrapping around. */
-const CHART_COLOURS = 6;
 
 /**
  * Rows shown before the reader asks for the rest. The full list runs to every
@@ -137,7 +134,11 @@ export function DimensionTable({
   // A search is already a narrowing, so matches are never truncated on top of
   // it — collapsing only applies to the unfiltered list.
   const isSearching = query.trim().length > 0;
-  const isTruncated = !isSearching && visible.length > COLLAPSED_ROWS;
+  // Only a dimension with its own page collapses; the rest list every row.
+  const isTruncated =
+    !isSearching &&
+    labels.href !== undefined &&
+    visible.length > COLLAPSED_ROWS;
   const displayed = isTruncated ? visible.slice(0, COLLAPSED_ROWS) : visible;
 
   const searchHint =
@@ -149,7 +150,7 @@ export function DimensionTable({
     {
       allowsSorting: true,
       cell: (row) => (
-        <span className="flex min-w-0 items-center gap-3">
+        <span className="flex min-w-0 items-center gap-2">
           {/* Typography has no numeral prop; tabular-nums keeps the ranks aligned. */}
           <Typography.Paragraph
             className="w-6 shrink-0 tabular-nums"
@@ -168,7 +169,16 @@ export function DimensionTable({
             make={row.name}
             size="sm"
           />
-          <Typography.Paragraph truncate>{row.name}</Typography.Paragraph>
+          {dimension === "make" ? (
+            <Link
+              className="truncate text-foreground no-underline hover:underline"
+              href={`/cars/makes/${slugify(row.name)}`}
+            >
+              {row.name}
+            </Link>
+          ) : (
+            <Typography.Paragraph truncate>{row.name}</Typography.Paragraph>
+          )}
         </span>
       ),
       header: labels.column,
@@ -200,11 +210,6 @@ export function DimensionTable({
             aria-label={`${row.name} share of the largest`}
             className="min-w-0 flex-1"
             size="lg"
-            style={
-              {
-                "--progress-bar-fill": `var(--chart-${Math.min(CHART_COLOURS, row.rank)})`,
-              } as CSSProperties
-            }
             value={(row.count / largestCount) * 100}
           >
             <ProgressBar.Track>
@@ -255,7 +260,6 @@ export function DimensionTable({
               : `${visible.length} ${visible.length === 1 ? "row" : "rows"}`}
           </>
         }
-        eyebrow="Registrations"
         title={labels.title}
         trailing={
           // Segment is a non-wrapping inline-flex, so a row wider than a phone
@@ -330,9 +334,9 @@ export function DimensionTable({
         variant="secondary"
       />
 
-      {isTruncated ? (
+      {isTruncated && labels.href ? (
         <Link
-          className="flex items-center justify-center gap-2 self-center rounded-full bg-default px-6 py-3 font-bold text-muted text-sm transition-colors hover:text-foreground"
+          className="flex items-center justify-center gap-2 self-center rounded-full bg-default px-6 py-2 font-bold text-muted text-sm transition-colors hover:text-foreground"
           href={labels.href}
         >
           Show all {visible.length} {labels.tab.toLowerCase()}

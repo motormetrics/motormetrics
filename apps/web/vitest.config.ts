@@ -120,6 +120,7 @@ export default defineConfig({
             "@heroui-pro/react/kpi",
             "@heroui-pro/react/line-chart",
             "@heroui-pro/react/pie-chart",
+            "@motormetrics/utils > @sindresorhus/slugify",
             "@neondatabase/serverless",
             "@upstash/redis/cloudflare",
             "date-fns",
@@ -129,7 +130,10 @@ export default defineConfig({
             "motion/react",
             "motion/react-client",
             "next/cache",
+            "next/form",
             "next/image",
+            "nuqs",
+            "nuqs/adapters/testing",
             "nuqs/server",
             "reading-time",
           ],
@@ -140,6 +144,9 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
+            // Vitest 5.1 mocks through an import map, under which the
+            // next/font/google mock in global-error.test.tsx fails to import.
+            importMapMocks: false,
             provider: playwright(),
             instances: [{ browser: "chromium" }],
           },

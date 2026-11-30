@@ -8,7 +8,7 @@ import posthog from "posthog-js";
 import { useTransition } from "react";
 
 /**
- * The two switches at the head of the page: which category it reports on, and
+ * The two switches in the page's filters: which category it reports on, and
  * which renewal term its figures are quoted for.
  *
  * `shallow: false` throughout, so the server re-renders the report against the
@@ -19,10 +19,14 @@ import { useTransition } from "react";
  * component.
  */
 const TERMS = ["5", "10"] as const;
+const TREND_VIEWS = [
+  { id: "rate", label: "Rate" },
+  { id: "renewals", label: "Renewals" },
+] as const;
 
-/** On phones each switch spans the row and its items share the width. */
-const SEGMENT_CLASS = "max-md:w-full";
-const SEGMENT_ITEM_CLASS = "max-md:flex-1 max-md:px-2";
+/** In the filters panel each switch spans the row and its items share the width. */
+const SEGMENT_CLASS = "w-full";
+const SEGMENT_ITEM_CLASS = "flex-1 px-2";
 
 /** The category switch and every selectable row read and write one value. */
 export function usePQPCategory(categories: readonly PQPCategoryKey[]) {
@@ -109,7 +113,45 @@ export function TermTabs() {
     >
       {TERMS.map((option) => (
         <Segment.Item className={SEGMENT_ITEM_CLASS} id={option} key={option}>
-          {option}-year renewal
+          {option}-year
+        </Segment.Item>
+      ))}
+    </Segment>
+  );
+}
+
+/**
+ * What the trend chart plots: the published PQP, or how many COEs were renewed
+ * each month. It changes only that figure, so it sits in the figure's head
+ * rather than with the page's filters.
+ */
+export function TrendViewTabs() {
+  const [isPending, startTransition] = useTransition();
+  const [trend, setTrend] = useQueryState(
+    "trend",
+    parseAsStringLiteral(TREND_VIEWS.map(({ id }) => id))
+      .withDefault("rate")
+      .withOptions({ shallow: false, startTransition }),
+  );
+
+  return (
+    <Segment
+      aria-label="Trend chart measure"
+      className={cn(isPending && "opacity-70")}
+      onSelectionChange={(key) => {
+        posthog.capture("dashboard_filter_changed", {
+          filter: "trend",
+          value: key,
+        });
+        setTrend(key as (typeof TREND_VIEWS)[number]["id"]);
+      }}
+      selectedKey={trend}
+      size="md"
+      variant="ghost"
+    >
+      {TREND_VIEWS.map(({ id, label }) => (
+        <Segment.Item className="px-2" id={id} key={id}>
+          {label}
         </Segment.Item>
       ))}
     </Segment>

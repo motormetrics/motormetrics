@@ -12,7 +12,7 @@ exports[`Footer > should render the shell footer with navigation 1`] = `
         class="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4"
       >
         <li
-          class="flex flex-col gap-3"
+          class="flex flex-col gap-4"
         >
           <p
             class="typography typography--align-start typography--color-muted typography--body-xs typography--weight-semibold uppercase"
@@ -43,23 +43,15 @@ exports[`Footer > should render the shell footer with navigation 1`] = `
             <li>
               <a
                 class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/coe/premiums"
-              >
-                Premiums by category
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
                 href="/coe/results"
               >
-                Price history
+                Premium history
               </a>
             </li>
           </ul>
         </li>
         <li
-          class="flex flex-col gap-3"
+          class="flex flex-col gap-4"
         >
           <p
             class="typography typography--align-start typography--color-muted typography--body-xs typography--weight-semibold uppercase"
@@ -76,7 +68,7 @@ exports[`Footer > should render the shell footer with navigation 1`] = `
                 class="font-medium text-muted text-sm transition-colors hover:text-accent"
                 href="/cars/electric-vehicles"
               >
-                EV adoption
+                Electric vehicles
               </a>
             </li>
             <li>
@@ -90,7 +82,7 @@ exports[`Footer > should render the shell footer with navigation 1`] = `
           </ul>
         </li>
         <li
-          class="flex flex-col gap-3"
+          class="flex flex-col gap-4"
         >
           <p
             class="typography typography--align-start typography--color-muted typography--body-xs typography--weight-semibold uppercase"
@@ -106,14 +98,6 @@ exports[`Footer > should render the shell footer with navigation 1`] = `
               <a
                 class="font-medium text-muted text-sm transition-colors hover:text-accent"
                 href="/cars"
-              >
-                Cars overview
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/cars/registrations"
               >
                 New registrations
               </a>
@@ -137,22 +121,6 @@ exports[`Footer > should render the shell footer with navigation 1`] = `
             <li>
               <a
                 class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/cars/fuel-types"
-              >
-                Fuel types
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/cars/vehicle-types"
-              >
-                Vehicle types
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
                 href="/cars/annual"
               >
                 Vehicle population
@@ -161,7 +129,7 @@ exports[`Footer > should render the shell footer with navigation 1`] = `
           </ul>
         </li>
         <li
-          class="flex flex-col gap-3"
+          class="flex flex-col gap-4"
         >
           <p
             class="typography typography--align-start typography--color-muted typography--body-xs typography--weight-semibold uppercase"
@@ -194,7 +162,7 @@ exports[`Footer > should render the shell footer with navigation 1`] = `
       </ul>
     </nav>
     <div
-      class="flex flex-col items-start gap-3 border-separator border-t pt-[18px] min-[721px]:flex-row min-[721px]:items-center min-[721px]:gap-4 min-[721px]:pt-5"
+      class="flex flex-col items-start gap-4 border-separator border-t pt-4 min-[721px]:flex-row min-[721px]:items-center min-[721px]:pt-6"
     >
       <a
         aria-label="MotorMetrics home"
@@ -203,24 +171,49 @@ exports[`Footer > should render the shell footer with navigation 1`] = `
       >
         <svg
           aria-hidden="true"
-          fill="none"
           height="18"
           viewBox="0 0 64 64"
           width="18"
         >
-          <path
-            d="M8 50 V30 a12 12 0 0 1 24 0 V50"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="8"
+          <rect
+            fill="currentColor"
+            height="44"
+            rx="4"
+            width="8"
+            x="4"
+            y="10"
           />
-          <path
-            d="M32 50 V30 a12 12 0 0 1 24 0 V50"
-            stroke="var(--accent)"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="8"
+          <rect
+            fill="var(--accent)"
+            height="30"
+            rx="4"
+            width="8"
+            x="16"
+            y="24"
+          />
+          <rect
+            fill="var(--accent)"
+            height="18"
+            rx="4"
+            width="8"
+            x="28"
+            y="36"
+          />
+          <rect
+            fill="var(--accent)"
+            height="30"
+            rx="4"
+            width="8"
+            x="40"
+            y="24"
+          />
+          <rect
+            fill="currentColor"
+            height="44"
+            rx="4"
+            width="8"
+            x="52"
+            y="10"
           />
         </svg>
       </a>
@@ -228,7 +221,7 @@ exports[`Footer > should render the shell footer with navigation 1`] = `
         aria-label="Footer navigation"
       >
         <ul
-          class="flex flex-wrap items-center gap-x-5 gap-y-1.5 min-[721px]:ml-2"
+          class="flex flex-wrap items-center gap-x-4 gap-y-2 min-[721px]:ml-2"
         >
           <li>
             <a

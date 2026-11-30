@@ -1,71 +1,41 @@
-import { Typography } from "@heroui/react";
 import { formatCurrency } from "@motormetrics/utils/format-currency";
 import {
   CATEGORY_DESCRIPTIONS,
   COE_CATEGORIES,
   changeRatio,
+  formatExercise,
+  formatExerciseTick,
+  premiumAxisTicks,
   toCategoryKey,
 } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
 import { coeOverviewSearchParams } from "@web/app/(main)/(dashboard)/coe/components/search-params";
 import {
   type CategoryMove,
   coeCaption,
-  type PqpMove,
-  pqpCaption,
+  exerciseName,
   signed,
 } from "@web/app/(main)/(dashboard)/components/market-copy";
+import { PremiumTrendChart } from "@web/app/(main)/(dashboard)/components/premium-trend-chart";
+import { LegendItem } from "@web/components/shared/legend-item";
 import { SectionHead, SourceNote } from "@web/components/shared/overview";
-import { getCategoryExercises, getPqpRates } from "@web/queries/coe";
-import {
-  formatMonthLabel,
-  formatMonthName,
-} from "@web/utils/dates/format-month";
+import { RangeBar } from "@web/components/shared/range-bar";
+import { getCategoryExercises } from "@web/queries/coe";
+import { formatMonthLabel } from "@web/utils/dates/format-month";
 import Link from "next/link";
 import { createSerializer } from "nuqs/server";
 
 /** A year of exercises: two a month. */
 const EXERCISES = 24;
 
-/** Plot box of the sparklines, stretched to the tile's width. */
-const SPARK_HEIGHT = 40;
-const SPARK_PAD = 4;
-
-/** LTA publishes PQP for these; Category E has none. */
-const PQP_CATEGORIES = [
-  "Category A",
-  "Category B",
-  "Category C",
-  "Category D",
-] as const;
-
-/** The 5-year renewal is half the PQP, and only cars (A and B) may take it. */
-const FIVE_YEAR_CATEGORIES = new Set(["Category A", "Category B"]);
-
 const serializeCoe = createSerializer(coeOverviewSearchParams);
 
-/**
- * A sparkline path on a 100 × 40 box, each series on its own scale. Drawn on
- * the server: the tile's figure and low/high carry the values, so there is no
- * tooltip to hydrate.
- */
-export function sparkPath(values: number[]): string {
-  const low = Math.min(...values);
-  const spread = Math.max(...values) - low || 1;
-  const last = values.length - 1 || 1;
-  return values
-    .map((value, index) => {
-      const x = (index / last) * 100;
-      const y =
-        SPARK_PAD +
-        (1 - (value - low) / spread) * (SPARK_HEIGHT - SPARK_PAD * 2);
-      return `${index ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`;
-    })
-    .join(" ");
-}
+/** The muted period that follows a section title. */
+const PERIOD = "font-normal text-muted";
 
 /**
- * Figure 1: every category's latest premium with its last 24 exercises as a
- * sparkline. Each tile opens that category on the COE page.
+ * Every category's latest premium, its change on the last exercise and where
+ * it sits between the low and the high of the last 24 exercises. Each cell
+ * opens that category on the COE page.
  */
 export async function CoePremiumsFigure() {
   const series = await Promise.all(
@@ -79,16 +49,14 @@ export async function CoePremiumsFigure() {
       return [];
     }
     const premiums = window.map((exercise) => exercise.premium);
-    const high = Math.max(...premiums);
-    const low = Math.min(...premiums);
     return [
       {
         category,
         change: changeRatio(latest.premium, window.at(-2)?.premium) * 100,
-        high,
+        count: window.length,
+        high: Math.max(...premiums),
         key: toCategoryKey(category),
-        low,
-        path: sparkPath(premiums),
+        low: Math.min(...premiums),
         premium: latest.premium,
         start: window[0],
         latest,
@@ -117,149 +85,124 @@ export async function CoePremiumsFigure() {
     >
       <SectionHead
         caption={coeCaption(moves, EXERCISES)}
-        eyebrow="Figure 1 · Certificate of Entitlement"
-        link={{ href: "/coe", label: "All COE results" }}
+        link={{ href: "/coe", label: "COE bidding results" }}
         title={
           <span id="coe-premiums-heading">
-            COE premiums, all five categories
+            COE premiums{" "}
+            <span className={PERIOD}>{exerciseName(first.latest)}</span>
           </span>
         }
       />
-      <ul className="grid @3xl:grid-cols-3 @5xl:grid-cols-5 @md:grid-cols-2 grid-cols-1 gap-2.5">
+      <ul className="grid @3xl:grid-cols-4 @md:grid-cols-2 grid-cols-1 @md:gap-x-6 @md:gap-y-8 @max-md:divide-y @max-md:divide-separator">
         {tiles.map((tile) => (
           <li key={tile.key}>
             <Link
-              aria-label={`Category ${tile.key}, ${formatCurrency(tile.premium)}, open COE results`}
-              className="flex h-full min-w-0 flex-col gap-1.5 rounded-lg border border-separator bg-surface p-3.5 text-foreground no-underline transition-colors hover:border-border hover:bg-surface-secondary"
+              aria-label={`Category ${tile.key}, ${formatCurrency(tile.premium)}, open COE bidding results`}
+              className="flex h-full @md:flex-col @md:justify-start justify-between gap-4 @max-md:py-4 text-foreground no-underline"
               href={serializeCoe("/coe", { category: tile.key })}
             >
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="font-semibold">Category {tile.key}</span>
-                <span className="text-muted-strong text-sm tabular-nums">
-                  {signed(tile.change)}
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="font-semibold text-sm">
+                  Category {tile.key}
+                </span>
+                <span className="text-muted text-xs">
+                  {CATEGORY_DESCRIPTIONS[tile.category]}
                 </span>
               </span>
-              <span className="text-muted text-xs">
-                {CATEGORY_DESCRIPTIONS[tile.category]}
-              </span>
-              <span className="font-semibold text-2xl tabular-nums">
-                {formatCurrency(tile.premium)}
-              </span>
-              <svg
-                aria-label={`Category ${tile.key} premium over the last ${EXERCISES} exercises`}
-                className="h-10 w-full overflow-visible"
-                preserveAspectRatio="none"
-                role="img"
-                viewBox={`0 0 100 ${SPARK_HEIGHT}`}
-              >
-                <path
-                  d={tile.path}
-                  fill="none"
-                  stroke="var(--chart-1)"
-                  strokeLinejoin="round"
-                  strokeWidth={1.75}
-                  vectorEffect="non-scaling-stroke"
+              <span className="@md:mt-auto flex shrink-0 flex-col gap-1 @max-md:text-right">
+                <span className="font-bold text-2xl tabular-nums tracking-tight">
+                  {formatCurrency(tile.premium)}
+                </span>
+                <span className="text-sm tabular-nums">
+                  {signed(tile.change)}
+                  <span className="@max-md:hidden"> on the last exercise</span>
+                </span>
+                <RangeBar
+                  ariaLabel={`Against the last ${tile.count} exercises: low ${formatCurrency(tile.low)}, high ${formatCurrency(tile.high)}`}
+                  className="@max-md:hidden"
+                  high={tile.high}
+                  highLabel={formatCurrency(tile.high)}
+                  low={tile.low}
+                  lowLabel={formatCurrency(tile.low)}
+                  value={tile.premium}
+                  where={null}
                 />
-              </svg>
-              <span className="flex justify-between gap-2 text-muted text-xs tabular-nums">
-                <span>Low {formatCurrency(tile.low)}</span>
-                <span>High {formatCurrency(tile.high)}</span>
               </span>
             </Link>
           </li>
         ))}
       </ul>
       <SourceNote>
-        Source: LTA via DataMall · Quota premium at the close of each of the
-        last {EXERCISES} exercises, {formatMonthLabel(first.start.month)} to{" "}
-        {formatMonthLabel(first.latest.month)}. Each category has its own scale.
-        Select a category to open its results.
+        Source: LTA via DataMall · Quota premium at the close of the latest
+        exercise. Each bar runs from the low to the high of the last {EXERCISES}{" "}
+        exercises, {formatMonthLabel(first.start.month)} to{" "}
+        {formatMonthLabel(first.latest.month)}. Select a category to open its
+        results.
       </SourceNote>
     </section>
   );
 }
 
-/**
- * The prevailing quota premium for Categories A to D, with the 5-year
- * renewal for the two car categories. Leads the car figures because
- * /coe/pqp is the site's top page by search impressions.
- */
-export async function PqpFigure() {
-  const rates = await getPqpRates();
-  const [month, previousMonth] = Object.keys(rates).sort().reverse();
-  if (!month) {
+/** Category A and B closing premiums over the last 24 exercises, as two lines. */
+export async function CarCategoriesTrendFigure() {
+  const [categoryA, categoryB] = await Promise.all([
+    getCategoryExercises("Category A"),
+    getCategoryExercises("Category B"),
+  ]);
+  const window = categoryA.slice(-EXERCISES);
+  if (window.length < 2) {
     return null;
   }
 
-  const tiles = PQP_CATEGORIES.flatMap((category) => {
-    const rate = rates[month]?.[category];
-    if (rate === undefined) {
-      return [];
-    }
-    const before = previousMonth ? rates[previousMonth]?.[category] : undefined;
-    return [
-      {
-        category,
-        change: before === undefined ? null : changeRatio(rate, before) * 100,
-        key: toCategoryKey(category),
-        rate,
-      },
-    ];
-  });
-
-  const moves: PqpMove[] = tiles.map(({ change, key, rate }) => ({
-    change,
-    key,
-    rate,
+  const premiumB = new Map(
+    categoryB.map((exercise) => [
+      `${exercise.month}:${exercise.biddingNo}`,
+      exercise.premium,
+    ]),
+  );
+  const data = window.map((exercise) => ({
+    label: formatExerciseTick(exercise),
+    premium: exercise.premium,
+    second: premiumB.get(`${exercise.month}:${exercise.biddingNo}`),
+    title: formatExercise(exercise),
   }));
+  const first = window[0];
+  const latest = window[window.length - 1];
 
   return (
     <section
-      aria-labelledby="pqp-heading"
-      className="@container flex scroll-mt-24 flex-col gap-6"
-      id="pqp"
+      aria-labelledby="car-categories-trend-heading"
+      className="flex scroll-mt-24 flex-col gap-6"
+      id="car-categories-trend"
     >
       <SectionHead
-        caption={pqpCaption(moves, month, previousMonth ?? null)}
-        eyebrow="COE renewal"
-        link={{ href: "/coe/pqp", label: "PQP rates" }}
         title={
-          <span id="pqp-heading">
-            Prevailing quota premium, {formatMonthLabel(month)}
+          <span id="car-categories-trend-heading">
+            Category A and B{" "}
+            <span className={PERIOD}>last {window.length} exercises</span>
           </span>
         }
       />
-      <dl className="grid @3xl:grid-cols-4 grid-cols-2 gap-x-6 border-separator border-t">
-        {tiles.map((tile) => (
-          <div
-            className="flex min-w-0 flex-col gap-0.5 border-separator border-b py-3"
-            key={tile.key}
-          >
-            <dt className="font-semibold text-muted text-xs">
-              Category {tile.key} · {CATEGORY_DESCRIPTIONS[tile.category]}
-            </dt>
-            <dd className="font-semibold text-xl tabular-nums">
-              {formatCurrency(tile.rate)}
-            </dd>
-            <dd className="text-muted text-xs tabular-nums">
-              {[
-                tile.change !== null && previousMonth
-                  ? `${signed(tile.change)} vs ${formatMonthName(previousMonth)}`
-                  : null,
-                FIVE_YEAR_CATEGORIES.has(tile.category)
-                  ? `5-year ${formatCurrency(tile.rate / 2)}`
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <Typography.Paragraph color="muted" size="xs">
-        Source: LTA · Three-month moving average of quota premiums, set by LTA.
-        The 5-year renewal is half the PQP and applies to Categories A and B.
-      </Typography.Paragraph>
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        <LegendItem className="bg-chart-1" label="Category A premium" />
+        <LegendItem className="bg-chart-4" label="Category B premium" />
+      </div>
+      <PremiumTrendChart
+        ariaLabel={`Category A and Category B premiums, ${exerciseName(first)} to ${exerciseName(latest)}`}
+        data={data}
+        name="Category A premium"
+        secondName="Category B premium"
+        ticks={premiumAxisTicks(
+          data.flatMap(({ premium, second }) =>
+            second === undefined ? [premium] : [premium, second],
+          ),
+        )}
+      />
+      <SourceNote>
+        Source: LTA via DataMall · Quota premium at the close of each exercise,{" "}
+        {exerciseName(first)} to {exerciseName(latest)}. The axis spans the
+        data, not zero.
+      </SourceNote>
     </section>
   );
 }

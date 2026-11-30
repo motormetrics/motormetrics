@@ -9,7 +9,7 @@ interface FollowLink {
 }
 
 const DEFAULT_LINKS: FollowLink[] = [
-  { href: "/cars", label: "Car registrations" },
+  { href: "/cars", label: "New registrations" },
   { href: "/coe", label: "COE premiums" },
 ];
 
@@ -19,13 +19,13 @@ const DEFAULT_LINKS: FollowLink[] = [
  */
 const LINKS_BY_CATEGORY: Record<PostCategoryKey, FollowLink[]> = {
   cars: [
-    { href: "/cars/registrations", label: "Car registrations" },
+    { href: "/cars", label: "New registrations" },
     { href: "/cars/makes", label: "Makes" },
-    { href: "/cars/fuel-types", label: "Fuel types" },
+    { href: "/cars?dimension=fuelType", label: "Fuel types" },
   ],
   coe: [
-    { href: "/coe/premiums", label: "COE premiums" },
-    { href: "/coe/results", label: "Bidding results" },
+    { href: "/coe", label: "COE bidding results" },
+    { href: "/coe/results", label: "COE premium history" },
     { href: "/coe/pqp", label: "PQP rates" },
   ],
   deregistrations: [
@@ -35,22 +35,22 @@ const LINKS_BY_CATEGORY: Record<PostCategoryKey, FollowLink[]> = {
   ],
   "electric-vehicles": [
     { href: "/cars/electric-vehicles", label: "Electric vehicles" },
-    { href: "/cars/fuel-types", label: "Fuel types" },
+    { href: "/cars?dimension=fuelType", label: "Fuel types" },
     { href: "/cars/makes", label: "Makes" },
   ],
   "monthly-update": [
-    { href: "/cars/registrations", label: "Car registrations" },
-    { href: "/coe/premiums", label: "COE premiums" },
+    { href: "/cars", label: "New registrations" },
+    { href: "/coe/results", label: "COE premium history" },
     { href: "/cars/electric-vehicles", label: "Electric vehicles" },
   ],
   policy: [
     { href: "/cars/parf", label: "PARF rebate calculator" },
-    { href: "/coe/premiums", label: "COE premiums" },
+    { href: "/coe/results", label: "COE premium history" },
     { href: "/cars/deregistrations", label: "Deregistrations" },
   ],
   pqp: [
     { href: "/coe/pqp", label: "PQP rates" },
-    { href: "/coe/premiums", label: "COE premiums" },
+    { href: "/coe/results", label: "COE premium history" },
     { href: "/cars/deregistrations", label: "Deregistrations" },
   ],
 };
@@ -65,11 +65,11 @@ export function FollowLinks({ post }: { post: SelectPost }) {
       <span className="font-semibold text-muted text-xs">
         Follow the figures
       </span>
-      <ul className="flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
+      <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         {links.map(({ href, label }) => (
           <li key={href}>
             <Link
-              className="font-semibold text-accent-strong no-underline transition-colors hover:text-accent-deep"
+              className="font-semibold text-accent no-underline transition-colors hover:text-accent"
               href={href}
             >
               {label} →
