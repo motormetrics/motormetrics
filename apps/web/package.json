@@ -40,7 +40,7 @@
     "@number-flow/react": "0.6.0",
     "@react-aria/utils": "3.34.1",
     "@tanstack/react-table": "8.21.3",
-    "@upstash/ratelimit": "2.0.8",
+    "@upstash/ratelimit": "2.2.3",
     "@upstash/redis": "catalog:",
     "@vercel/analytics": "1.6.1",
     "@vercel/config": "0.0.30",
