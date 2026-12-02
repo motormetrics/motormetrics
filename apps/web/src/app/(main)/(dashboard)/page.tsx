@@ -73,14 +73,6 @@ const webSiteSchema = {
     name: SITE_TITLE,
     url: SITE_URL,
   },
-  potentialAction: {
-    "@type": "SearchAction",
-    target: {
-      "@type": "EntryPoint",
-      urlTemplate: `${SITE_URL}/cars/makes?q={search_term_string}`,
-    },
-    "query-input": "required name=search_term_string",
-  },
 } as const;
 
 function OrganizationStructuredData() {
