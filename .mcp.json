@@ -26,6 +26,10 @@
       "command": "bunx",
       "args": ["-y", "@motormetrics/mcp"]
     },
+    "portless": {
+      "command": "pnpm",
+      "args": ["exec", "portless", "mcp"]
+    },
     "posthog": {
       "type": "http",
       "url": "https://mcp.posthog.com/mcp",
