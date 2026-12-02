@@ -10,6 +10,12 @@ export interface Guide {
   content: string;
   relatedTerms: string[];
   relatedLinks: { label: string; href: string }[];
+  /**
+   * The page that works the guide's figure out for the reader, shown under the
+   * guide's opening. Search AI answers already explain the term, so this is
+   * the reason to click through.
+   */
+  tool?: { label: string; href: string; lede: string };
   lastUpdated: string;
 }
 
@@ -255,6 +261,11 @@ PARF is a government rebate. Scrap value is what scrapyards pay for the vehicle'
       { label: "PARF calculator", href: "/cars/parf" },
       { label: "Deregistrations", href: "/cars/deregistrations" },
     ],
+    tool: {
+      label: "PARF calculator",
+      href: "/cars/parf",
+      lede: "Enter your ARF, car age and COE left to estimate the PARF rebate.",
+    },
     lastUpdated: "2026-09-25",
   },
   {
@@ -517,6 +528,11 @@ No, ARF is mandatory for all new vehicle registrations in Singapore. There are n
       { label: "PARF calculator", href: "/cars/parf" },
       { label: "New registrations", href: "/cars" },
     ],
+    tool: {
+      label: "ARF calculator",
+      href: "/cars/arf",
+      lede: "Enter a car's OMV to see its ARF, band by band.",
+    },
     lastUpdated: "2026-10-21",
   },
   {
@@ -684,6 +700,11 @@ Not exactly. Paper value for loans/insurance may differ from OMV as it includes 
       { label: "PARF calculator", href: "/cars/parf" },
       { label: "New registrations", href: "/cars" },
     ],
+    tool: {
+      label: "ARF calculator",
+      href: "/cars/arf",
+      lede: "Enter a car's OMV to see the ARF it pays.",
+    },
     lastUpdated: "2026-04-11",
   },
   {
@@ -813,6 +834,11 @@ PQP is a moving average, so it can lag behind recent price drops. Conversely, it
       { label: "PQP rates", href: "/coe/pqp" },
       { label: "Premium history", href: "/coe/results" },
     ],
+    tool: {
+      label: "PQP rates",
+      href: "/coe/pqp",
+      lede: "See the PQP for every category, month by month.",
+    },
     lastUpdated: "2026-04-11",
   },
 ];

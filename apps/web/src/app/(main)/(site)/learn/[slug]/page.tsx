@@ -1,6 +1,7 @@
 import { Skeleton } from "@heroui/react";
 import { MdxLink } from "@web/app/(main)/(site)/blog/components/mdx-components";
 import { GuideHead } from "@web/app/(main)/(site)/learn/[slug]/components/guide-head";
+import { GuideTool } from "@web/app/(main)/(site)/learn/[slug]/components/guide-tool";
 import {
   GUIDES,
   getAllGuideSlugs,
@@ -210,6 +211,8 @@ async function Guide({ params }: PageProps) {
       />
 
       <GuideHead guide={guide} />
+
+      <GuideTool guide={guide} />
 
       <Hairline />
 
