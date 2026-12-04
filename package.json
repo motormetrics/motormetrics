@@ -17,6 +17,7 @@
     "migrate:check": "turbo migrate:check",
     "prepare": "husky",
     "build:web": "turbo run @motormetrics/web#build",
+    "build:analyse": "turbo run @motormetrics/web#analyse",
     "dev:web": "turbo run @motormetrics/web#dev",
     "test:web": "turbo run @motormetrics/web#test",
     "test:integration:web": "turbo run @motormetrics/web#test:integration",
