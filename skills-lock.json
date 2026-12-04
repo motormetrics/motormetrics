@@ -1,101 +1,108 @@
 {
-  "version": 1,
   "skills": {
     "flags-sdk": {
-      "source": "vercel/flags",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/flags-sdk/SKILL.md",
-      "computedHash": "7b95163cfdec82e48e5f6451e044003e60fb1a214413a0302797e1da7720ee22"
+      "source": "vercel/flags",
+      "sourceType": "github"
     },
     "heroui-react": {
-      "source": "heroui-inc/heroui",
-      "sourceType": "github",
+      "computedHash": "30701672e3efefe0e1fbeaadd118010d18b697db674d87ac24103e0a470064a9",
       "skillPath": "skills/heroui-react/SKILL.md",
-      "computedHash": "c11684a8843e4c511b03a0c9c5b9cad09eb1babbf23650e1b75c45d387cadd7a"
+      "source": "heroui-inc/heroui",
+      "sourceType": "github"
     },
     "instrument-feature-flags": {
-      "source": "posthog/skills",
-      "sourceType": "github",
+      "computedHash": "071491375c41106ea8f59b7543375413046549529894012d00a2088ac9ef8ef4",
       "skillPath": "skills/omnibus/instrument-feature-flags/SKILL.md",
-      "computedHash": "73d54f5c92171a199c4d4600ede3561733978db7a536e0d9841521708c124a41"
+      "source": "posthog/skills",
+      "sourceType": "github"
     },
     "instrument-product-analytics": {
-      "source": "posthog/skills",
-      "sourceType": "github",
+      "computedHash": "3f8cb37ca12ba48afa37902318f9bc5bd921ec700095f6b04929435fe2fa0915",
       "skillPath": "skills/omnibus/instrument-product-analytics/SKILL.md",
-      "computedHash": "cecb07bfbd6f4f8ea09ae22ae68c5ca171ae946bee14bd1764a22b3b53de1066"
+      "source": "posthog/skills",
+      "sourceType": "github"
     },
     "integration-nextjs-app-router": {
-      "source": "posthog/skills",
-      "sourceType": "github",
+      "computedHash": "55a68e5ede132aacd57c9a0d6fa415505ec17a2faaec3c01246b1819559273af",
       "skillPath": "skills/posthog/all/skills/integration-nextjs-app-router/SKILL.md",
-      "computedHash": "2d399ac3d7b90fefa4349f08ac395471d8fdf8b00761363997da44bfa2d127e2"
+      "source": "posthog/skills",
+      "sourceType": "github"
     },
     "llm-analytics-setup": {
-      "source": "posthog/skills",
-      "sourceType": "github",
+      "computedHash": "af2db719ca4da4a7d766692add2b08d984b95063522e33631d8b69f5b69a72c7",
       "skillPath": "skills/posthog/all/skills/llm-analytics-setup/SKILL.md",
-      "computedHash": "88324e2e224c697ca112ed9c9757fd3d4a2154f5e57e6b59d1e2da80efa180a8"
+      "source": "posthog/skills",
+      "sourceType": "github"
     },
     "next-cache-components-adoption": {
-      "source": "vercel/next.js",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/next-cache-components-adoption/SKILL.md",
-      "computedHash": "825774334f00624aac9836ec4f29b8d62f1a6d5e31f81133bde0b4db17a3fa67"
+      "source": "vercel/next.js",
+      "sourceType": "github"
     },
     "next-cache-components-optimizer": {
-      "source": "vercel/next.js",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/next-cache-components-optimizer/SKILL.md",
-      "computedHash": "7c1e21574ff39a11fc3874e4df2ab8a355154cc7b6bf4897ad570a2dd9e5a5f2"
+      "source": "vercel/next.js",
+      "sourceType": "github"
     },
     "next-dev-loop": {
-      "source": "vercel/next.js",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/next-dev-loop/SKILL.md",
-      "computedHash": "8ea79dc762e3915e411a33ab3ec74ee25fdce52bc458be4dbfc43cf9616542da"
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-performance": {
+      "commit": "0b5feeea1b98667a3c8872d5c4a1aceebc317c7f",
+      "computedHash": "2fb210201ecac38fa78da58ddeab7df296212f9522426ab4f69a010521c33123",
+      "skillPath": "skills/next-performance/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
     },
     "portless": {
-      "source": "vercel-labs/portless",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/portless/SKILL.md",
-      "computedHash": "8d079a4c36926f53f29e6e43c49a5a77e448400cd14ac262cdffae56045e9329"
+      "source": "vercel-labs/portless",
+      "sourceType": "github"
     },
     "posthog-debugger": {
-      "source": "posthog/skills",
-      "sourceType": "github",
+      "computedHash": "4d9652f2759b17d59766c16442c9eb6bf505e7878d44671ccc5dcfbcb97259c0",
       "skillPath": "skills/team/customer-success/posthog-debugger/SKILL.md",
-      "computedHash": "5e6b67c06f073c84fef0a68f2b0e2d566243d1a4ce1a627ca56c62eb398397dc"
+      "source": "posthog/skills",
+      "sourceType": "github"
     },
     "posthog-instrumentation": {
-      "source": "posthog/posthog-for-claude",
-      "sourceType": "github",
+      "computedHash": "b5cd0a9913c6cb0ddfe0a954fa1b1061dd81dd7d44fedb53db46ba8b14437368",
       "skillPath": "skills/posthog-instrumentation/SKILL.md",
-      "computedHash": "a9a30a63accd756ef41009f987ac75812ab1e855b30ea5d6153e0fed16ebf22d"
+      "source": "posthog/posthog-for-claude",
+      "sourceType": "github"
     },
     "posthog-survey-creator": {
-      "source": "posthog/skills",
-      "sourceType": "github",
+      "computedHash": "2a0177e31261aaec9e14bb99edceaf1b982a041c95542cd7bae6f49015d3fbbb",
       "skillPath": "skills/team/customer-success/posthog-survey-creator/SKILL.md",
-      "computedHash": "b0b2c62c0c8304d902bbfc44722e54c89c58bd96c5c7d65ef4bc57b7c141355e"
+      "source": "posthog/skills",
+      "sourceType": "github"
     },
     "querying-posthog-data": {
-      "source": "posthog/skills",
-      "sourceType": "github",
+      "computedHash": "8d6bbcec915012ff1c4c38bb6460546188dbda7bdf439dc8ea69932f858fead6",
       "skillPath": "skills/omnibus/querying-posthog-data/SKILL.md",
-      "computedHash": "09b3547861c407cc7105bee2fe66bba2a22d62cf651e49aa54bd874346bf99a1"
+      "source": "posthog/skills",
+      "sourceType": "github"
     },
     "survey-sdk-audit": {
-      "source": "posthog/posthog",
-      "sourceType": "github",
+      "computedHash": "2fa62c00586719529648ebbbdde6e54caf349ef8261e30d980996ab39650dc4b",
       "skillPath": ".agents/skills/survey-sdk-audit/SKILL.md",
-      "computedHash": "212ffbac61e8cdc8b55b9457087bb61810adee319120ba75389977166dcaa5c5"
+      "source": "posthog/posthog",
+      "sourceType": "github"
     },
     "turborepo": {
-      "source": "vercel/turborepo",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/turborepo/SKILL.md",
-      "computedHash": "9681d8dfeb5e6cdff767f1bcaba5d7ac55732a9d6c02ee120f44229f8ec25e7e"
+      "source": "vercel/turborepo",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

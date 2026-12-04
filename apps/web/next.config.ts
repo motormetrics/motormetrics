@@ -106,9 +106,10 @@ const nextConfig: NextConfig = {
     browserToTerminal: "warn",
   },
   experimental: {
+    agentUpgrade: "latest",
     mcpServer: true,
+    requestInsights: true,
     turbopackFileSystemCacheForBuild: true,
-    turbopackGc: true,
     turbopackLazyDynamicImports: true,
     turbopackRustReactCompiler: true,
     typedEnv: true,
