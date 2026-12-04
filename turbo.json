@@ -16,6 +16,9 @@
       "inputs": ["$TURBO_DEFAULT$", "tsconfig.json"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
+    "analyse": {
+      "cache": false
+    },
     "lint": {
       "inputs": ["$TURBO_DEFAULT$"]
     },
