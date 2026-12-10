@@ -29,12 +29,12 @@ vercel rollback
 
 ## Database Rollback
 
-```bash
-# Rollback last migration
-pnpm -F @motormetrics/database db:rollback
+Drizzle Kit has no down migrations. Roll a schema change back by writing a new forward migration, or restore the Neon branch to a point in time before the deploy (Neon console → Branches → Restore).
 
-# Rollback to specific migration
-pnpm -F @motormetrics/database db:rollback --to 20240115_initial
+```bash
+# Revert the schema change in packages/database/src/schema, then:
+pnpm db:generate   # Generate the reversing migration
+pnpm db:migrate    # Apply it
 
 # Restore from backup
 pg_dump $DATABASE_URL > backup-pre-deploy.sql  # Before deploy
@@ -103,8 +103,8 @@ curl https://motormetrics.app/api/health
 
 **Database Migration Failure:**
 ```bash
-pnpm -F @motormetrics/database db:rollback
-git revert HEAD
+git revert HEAD    # Revert the schema change and its migration
+pnpm db:generate   # Generate the reversing migration
 git push origin main
 ```
 
@@ -119,7 +119,7 @@ vercel --prod
 
 **Database schema mismatch:**
 ```bash
-pnpm -F @motormetrics/database db:rollback
+pnpm db:check      # Check migration status
 # Or restore backup: psql $DATABASE_URL < backup-pre-deploy.sql
 ```
 

@@ -6,13 +6,17 @@ allowed-tools: Read, Edit, Write, Bash
 
 # Data Seeding Skill
 
-Seed scripts live in `packages/database/src/seed/`.
+No seed scripts exist yet. Put new ones in `packages/database/src/seed/`, add a `seed` script to
+`packages/database/package.json`, and a root alias in the same shape as the other `db:*` scripts:
+
+```json
+"db:seed": "turbo run @motormetrics/database#seed"
+```
 
 ## Running Seeds
 
 ```bash
-pnpm -F @motormetrics/database db:seed           # Run all seeds
-pnpm -F @motormetrics/database db:seed:cars      # Seed specific table
+pnpm db:seed   # Once the scripts above exist
 ```
 
 ## Basic Seed Pattern

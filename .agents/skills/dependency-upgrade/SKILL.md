@@ -93,7 +93,7 @@ pnpm tsc --noEmit  # Fix type errors
 ```bash
 # Update catalog: drizzle-orm: ^0.30.0, drizzle-kit: ^0.20.0
 pnpm install
-pnpm -F @motormetrics/database db:generate  # If schema changed
+pnpm db:generate  # If schema changed
 ```
 
 ## Security Updates
