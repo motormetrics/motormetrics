@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@motormetrics/utils": "workspace:*",
-    "@vercel/blob": "2.8.0"
+    "@vercel/blob": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

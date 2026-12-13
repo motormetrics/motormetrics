@@ -43,6 +43,7 @@ export {
   type SelectEvLocationHourly,
 } from "./ev-charging";
 export { type InsertPost, posts, type SelectPost } from "./posts";
+export * from "./social";
 export {
   type InsertVehiclePopulation,
   type SelectVehiclePopulation,

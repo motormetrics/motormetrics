@@ -1,5 +1,5 @@
 import { Card } from "@heroui/react";
-import { FileText, MessageSquare } from "lucide-react";
+import { FileText, MessageSquare, Share2 } from "lucide-react";
 import Link from "next/link";
 
 const Page = () => (
@@ -51,6 +51,23 @@ const Page = () => (
         </Card>
       </Link>
 
+      <Link href="/admin/content/social" className="group">
+        <Card className="h-full transition-colors">
+          <Card.Header>
+            <div className="flex items-center gap-2">
+              <Share2 className="size-5 text-accent" />
+              <Card.Title className="text-lg">Social Media</Card.Title>
+            </div>
+            <Card.Description>Manage private social posts</Card.Description>
+          </Card.Header>
+          <Card.Content>
+            <p className="text-muted text-sm">
+              Prepare media and platform captions, review changes and approve
+              versions.
+            </p>
+          </Card.Content>
+        </Card>
+      </Link>
       <Card className="h-full opacity-50">
         <Card.Header>
           <Card.Title className="text-lg">Banners</Card.Title>

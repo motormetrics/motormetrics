@@ -1,7 +1,8 @@
 "use client";
 
-import { Button, ScrollShadow } from "@heroui/react";
+import { Button, Drawer, ScrollShadow } from "@heroui/react";
 import { authClient } from "@web/app/admin/lib/auth-client";
+import { LogoMark } from "@web/components/brand-logo";
 import {
   Activity,
   BarChart3,
@@ -12,8 +13,10 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Menu,
   MessageSquare,
   Settings,
+  Share2,
   Users,
   Workflow,
   Wrench,
@@ -21,6 +24,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 
 function isRouteActive(pathname: string, url: string) {
@@ -58,6 +62,11 @@ const data = {
           title: "Blog",
           url: "/admin/content/blog",
           icon: FileText,
+        },
+        {
+          title: "Social Media",
+          url: "/admin/content/social",
+          icon: Share2,
         },
         {
           title: "Announcements",
@@ -111,6 +120,7 @@ const data = {
 };
 
 export const AppSidebar = () => {
+  const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = authClient.useSession();
@@ -129,11 +139,16 @@ export const AppSidebar = () => {
     });
   };
 
-  return (
-    <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-r bg-background lg:flex">
+  const navigation = (
+    <>
       <div className="flex items-center gap-2 px-5 py-4">
         <div className="flex size-9 items-center justify-center rounded-xl bg-accent">
-          <LayoutDashboard className="size-4 text-accent-foreground" />
+          <LogoMark
+            size={22}
+            inner="currentColor"
+            outer="currentColor"
+            className="text-accent-foreground"
+          />
         </div>
         <div className="grid flex-1 text-left text-sm leading-tight">
           <span className="truncate font-semibold">MotorMetrics Admin</span>
@@ -164,6 +179,7 @@ export const AppSidebar = () => {
                         <Link
                           key={subItem.title}
                           href={subItem.url as Route}
+                          onNavigate={() => setOpen(false)}
                           className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm transition-colors ${
                             isActive
                               ? "bg-accent text-accent-foreground"
@@ -186,6 +202,7 @@ export const AppSidebar = () => {
               <Link
                 key={item.title}
                 href={item.url as Route}
+                onNavigate={() => setOpen(false)}
                 className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm transition-colors ${
                   isActive
                     ? "bg-accent text-accent-foreground"
@@ -206,6 +223,30 @@ export const AppSidebar = () => {
           Sign Out
         </Button>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-border border-r bg-surface lg:flex">
+        {navigation}
+      </aside>
+      <header className="sticky top-0 z-10 flex items-center gap-3 border-border border-b bg-surface px-4 py-3 lg:hidden">
+        <Drawer isOpen={open} onOpenChange={setOpen}>
+          <Button isIconOnly aria-label="Open admin navigation" variant="ghost">
+            <Menu className="size-5" />
+          </Button>
+          <Drawer.Backdrop>
+            <Drawer.Content placement="left">
+              <Drawer.Dialog className="max-w-xs" aria-label="Admin navigation">
+                <Drawer.CloseTrigger />
+                {navigation}
+              </Drawer.Dialog>
+            </Drawer.Content>
+          </Drawer.Backdrop>
+        </Drawer>
+        <span className="font-semibold">MotorMetrics Admin</span>
+      </header>
+    </>
   );
 };

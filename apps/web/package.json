@@ -43,6 +43,7 @@
     "@upstash/ratelimit": "2.2.3",
     "@upstash/redis": "catalog:",
     "@vercel/analytics": "1.6.1",
+    "@vercel/blob": "catalog:",
     "@vercel/config": "0.0.30",
     "@vercel/functions": "3.5.1",
     "@vercel/speed-insights": "1.3.1",

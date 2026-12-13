@@ -9,6 +9,7 @@ const statement = {
   ...defaultStatements,
   dashboard: ["view"],
   post: ["read", "create", "update", "delete"],
+  social: ["read", "edit", "approve", "archive"],
   maintenance: ["read", "update"],
   workflow: ["read", "trigger"],
 } as const;
@@ -23,6 +24,7 @@ export const admin = ac.newRole({
   ...adminAc.statements,
   dashboard: ["view"],
   post: ["read", "create", "update", "delete"],
+  social: ["read", "edit", "approve", "archive"],
   maintenance: ["read", "update"],
   workflow: ["read", "trigger"],
 });
