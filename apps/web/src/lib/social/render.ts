@@ -54,12 +54,12 @@ export async function startRender(
     args: ["render-motormetrics.mjs", compositionId],
     detached: true,
   });
-  return sandbox.sandboxId;
+  return sandbox.name;
 }
 
 // Null while the render is still running.
-export async function renderResult(sandboxId: string) {
-  const sandbox = await Sandbox.get({ sandboxId });
+export async function renderResult(name: string) {
+  const sandbox = await Sandbox.get({ name });
   const result = await sandbox.readFileToBuffer({ path: marker });
   if (!result) return null;
   const { ok, message } = JSON.parse(result.toString("utf8"));
@@ -73,7 +73,7 @@ export async function renderResult(sandboxId: string) {
 }
 
 // Stop only once the video is saved, so a retried save can read it again.
-export async function stopRender(sandboxId: string) {
-  const sandbox = await Sandbox.get({ sandboxId });
+export async function stopRender(name: string) {
+  const sandbox = await Sandbox.get({ name });
   await sandbox.stop();
 }
