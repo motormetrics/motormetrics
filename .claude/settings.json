@@ -1,6 +1,0 @@
-{
-  "enabledPlugins": {
-    "vercel@claude-plugins-official": true,
-    "posthog@claude-plugins-official": true
-  }
-}
