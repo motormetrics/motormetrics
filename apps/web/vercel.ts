@@ -61,16 +61,18 @@ export const config: VercelConfig = {
       schedule: "0 11 * * *",
     },
   ],
-  schedules: [
-    {
-      // Publishes the oldest approved post to Instagram, one a day. A path
-      // schedule sends POST with CRON_SECRET; Hobby jitter puts it at
-      // 20:00–20:15 SGT.
-      name: "social-publish",
+  // The platform validates `schedules` as an object keyed by name, as in
+  // vercel.json, and rejects the array that @vercel/config 0.9.0 types it
+  // as, so the object is cast to that type.
+  schedules: {
+    // Publishes the oldest approved post to Instagram, one a day. A path
+    // schedule sends POST with CRON_SECRET; Hobby jitter puts it at
+    // 20:00–20:15 SGT.
+    "social-publish": {
       schedule: "0 20 * * *",
       timezone: "Asia/Singapore",
       path: "/api/workflows/social-publish",
     },
-  ],
+  } as unknown as VercelConfig["schedules"],
   regions: ["sin1"],
 };
