@@ -53,14 +53,16 @@ const NEON_REALTIME_ORIGIN = NEON_REALTIME_URL
 // Static CSP, not nonce-based: a nonce needs a per-request render, which
 // would pull every page out of the static shell. vercel.live and pusher
 // serve the preview toolbar; cartocdn serves the EV charging map's styles,
-// tiles and glyphs.
+// tiles and glyphs. The admin media uploader sends files to the Blob API and
+// reads local video metadata from blob: URLs.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://vercel.live",
   "style-src 'self' 'unsafe-inline' https://vercel.live",
   "img-src 'self' blob: data: https://assets.motormetrics.app https://*.blob.vercel-storage.com https://images.unsplash.com https://*.basemaps.cartocdn.com https://vercel.live https://vercel.com",
   "font-src 'self' data: https://vercel.live https://assets.vercel.com",
-  `connect-src 'self' https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://vercel.live wss://ws-us3.pusher.com ${NEON_REALTIME_ORIGIN}`.trimEnd(),
+  `connect-src 'self' https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://vercel.live https://vercel.com/api/blob/ wss://ws-us3.pusher.com ${NEON_REALTIME_ORIGIN}`.trimEnd(),
+  "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "frame-src https://vercel.live",
   "frame-ancestors 'self'",
@@ -68,17 +70,6 @@ const CONTENT_SECURITY_POLICY = [
   "base-uri 'self'",
   "form-action 'self'",
   "upgrade-insecure-requests",
-];
-
-// Admin pages share a document across client-side navigation. Allow reading
-// local video metadata and direct uploads to the Blob API on that document.
-const ADMIN_CONTENT_SECURITY_POLICY = [
-  ...CONTENT_SECURITY_POLICY.map((directive) =>
-    directive.startsWith("connect-src ")
-      ? `${directive} https://vercel.com/api/blob/`
-      : directive,
-  ),
-  "media-src 'self' blob:",
 ].join("; ");
 
 const nextConfig: NextConfig = {
@@ -195,7 +186,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: CONTENT_SECURITY_POLICY.join("; "),
+            value: CONTENT_SECURITY_POLICY,
           },
           {
             key: "Permissions-Policy",
@@ -209,15 +200,6 @@ const nextConfig: NextConfig = {
           {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains; preload",
-          },
-        ],
-      },
-      {
-        source: "/admin/:path*",
-        headers: [
-          {
-            key: "Content-Security-Policy",
-            value: ADMIN_CONTENT_SECURITY_POLICY,
           },
         ],
       },
