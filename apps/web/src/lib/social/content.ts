@@ -831,15 +831,34 @@ export async function publishToInstagram(
   return result;
 }
 
-// Publishes the Story rendered with the revision's Reel: its final frame held
-// for 6 seconds. Returns null when the video has no Story, such as an upload.
+// Meta's limits for a Story video: 3 to 60 seconds, 100 MB at most.
+function fitsStory({
+  sizeBytes,
+  metadata,
+}: {
+  sizeBytes: number;
+  metadata: Record<string, unknown>;
+}) {
+  const { durationMs } = metadata;
+  return (
+    typeof durationMs === "number" &&
+    durationMs >= 3_000 &&
+    durationMs <= 60_000 &&
+    sizeBytes <= 100_000_000
+  );
+}
+
+// Publishes the revision's Story: the one rendered with its Reel (the final
+// frame held for 6 seconds), or else the Reel itself, such as an upload.
+// Returns null when there is nothing to post: a Reel that is too long or too
+// short for a Story is skipped rather than failed.
 export async function publishInstagramStory(
   postId: string,
   revisionId: string,
 ) {
   const [[reel], [published]] = await db.batch([
     db
-      .select({ metadata: media.metadata })
+      .select(mediaFields)
       .from(links)
       .innerJoin(media, eq(media.id, links.assetId))
       .where(
@@ -847,6 +866,8 @@ export async function publishInstagramStory(
           eq(links.revisionId, revisionId),
           eq(links.role, "primary"),
           eq(media.kind, "video"),
+          eq(media.status, "ready"),
+          isNull(media.deletedAt),
         ),
       )
       .limit(1),
@@ -861,19 +882,23 @@ export async function publishInstagramStory(
       )
       .limit(1),
   ]);
-  const storyAssetId = reel?.metadata.storyAssetId;
-  if (published || typeof storyAssetId !== "string") return null;
-  const [story] = await db
-    .select(mediaFields)
-    .from(media)
-    .where(
-      and(
-        eq(media.id, storyAssetId),
-        eq(media.status, "ready"),
-        isNull(media.deletedAt),
-      ),
-    );
-  if (!story) throw new SocialError("The Story video is missing.");
+  if (published || !reel) return null;
+  const { storyAssetId } = reel.metadata;
+  let story = fitsStory(reel) ? reel : undefined;
+  if (typeof storyAssetId === "string") {
+    [story] = await db
+      .select(mediaFields)
+      .from(media)
+      .where(
+        and(
+          eq(media.id, storyAssetId),
+          eq(media.status, "ready"),
+          isNull(media.deletedAt),
+        ),
+      );
+    if (!story) throw new SocialError("The Story video is missing.");
+  }
+  if (!story) return null;
   const account = await instagramAccount();
   const stream = await readMedia(story, null);
   if (!stream) throw new SocialError("The Story video is missing.");

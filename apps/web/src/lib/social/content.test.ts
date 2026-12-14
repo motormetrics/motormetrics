@@ -5,11 +5,22 @@ import {
   instagramStoryPublished,
   instagramUnpublished,
   liveInstagramRevisions,
+  publishInstagramStory,
   saveSocialDraft,
   unpublishFromInstagram,
 } from "@web/lib/social/content";
-import { deleteMedia, InstagramError } from "@web/lib/social/instagram";
-import { dbMock, queueSelect, resetDbMocks } from "@web/queries/test-utils";
+import {
+  deleteMedia,
+  InstagramError,
+  publishVideo,
+} from "@web/lib/social/instagram";
+import { readMedia } from "@web/lib/social/media-server";
+import {
+  dbMock,
+  queueBatch,
+  queueSelect,
+  resetDbMocks,
+} from "@web/queries/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@web/lib/auth", () => ({ auth: {} }));
@@ -17,6 +28,11 @@ vi.mock("@web/lib/social/instagram", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@web/lib/social/instagram")>()),
   decryptToken: vi.fn(async () => "token"),
   deleteMedia: vi.fn(async () => undefined),
+  publishVideo: vi.fn(async () => ({ mediaId: "story", permalink: null })),
+}));
+vi.mock("@web/lib/social/media-server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@web/lib/social/media-server")>()),
+  readMedia: vi.fn(async () => new Blob(["video"]).stream()),
 }));
 
 const head = {
@@ -33,6 +49,8 @@ const head = {
 beforeEach(() => {
   resetDbMocks();
   vi.mocked(deleteMedia).mockClear();
+  vi.mocked(publishVideo).mockClear();
+  vi.mocked(readMedia).mockClear();
 });
 
 it("should reject stale submissions and decisions on another revision", async () => {
@@ -230,5 +248,84 @@ describe("delete and unpublish", () => {
     await expect(
       unpublishFromInstagram("post", "rev", "approver"),
     ).resolves.toEqual({ storyKept: true });
+  });
+});
+
+describe("publishInstagramStory", () => {
+  const account = [{ externalId: "ig", accessToken: "sealed" }];
+  const video = (id: string, metadata: Record<string, unknown>) => ({
+    id,
+    storeId: "local",
+    pathname: `${id}.mp4`,
+    mimeType: "video/mp4",
+    sizeBytes: 5_000_000,
+    metadata,
+  });
+  // db.batch builds its two selects first, which take two queued results.
+  const batched = [[], []];
+  let values: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    values = vi.fn(async () => []);
+    Object.assign(dbMock, { insert: vi.fn(() => ({ values })) });
+  });
+
+  it("should post the Story rendered with the Reel", async () => {
+    const story = video("story", { durationMs: 6_000 });
+    queueBatch([
+      [video("reel", { durationMs: 90_000, storyAssetId: "story" })],
+      [],
+    ]);
+    queueSelect(...batched, [story], account);
+    await expect(publishInstagramStory("post", "rev")).resolves.toEqual({
+      mediaId: "story",
+      permalink: null,
+    });
+    expect(readMedia).toHaveBeenCalledWith(story, null);
+    expect(publishVideo).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaType: "STORIES", accountId: "ig" }),
+    );
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: instagramStoryPublished,
+        metadata: expect.objectContaining({ mediaId: "story" }),
+      }),
+    );
+  });
+
+  it("should post an uploaded Reel as its own Story", async () => {
+    const reel = video("reel", { durationMs: 15_000 });
+    queueBatch([[reel], []]);
+    queueSelect(...batched, account);
+    await publishInstagramStory("post", "rev");
+    expect(readMedia).toHaveBeenCalledWith(reel, null);
+    expect(publishVideo).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaType: "STORIES" }),
+    );
+  });
+
+  it("should skip a Reel that does not fit a Story", async () => {
+    queueBatch(
+      [[video("reel", { durationMs: 2_000 })], []],
+      [[video("reel", { durationMs: 61_000 })], []],
+      [[{ ...video("reel", { durationMs: 15_000 }), sizeBytes: 150e6 }], []],
+      [[video("reel", {})], []],
+    );
+    for (let run = 0; run < 4; run++)
+      await expect(publishInstagramStory("post", "rev")).resolves.toBeNull();
+    expect(publishVideo).not.toHaveBeenCalled();
+  });
+
+  it("should not post a Story twice or one whose video is gone", async () => {
+    queueBatch(
+      [[video("reel", { durationMs: 15_000 })], [{ id: "event" }]],
+      [[video("reel", { durationMs: 90_000, storyAssetId: "story" })], []],
+    );
+    queueSelect(...batched, ...batched, []);
+    await expect(publishInstagramStory("post", "rev")).resolves.toBeNull();
+    await expect(publishInstagramStory("post", "rev")).rejects.toThrow(
+      /Story video is missing/,
+    );
+    expect(publishVideo).not.toHaveBeenCalled();
   });
 });
