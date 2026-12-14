@@ -63,7 +63,7 @@ export const socialRevisions = snakeCase.table(
     id: uuid().primaryKey().defaultRandom(),
     postId: uuid()
       .notNull()
-      .references((): AnyPgColumn => socialPosts.id),
+      .references((): AnyPgColumn => socialPosts.id, { onDelete: "cascade" }),
     version: integer().notNull(),
     title: text().notNull(),
     format: text({ enum: ["video", "carousel", "image", "text"] }).notNull(),
@@ -154,7 +154,7 @@ export const socialRevisionAssets = snakeCase.table(
   {
     revisionId: uuid()
       .notNull()
-      .references(() => socialRevisions.id),
+      .references(() => socialRevisions.id, { onDelete: "cascade" }),
     assetId: uuid()
       .notNull()
       .references(() => mediaAssets.id),
@@ -182,7 +182,7 @@ export const socialEvents = snakeCase.table(
     id: uuid().primaryKey().defaultRandom(),
     postId: uuid()
       .notNull()
-      .references(() => socialPosts.id),
+      .references(() => socialPosts.id, { onDelete: "cascade" }),
     revisionId: uuid(),
     type: text().notNull(),
     actorType: text({
@@ -197,7 +197,7 @@ export const socialEvents = snakeCase.table(
       columns: [table.postId, table.revisionId],
       foreignColumns: [socialRevisions.postId, socialRevisions.id],
       name: "social_events_revision_fk",
-    }),
+    }).onDelete("cascade"),
     check(
       "social_events_actor",
       sql`${table.actorType} in ('user','agent','workflow','system')`,
