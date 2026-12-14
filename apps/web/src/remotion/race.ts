@@ -19,6 +19,9 @@ const intro = 120;
 const step = 42;
 const outro = 240;
 
+// The Story holds the final frame for 6 seconds.
+export const storyDuration = 6 * fps;
+
 export function raceDuration(months: number) {
   return intro + Math.max(0, months - 1) * step + outro;
 }

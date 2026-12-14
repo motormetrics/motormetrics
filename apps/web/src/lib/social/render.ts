@@ -3,7 +3,8 @@ import { Sandbox } from "@vercel/sandbox";
 
 // Built by `pnpm remotion:bundle` before `next build`; see package.json.
 const bundleDir = ".remotion";
-const output = "/tmp/video.mp4";
+// One file per composition, in the order they were asked for.
+const output = (index: number) => `/tmp/video-${index}.mp4`;
 const marker = "/tmp/render-result.json";
 
 // Our own render script on Remotion's public renderer API. `@remotion/vercel`
@@ -15,18 +16,20 @@ const marker = "/tmp/render-result.json";
 const script = `
 import { readFile, writeFile } from "node:fs/promises";
 import { renderMedia, selectComposition } from "@remotion/renderer";
-const [id] = process.argv.slice(2);
+const ids = process.argv.slice(2);
 const inputProps = JSON.parse(await readFile("props.json", "utf8"));
 const serveUrl = "/vercel/sandbox/remotion-bundle";
 try {
-  const composition = await selectComposition({ serveUrl, id, inputProps });
-  await renderMedia({
-    composition,
-    serveUrl,
-    inputProps,
-    codec: "h264",
-    outputLocation: ${JSON.stringify(output)},
-  });
+  for (const [index, id] of ids.entries()) {
+    const composition = await selectComposition({ serveUrl, id, inputProps });
+    await renderMedia({
+      composition,
+      serveUrl,
+      inputProps,
+      codec: "h264",
+      outputLocation: \`/tmp/video-\${index}.mp4\`,
+    });
+  }
   await writeFile(${JSON.stringify(marker)}, JSON.stringify({ ok: true }));
 } catch (error) {
   await writeFile(${JSON.stringify(marker)}, JSON.stringify({ ok: false, message: String(error) }));
@@ -35,7 +38,7 @@ try {
 `;
 
 export async function startRender(
-  compositionId: string,
+  compositionIds: string[],
   inputProps: Record<string, unknown>,
 ) {
   const sandbox = await createSandbox();
@@ -51,14 +54,15 @@ export async function startRender(
   ]);
   await sandbox.runCommand({
     cmd: "node",
-    args: ["render-motormetrics.mjs", compositionId],
+    args: ["render-motormetrics.mjs", ...compositionIds],
     detached: true,
   });
   return sandbox.name;
 }
 
-// Null while the render is still running.
-export async function renderResult(name: string) {
+// Null while the render is still running; otherwise one video for each
+// composition passed to startRender.
+export async function renderResult(name: string, count: number) {
   const sandbox = await Sandbox.get({ name });
   const result = await sandbox.readFileToBuffer({ path: marker });
   if (!result) return null;
@@ -67,9 +71,13 @@ export async function renderResult(name: string) {
     await sandbox.stop();
     throw new Error(`Render failed: ${message}`);
   }
-  const video = await sandbox.readFileToBuffer({ path: output });
-  if (!video) throw new Error("The render left no video.");
-  return video;
+  const videos: Buffer[] = [];
+  for (let index = 0; index < count; index++) {
+    const video = await sandbox.readFileToBuffer({ path: output(index) });
+    if (!video) throw new Error("The render left no video.");
+    videos.push(video);
+  }
+  return videos;
 }
 
 // Stop only once the video is saved, so a retried save can read it again.

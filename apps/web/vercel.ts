@@ -61,5 +61,16 @@ export const config: VercelConfig = {
       schedule: "0 11 * * *",
     },
   ],
+  schedules: [
+    {
+      // Publishes the oldest approved post to Instagram, one a day. A path
+      // schedule sends POST with CRON_SECRET; Hobby jitter puts it at
+      // 20:00–20:15 SGT.
+      name: "social-publish",
+      schedule: "0 20 * * *",
+      timezone: "Asia/Singapore",
+      path: "/api/workflows/social-publish",
+    },
+  ],
   regions: ["sin1"],
 };

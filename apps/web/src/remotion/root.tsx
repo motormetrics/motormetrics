@@ -1,6 +1,11 @@
 import { Composition } from "remotion";
-import { fps, type RollingRaceProps, raceDuration } from "./race";
-import { RollingRace } from "./rolling-race";
+import {
+  fps,
+  type RollingRaceProps,
+  raceDuration,
+  storyDuration,
+} from "./race";
+import { RollingRace, RollingRaceStory } from "./rolling-race";
 
 const preview: RollingRaceProps = {
   months: [
@@ -19,17 +24,28 @@ const preview: RollingRaceProps = {
 
 export function Root() {
   return (
-    <Composition
-      id="RollingRace"
-      component={RollingRace}
-      width={1080}
-      height={1920}
-      fps={fps}
-      durationInFrames={raceDuration(preview.months.length)}
-      defaultProps={preview}
-      calculateMetadata={({ props }) => ({
-        durationInFrames: raceDuration(props.months.length),
-      })}
-    />
+    <>
+      <Composition
+        id="RollingRace"
+        component={RollingRace}
+        width={1080}
+        height={1920}
+        fps={fps}
+        durationInFrames={raceDuration(preview.months.length)}
+        defaultProps={preview}
+        calculateMetadata={({ props }) => ({
+          durationInFrames: raceDuration(props.months.length),
+        })}
+      />
+      <Composition
+        id="RollingRaceStory"
+        component={RollingRaceStory}
+        width={1080}
+        height={1920}
+        fps={fps}
+        durationInFrames={storyDuration}
+        defaultProps={preview}
+      />
+    </>
   );
 }

@@ -161,8 +161,13 @@ export async function getSocialPost(id: string): Promise<SocialDetail | null> {
       ({ actor, actorType, metadata, createdAt, ...event }) => ({
         ...event,
         actor: actor ?? (actorType === "user" ? "Deleted user" : actorType),
+        // A review comment, or why a scheduled publish failed.
         comment:
-          typeof metadata?.comment === "string" ? metadata.comment : null,
+          typeof metadata?.comment === "string"
+            ? metadata.comment
+            : typeof metadata?.message === "string"
+              ? metadata.message
+              : null,
         createdAt: createdAt.toISOString(),
       }),
     ),

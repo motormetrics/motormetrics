@@ -16,6 +16,9 @@ const actions: Record<string, string> = {
   "post.archived": "Archived the post",
   "post.unarchived": "Unarchived the post",
   "post.duplicated": "Duplicated the post",
+  "published.instagram": "Published the Instagram Reel",
+  "published.instagram_story": "Published the Instagram Story",
+  "publish.failed": "Scheduled publish failed",
 };
 
 export function timestamp(iso: string) {

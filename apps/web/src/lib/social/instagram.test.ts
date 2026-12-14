@@ -6,7 +6,7 @@ import {
   originCallbackUrl,
   proxyCallbackUrl,
   publicUrl,
-  publishReel,
+  publishVideo,
 } from "@web/lib/social/instagram";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -89,9 +89,10 @@ describe("instagram publishing", () => {
       Response.json(replies.shift()),
     );
     vi.stubGlobal("fetch", fetch);
-    const result = await publishReel({
+    const result = await publishVideo({
       accountId: "ig",
       accessToken: "token",
+      mediaType: "REELS",
       caption: "Top makes",
       video: new ArrayBuffer(8),
       pollMs: 0,
@@ -107,6 +108,31 @@ describe("instagram publishing", () => {
     expect(urls[4]).toContain("/ig/media_publish");
   });
 
+  it("should publish a Story without a caption", async () => {
+    const replies = [
+      { id: "container" },
+      { success: true },
+      { status_code: "FINISHED" },
+      { id: "story" },
+      {},
+    ];
+    const fetch = vi.fn(async (_url: string | URL, _init?: RequestInit) =>
+      Response.json(replies.shift()),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const result = await publishVideo({
+      accountId: "ig",
+      accessToken: "token",
+      mediaType: "STORIES",
+      video: new ArrayBuffer(8),
+      pollMs: 0,
+    });
+    expect(result).toEqual({ mediaId: "story", permalink: null });
+    const body = new URLSearchParams(String(fetch.mock.calls[0][1]?.body));
+    expect(body.get("media_type")).toBe("STORIES");
+    expect(body.has("caption")).toBe(false);
+  });
+
   it("should stop when Meta cannot process the video", async () => {
     const replies = [{ id: "container" }, {}, { status_code: "ERROR" }];
     vi.stubGlobal(
@@ -114,9 +140,10 @@ describe("instagram publishing", () => {
       vi.fn(async () => Response.json(replies.shift())),
     );
     await expect(
-      publishReel({
+      publishVideo({
         accountId: "ig",
         accessToken: "token",
+        mediaType: "REELS",
         caption: "Top makes",
         video: new ArrayBuffer(8),
         pollMs: 0,

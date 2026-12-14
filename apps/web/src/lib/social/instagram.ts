@@ -174,12 +174,14 @@ export function instagramCaption(caption: {
   return [caption.body.trim(), tags].filter(Boolean).join("\n\n");
 }
 
-// Reels through a resumable upload: the decrypted bytes go straight to Meta,
-// so no public URL for the video ever exists. Meta then processes the video
-// before it can be published.
-export async function publishReel({
+// Reels and Stories through a resumable upload: the decrypted bytes go
+// straight to Meta, so no public URL for the video ever exists. Meta then
+// processes the video before it can be published. Stories take no caption.
+// An image Story would need a public image_url, so Stories are videos too.
+export async function publishVideo({
   accountId,
   accessToken,
+  mediaType,
   caption,
   video,
   pollMs = 5000,
@@ -187,7 +189,8 @@ export async function publishReel({
 }: {
   accountId: string;
   accessToken: string;
-  caption: string;
+  mediaType: "REELS" | "STORIES";
+  caption?: string;
   video: ArrayBuffer;
   pollMs?: number;
   timeoutMs?: number;
@@ -195,9 +198,9 @@ export async function publishReel({
   const container = await graphPost(
     `/${accountId}/media`,
     {
-      media_type: "REELS",
+      media_type: mediaType,
       upload_type: "resumable",
-      caption,
+      ...(caption ? { caption } : {}),
       access_token: accessToken,
     },
     containerSchema,

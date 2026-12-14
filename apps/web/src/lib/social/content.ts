@@ -12,7 +12,7 @@ import {
   decryptToken,
   InstagramError,
   instagramCaption,
-  publishReel,
+  publishVideo,
 } from "@web/lib/social/instagram";
 import { mediaAvailable, readMedia } from "@web/lib/social/media-server";
 import { registrationSnapshot } from "@web/lib/social/snapshot";
@@ -31,8 +31,10 @@ import {
 } from "@web/lib/social/validation";
 import {
   and,
+  asc,
   desc,
   eq,
+  gt,
   inArray,
   isNull,
   notExists,
@@ -560,13 +562,73 @@ export async function changeSocialPost(
 }
 
 export const instagramPublished = "published.instagram";
+export const instagramStoryPublished = "published.instagram_story";
+// A failed scheduled publish. The revision leaves the 8pm line; revising the
+// post makes a new revision, which joins it again once approved.
+export const publishFailed = "publish.failed";
+
+async function instagramAccount() {
+  const [account] = await db
+    .select({
+      externalId: socialAccounts.externalId,
+      accessToken: socialAccounts.accessToken,
+    })
+    .from(socialAccounts)
+    .where(eq(socialAccounts.platform, "instagram"))
+    .orderBy(desc(socialAccounts.updatedAt))
+    .limit(1);
+  if (!account) throw new SocialError("Connect Instagram first.");
+  return {
+    accountId: account.externalId,
+    accessToken: await decryptToken(account.accessToken),
+  };
+}
+
+const mediaFields = {
+  id: media.id,
+  storeId: media.storeId,
+  pathname: media.pathname,
+  mimeType: media.mimeType,
+  sizeBytes: media.sizeBytes,
+  metadata: media.metadata,
+};
+
+// Meta errors keep their InstagramError as the cause, so the scheduled
+// publish can retry them and give up at once on everything else.
+async function upload<T>(publish: () => Promise<T>) {
+  try {
+    return await publish();
+  } catch (error) {
+    if (error instanceof InstagramError)
+      throw new SocialError(error.message, { cause: error });
+    throw error;
+  }
+}
+
+function recordEvent(
+  postId: string,
+  revisionId: string,
+  type: string,
+  actor: string | null,
+  metadata: Record<string, unknown>,
+) {
+  return db.insert(events).values({
+    postId,
+    revisionId,
+    type,
+    actorType: actor ? "user" : "workflow",
+    actorId: actor,
+    metadata,
+  });
+}
 
 // Publishes the current, approved video revision as an Instagram Reel and
-// records it, so the same revision is not published twice.
+// records it, so the same revision is not published twice. A null actor is
+// the 8pm schedule.
 export async function publishToInstagram(
   postId: string,
   revisionId: string,
-  actor: string,
+  actor: string | null,
 ) {
   const [revision] = await db
     .select({
@@ -592,7 +654,7 @@ export async function publishToInstagram(
   const caption = captionsSchema.parse(revision.captions).instagram;
   if (!caption?.body.trim())
     throw new SocialError("Add an Instagram caption first.");
-  const [[published], [asset], [account]] = await db.batch([
+  const [[published], [asset]] = await db.batch([
     db
       .select({ id: events.id })
       .from(events)
@@ -604,14 +666,7 @@ export async function publishToInstagram(
       )
       .limit(1),
     db
-      .select({
-        id: media.id,
-        storeId: media.storeId,
-        pathname: media.pathname,
-        mimeType: media.mimeType,
-        sizeBytes: media.sizeBytes,
-        metadata: media.metadata,
-      })
+      .select(mediaFields)
       .from(links)
       .innerJoin(media, eq(media.id, links.assetId))
       .where(
@@ -624,43 +679,142 @@ export async function publishToInstagram(
         ),
       )
       .limit(1),
-    db
-      .select({
-        externalId: socialAccounts.externalId,
-        accessToken: socialAccounts.accessToken,
-      })
-      .from(socialAccounts)
-      .where(eq(socialAccounts.platform, "instagram"))
-      .orderBy(desc(socialAccounts.updatedAt))
-      .limit(1),
   ]);
   if (published) throw new SocialError("This version is already on Instagram.");
   if (!asset) throw new SocialError("Attach a video first.");
-  if (!account) throw new SocialError("Connect Instagram first.");
+  const account = await instagramAccount();
   const stream = await readMedia(asset, null);
   if (!stream) throw new SocialError("The video file is missing.");
-  try {
-    const result = await publishReel({
-      accountId: account.externalId,
-      accessToken: await decryptToken(account.accessToken),
+  const result = await upload(async () =>
+    publishVideo({
+      ...account,
+      mediaType: "REELS",
       caption: instagramCaption(caption),
       video: await new Response(stream).arrayBuffer(),
-    });
-    await db.insert(events).values({
-      postId,
-      revisionId,
-      type: instagramPublished,
-      actorType: "user",
-      actorId: actor,
-      metadata: {
-        platform: "instagram",
-        accountId: account.externalId,
-        ...result,
-      },
-    });
-    return result;
-  } catch (error) {
-    if (error instanceof InstagramError) throw new SocialError(error.message);
-    throw error;
-  }
+    }),
+  );
+  await recordEvent(postId, revisionId, instagramPublished, actor, {
+    platform: "instagram",
+    accountId: account.accountId,
+    ...result,
+  });
+  return result;
+}
+
+// Publishes the Story rendered with the revision's Reel: its final frame held
+// for 6 seconds. Returns null when the video has no Story, such as an upload.
+export async function publishInstagramStory(
+  postId: string,
+  revisionId: string,
+) {
+  const [[reel], [published]] = await db.batch([
+    db
+      .select({ metadata: media.metadata })
+      .from(links)
+      .innerJoin(media, eq(media.id, links.assetId))
+      .where(
+        and(
+          eq(links.revisionId, revisionId),
+          eq(links.role, "primary"),
+          eq(media.kind, "video"),
+        ),
+      )
+      .limit(1),
+    db
+      .select({ id: events.id })
+      .from(events)
+      .where(
+        and(
+          eq(events.revisionId, revisionId),
+          eq(events.type, instagramStoryPublished),
+        ),
+      )
+      .limit(1),
+  ]);
+  const storyAssetId = reel?.metadata.storyAssetId;
+  if (published || typeof storyAssetId !== "string") return null;
+  const [story] = await db
+    .select(mediaFields)
+    .from(media)
+    .where(
+      and(
+        eq(media.id, storyAssetId),
+        eq(media.status, "ready"),
+        isNull(media.deletedAt),
+      ),
+    );
+  if (!story) throw new SocialError("The Story video is missing.");
+  const account = await instagramAccount();
+  const stream = await readMedia(story, null);
+  if (!stream) throw new SocialError("The Story video is missing.");
+  const result = await upload(async () =>
+    publishVideo({
+      ...account,
+      mediaType: "STORIES",
+      video: await new Response(stream).arrayBuffer(),
+    }),
+  );
+  await recordEvent(postId, revisionId, instagramStoryPublished, null, {
+    platform: "instagram",
+    accountId: account.accountId,
+    ...result,
+  });
+  return result;
+}
+
+// The oldest approved video waiting for Instagram, or null. Nothing is picked
+// when the schedule already published in the last 20 hours, so a repeated
+// delivery of the same 8pm run cannot post twice in a day.
+export async function nextInstagramPost() {
+  const [recent] = await db
+    .select({ id: events.id })
+    .from(events)
+    .where(
+      and(
+        eq(events.type, instagramPublished),
+        eq(events.actorType, "workflow"),
+        gt(events.createdAt, sql`now() - interval '20 hours'`),
+      ),
+    )
+    .limit(1);
+  if (recent) return null;
+  const [next] = await db
+    .select({ postId: posts.id, revisionId: revisions.id })
+    .from(posts)
+    .innerJoin(revisions, eq(posts.currentRevisionId, revisions.id))
+    .where(
+      and(
+        isNull(posts.archivedAt),
+        eq(revisions.status, "approved"),
+        eq(revisions.format, "video"),
+        notExists(
+          db
+            .select({ id: events.id })
+            .from(events)
+            .where(
+              and(
+                eq(events.revisionId, revisions.id),
+                inArray(events.type, [instagramPublished, publishFailed]),
+              ),
+            ),
+        ),
+      ),
+    )
+    .orderBy(asc(revisions.approvedAt))
+    .limit(1);
+  return next ?? null;
+}
+
+// Flags a revision whose scheduled publish failed, shown in the admin.
+export async function recordPublishFailure(
+  postId: string,
+  revisionId: string,
+  stage: "reel" | "story",
+  message: string,
+) {
+  await recordEvent(postId, revisionId, publishFailed, null, {
+    platform: "instagram",
+    stage,
+    message,
+  });
 }

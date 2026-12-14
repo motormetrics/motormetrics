@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import {
   AbsoluteFill,
   Audio,
+  Freeze,
   Img,
   interpolate,
   Sequence,
@@ -17,6 +18,7 @@ import {
   makeLabel,
   monthLabel,
   type RollingRaceProps,
+  raceDuration,
   raceTime,
   rowPositions,
 } from "./race";
@@ -302,5 +304,15 @@ export function RollingRace({ months, logos, peak }: RollingRaceProps) {
         motormetrics.app
       </Text>
     </AbsoluteFill>
+  );
+}
+
+// The Instagram Story: the race's last frame held still. Freeze mutes the
+// beat, so the Story is silent.
+export function RollingRaceStory(props: RollingRaceProps) {
+  return (
+    <Freeze frame={raceDuration(props.months.length) - 1}>
+      <RollingRace {...props} />
+    </Freeze>
   );
 }

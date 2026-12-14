@@ -192,6 +192,10 @@ function RevisionEditor({
     (event) =>
       event.revisionId === revision.id && event.type === "published.instagram",
   );
+  const failure = post.events.find(
+    (event) =>
+      event.revisionId === revision.id && event.type === "publish.failed",
+  );
   const publishable =
     current &&
     !post.archivedAt &&
@@ -353,6 +357,13 @@ function RevisionEditor({
           {error && (
             <div role="alert" className="text-danger text-sm">
               {error}
+            </div>
+          )}
+          {failure && (
+            <div role="alert" className="text-danger text-sm">
+              The 8pm publish failed
+              {failure.comment ? `: ${failure.comment}` : "."} This version has
+              left the queue; publish it by hand or create a new revision.
             </div>
           )}
           <div className="flex flex-wrap items-center justify-end gap-2">

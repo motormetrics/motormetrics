@@ -7,11 +7,18 @@ import {
   loadRollingRace,
   rollingRaceCaption,
 } from "@web/lib/social/rolling-race";
-import { fps, type RollingRaceProps, raceDuration } from "@web/remotion/race";
+import {
+  fps,
+  type RollingRaceProps,
+  raceDuration,
+  storyDuration,
+} from "@web/remotion/race";
 import { and, eq, sql } from "drizzle-orm";
 import { FatalError, sleep } from "workflow";
 
 const template = "rolling-race";
+// The Reel, then its Story: the final frame held for 6 seconds.
+const compositions = ["RollingRace", "RollingRaceStory"];
 
 /**
  * Renders the rolling 12-month top 10 race for the latest month and saves it
@@ -55,15 +62,25 @@ async function prepareRace(): Promise<RollingRaceProps | null> {
 
 async function beginRender(props: RollingRaceProps) {
   "use step";
-  return startRender("RollingRace", props);
+  return startRender(compositions, props);
 }
 
 async function finishRender(sandbox: string, props: RollingRaceProps) {
   "use step";
-  const video = await renderResult(sandbox);
-  if (!video) return null;
+  const videos = await renderResult(sandbox, compositions.length);
+  if (!videos) return null;
+  const [video, story] = videos;
   const last = props.months.at(-1);
   if (!last) throw new FatalError("The race has no months.");
+  const storyAssetId = await storeRenderedVideo(
+    story,
+    `top-10-makes-${last.month}-story.mp4`,
+    {
+      width: 1080,
+      height: 1920,
+      durationMs: Math.round((storyDuration / fps) * 1000),
+    },
+  );
   const assetId = await storeRenderedVideo(
     video,
     `top-10-makes-${last.month}.mp4`,
@@ -71,6 +88,7 @@ async function finishRender(sandbox: string, props: RollingRaceProps) {
       width: 1080,
       height: 1920,
       durationMs: Math.round((raceDuration(props.months.length) / fps) * 1000),
+      storyAssetId,
     },
   );
   const { title, ...instagram } = rollingRaceCaption(props);

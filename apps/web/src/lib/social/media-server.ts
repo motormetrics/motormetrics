@@ -249,7 +249,13 @@ export async function readMedia(
 export async function storeRenderedVideo(
   video: Buffer,
   filename: string,
-  metadata: { width: number; height: number; durationMs: number },
+  // storyAssetId links a Reel to its rendered Instagram Story.
+  metadata: {
+    width: number;
+    height: number;
+    durationMs: number;
+    storyAssetId?: string;
+  },
 ) {
   const store = mediaStore();
   if (!store) throw new Error("Media storage is not configured.");
