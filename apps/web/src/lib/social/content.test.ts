@@ -1,6 +1,22 @@
-import { changeSocialPost, saveSocialDraft } from "@web/lib/social/content";
-import { queueSelect, resetDbMocks } from "@web/queries/test-utils";
-import { beforeEach, expect, it } from "vitest";
+import {
+  changeSocialPost,
+  deleteSocialPost,
+  instagramPublished,
+  instagramStoryPublished,
+  instagramUnpublished,
+  saveSocialDraft,
+  unpublishFromInstagram,
+} from "@web/lib/social/content";
+import { deleteMedia, InstagramError } from "@web/lib/social/instagram";
+import { dbMock, queueSelect, resetDbMocks } from "@web/queries/test-utils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@web/lib/auth", () => ({ auth: {} }));
+vi.mock("@web/lib/social/instagram", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@web/lib/social/instagram")>()),
+  decryptToken: vi.fn(async () => "token"),
+  deleteMedia: vi.fn(async () => undefined),
+}));
 
 const head = {
   id: "post",
@@ -13,7 +29,10 @@ const head = {
   version: 2,
 };
 
-beforeEach(() => resetDbMocks());
+beforeEach(() => {
+  resetDbMocks();
+  vi.mocked(deleteMedia).mockClear();
+});
 
 it("should reject stale submissions and decisions on another revision", async () => {
   queueSelect([head], [{ ...head, status: "in_review" }]);
@@ -46,4 +65,119 @@ it("should keep the linked reporting month and format fixed", async () => {
       month: head.month,
     }),
   ).rejects.toThrow(/format/);
+});
+
+describe("discard and retry", () => {
+  it("should not discard the only version of a post", async () => {
+    queueSelect([{ ...head, version: 1 }], []);
+    await expect(
+      changeSocialPost("editor", head.id, 4, "discard"),
+    ).rejects.toThrow(/only version/);
+  });
+
+  it("should only retry an approved version that failed and is not on Instagram", async () => {
+    const approved = { ...head, status: "approved" };
+    queueSelect(
+      [approved],
+      [],
+      [approved],
+      [{ type: instagramPublished, metadata: { mediaId: "1" } }],
+    );
+    await expect(
+      changeSocialPost("approver", head.id, 4, "retry_publish"),
+    ).rejects.toThrow(/no failed publish/);
+    await expect(
+      changeSocialPost("approver", head.id, 4, "retry_publish"),
+    ).rejects.toThrow(/already on Instagram/);
+  });
+});
+
+describe("delete and unpublish", () => {
+  it("should delete a post in any state but refuse a stale lock", async () => {
+    const returning = vi
+      .fn()
+      .mockResolvedValueOnce([{ id: head.id, lockVersion: 4 }])
+      .mockResolvedValueOnce([]);
+    Object.assign(dbMock, {
+      delete: vi.fn(() => ({ where: () => ({ returning }) })),
+    });
+    await expect(deleteSocialPost(head.id, 4)).resolves.toEqual({
+      id: head.id,
+      lockVersion: 4,
+    });
+    await expect(deleteSocialPost(head.id, 3)).rejects.toThrow(/post changed/);
+  });
+
+  const reel = {
+    type: instagramPublished,
+    metadata: { mediaId: "reel", accountId: "ig" },
+    createdAt: new Date(),
+  };
+  const account = [{ externalId: "ig", accessToken: "sealed" }];
+
+  it("should refuse a version that is not, or no longer, on Instagram", async () => {
+    queueSelect(
+      [],
+      [reel, { ...reel, type: instagramUnpublished }],
+      [reel],
+      [{ ...account[0], externalId: "other" }],
+    );
+    await expect(
+      unpublishFromInstagram("post", "rev", "approver"),
+    ).rejects.toThrow(/not on Instagram/);
+    await expect(
+      unpublishFromInstagram("post", "rev", "approver"),
+    ).rejects.toThrow(/already removed/);
+    await expect(
+      unpublishFromInstagram("post", "rev", "approver"),
+    ).rejects.toThrow(/Reconnect/);
+    expect(deleteMedia).not.toHaveBeenCalled();
+  });
+
+  it("should delete the Reel and a live Story, and record the removal", async () => {
+    const values = vi.fn(async () => []);
+    Object.assign(dbMock, { insert: vi.fn(() => ({ values })) });
+    const story = {
+      type: instagramStoryPublished,
+      metadata: { mediaId: "story", accountId: "ig" },
+      createdAt: new Date(),
+    };
+    queueSelect([reel, story], account);
+    await expect(
+      unpublishFromInstagram("post", "rev", "approver"),
+    ).resolves.toEqual({ storyKept: false });
+    expect(deleteMedia).toHaveBeenNthCalledWith(1, "reel", "token");
+    expect(deleteMedia).toHaveBeenNthCalledWith(2, "story", "token");
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: instagramUnpublished,
+        metadata: expect.objectContaining({
+          mediaId: "reel",
+          storyMediaId: "story",
+        }),
+      }),
+    );
+  });
+
+  it("should skip an expired Story and report a Story Meta kept", async () => {
+    Object.assign(dbMock, {
+      insert: vi.fn(() => ({ values: vi.fn(async () => []) })),
+    });
+    const story = {
+      type: instagramStoryPublished,
+      metadata: { mediaId: "story", accountId: "ig" },
+      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000),
+    };
+    queueSelect([reel, story], account);
+    await unpublishFromInstagram("post", "rev", "approver");
+    expect(deleteMedia).toHaveBeenCalledTimes(1);
+
+    vi.mocked(deleteMedia)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new InstagramError("gone"));
+    queueSelect([reel, { ...story, createdAt: new Date() }], account);
+    await expect(
+      unpublishFromInstagram("post", "rev", "approver"),
+    ).resolves.toEqual({ storyKept: true });
+  });
 });

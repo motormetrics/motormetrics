@@ -21,6 +21,7 @@ import {
   deletePost,
   publishInstagram,
   saveDraft,
+  unpublishInstagram,
 } from "@web/app/admin/actions/social";
 import type {
   PostAction,
@@ -29,7 +30,7 @@ import type {
 } from "@web/lib/social/types";
 import { formatMonthShortLabel } from "@web/utils/dates/format-month";
 import { shiftMonth } from "@web/utils/dates/month-arithmetic";
-import { ArrowLeft, LockKeyhole } from "lucide-react";
+import { ArrowLeft, LockKeyhole, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -189,9 +190,14 @@ function RevisionEditor({
     setError("");
   }
 
-  const onInstagram = post.events.some(
-    (event) =>
-      event.revisionId === revision.id && event.type === "published.instagram",
+  const published = (id: string, type: string) =>
+    post.events.some((event) => event.revisionId === id && event.type === type);
+  const removed = published(revision.id, "unpublished.instagram");
+  const onInstagram = published(revision.id, "published.instagram") && !removed;
+  const anyOnInstagram = post.revisions.some(
+    (item) =>
+      published(item.id, "published.instagram") &&
+      !published(item.id, "unpublished.instagram"),
   );
   const failure = post.events.find(
     (event) =>
@@ -203,7 +209,15 @@ function RevisionEditor({
     revision.status === "approved" &&
     revision.format === "video" &&
     Boolean(revision.captions.instagram?.body.trim()) &&
-    !onInstagram;
+    !onInstagram &&
+    !removed;
+  const retryable =
+    !!failure &&
+    current &&
+    !post.archivedAt &&
+    revision.status === "approved" &&
+    !onInstagram &&
+    !removed;
 
   function publish() {
     if (blocked) return;
@@ -258,11 +272,51 @@ function RevisionEditor({
     });
   }
 
+  function unpublish() {
+    if (
+      blocked ||
+      !window.confirm(
+        `Remove version ${revision.version} from Instagram? The Reel, and its Story if still up, are deleted on Instagram. This cannot be undone.`,
+      )
+    )
+      return;
+    startTransition(async () => {
+      try {
+        const result = await unpublishInstagram(post.id, revision.id);
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        setError("");
+        if (result.storyKept)
+          toast.warning(
+            "Reel removed from Instagram. The Story could not be removed; it expires within a day.",
+          );
+        else toast.success("Removed from Instagram.");
+        router.refresh();
+      } catch {
+        setError("Could not remove this post from Instagram. Try again.");
+      }
+    });
+  }
+
+  function confirmAct(action: "discard" | "retry_publish") {
+    const message =
+      action === "discard"
+        ? `Discard draft version ${revision.version}? The previous version becomes current again. This cannot be undone.`
+        : "Put this version back in the 8pm queue?";
+    if (!blocked && window.confirm(message)) act(action);
+  }
+
   function remove() {
     if (
       blocked ||
       !window.confirm(
-        `Delete "${revision.title}" and all its versions? This cannot be undone.`,
+        `Delete "${revision.title}" and all its versions? This cannot be undone.${
+          anyOnInstagram
+            ? " The post stays on Instagram; remove it there first if needed."
+            : ""
+        }`,
       )
     )
       return;
@@ -303,12 +357,18 @@ function RevisionEditor({
             Version {revision.version} · Updated {timestamp(revision.updatedAt)}
           </p>
         </div>
-        <VersionHistory
-          post={post}
-          selected={revision.id}
-          disabled={blocked || unsaved}
-          onSelect={onSelect}
-        />
+        <div className="flex flex-wrap gap-2">
+          <VersionHistory
+            post={post}
+            selected={revision.id}
+            disabled={blocked || unsaved}
+            onSelect={onSelect}
+          />
+          <Button variant="danger-soft" isDisabled={busy} onPress={remove}>
+            <Trash2 className="size-4" />
+            Delete post
+          </Button>
+        </div>
       </div>
       <div
         className={
@@ -384,10 +444,26 @@ function RevisionEditor({
             </div>
           )}
           {failure && (
-            <div role="alert" className="text-danger text-sm">
-              The 8pm publish failed
-              {failure.comment ? `: ${failure.comment}` : "."} This version has
-              left the queue; publish it by hand or create a new revision.
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 text-danger text-sm"
+            >
+              <span>
+                The 8pm publish failed
+                {failure.comment ? `: ${failure.comment}` : "."} This version
+                has left the queue; retry it, publish it by hand or create a new
+                revision.
+              </span>
+              {retryable && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  isDisabled={busy}
+                  onPress={() => confirmAct("retry_publish")}
+                >
+                  Retry at 8pm
+                </Button>
+              )}
             </div>
           )}
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -396,6 +472,15 @@ function RevisionEditor({
                 <span role="status" className="mr-auto text-muted text-sm">
                   {saving ? "Saving…" : dirty ? "Unsaved changes" : "Saved"}
                 </span>
+                {revision.version > 1 && (
+                  <Button
+                    isDisabled={busy}
+                    variant="ghost"
+                    onPress={() => confirmAct("discard")}
+                  >
+                    Discard draft
+                  </Button>
+                )}
                 {dirty && (
                   <Button
                     isDisabled={busy || !draft.title.trim()}
@@ -419,15 +504,19 @@ function RevisionEditor({
                 Back to current version
               </Button>
             )}
+            {onInstagram && (
+              <Button
+                variant="danger-soft"
+                isDisabled={busy}
+                onPress={unpublish}
+              >
+                Remove from Instagram
+              </Button>
+            )}
             {post.archivedAt ? (
-              <>
-                <Button variant="danger" isDisabled={busy} onPress={remove}>
-                  Delete
-                </Button>
-                <Button isDisabled={busy} onPress={() => act("unarchive")}>
-                  Unarchive
-                </Button>
-              </>
+              <Button isDisabled={busy} onPress={() => act("unarchive")}>
+                Unarchive
+              </Button>
             ) : !current ? (
               <Button isDisabled={busy} onPress={() => act("restore")}>
                 Restore as new draft
@@ -480,6 +569,11 @@ function RevisionEditor({
                   )}
                   {onInstagram && (
                     <span className="text-muted text-sm">On Instagram</span>
+                  )}
+                  {removed && (
+                    <span className="text-muted text-sm">
+                      Removed from Instagram
+                    </span>
                   )}
                 </>
               )

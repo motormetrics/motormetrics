@@ -1,5 +1,10 @@
 import { SocialLibrary } from "@web/app/admin/(dashboard)/content/social/components/social-library";
-import { createDraft } from "@web/app/admin/actions/social";
+import {
+  cleanUpMedia,
+  createDraft,
+  deletePost,
+  disconnectInstagram,
+} from "@web/app/admin/actions/social";
 import type { SocialRow } from "@web/lib/social/types";
 import { expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -13,6 +18,8 @@ vi.mock("@web/app/admin/actions/social", () => ({
   createDraft: vi.fn(),
   changePost: vi.fn(),
   deletePost: vi.fn(),
+  cleanUpMedia: vi.fn(),
+  disconnectInstagram: vi.fn(),
 }));
 const row: SocialRow = {
   id: "post",
@@ -100,4 +107,47 @@ it("should offer Instagram connection until an account is connected", async () =
   await expect
     .element(screen.getByRole("link", { name: "Connect Instagram" }))
     .not.toBeInTheDocument();
+});
+
+it("should delete a post that is not archived from its menu", async () => {
+  vi.spyOn(window, "confirm").mockReturnValueOnce(true);
+  vi.mocked(deletePost).mockResolvedValue({
+    success: true,
+    id: row.id,
+    lockVersion: 1,
+  });
+  const screen = await render(<SocialLibrary posts={[row]} instagram={null} />);
+  await screen
+    .getByRole("button", { name: "Actions for October registrations" })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await expect.poll(() => deletePost).toHaveBeenCalledWith("post", 1);
+});
+
+it("should show what a media clean-up deletes before deleting it", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(true);
+  vi.mocked(cleanUpMedia)
+    .mockResolvedValueOnce({ success: true, count: 3, sizeBytes: 4_500_000 })
+    .mockResolvedValueOnce({ success: true, count: 3, sizeBytes: 4_500_000 });
+  const screen = await render(<SocialLibrary posts={[]} instagram="mm" />);
+  await screen
+    .getByRole("button", { name: "More social media actions" })
+    .click();
+  await page.getByRole("menuitem", { name: "Clean up unused media" }).click();
+  await expect.poll(() => cleanUpMedia).toHaveBeenCalledWith(true);
+  expect(cleanUpMedia).toHaveBeenNthCalledWith(1, false);
+  expect(confirm).toHaveBeenCalledWith(
+    expect.stringContaining("3 unused media files (4.5 MB)"),
+  );
+});
+
+it("should disconnect Instagram only after confirmation", async () => {
+  vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+  const screen = await render(<SocialLibrary posts={[]} instagram="mm" />);
+  await screen
+    .getByRole("button", { name: "More social media actions" })
+    .click();
+  await page.getByRole("menuitem", { name: "Disconnect Instagram" }).click();
+  expect(disconnectInstagram).not.toHaveBeenCalled();
 });

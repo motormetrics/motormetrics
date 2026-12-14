@@ -19,7 +19,12 @@ import {
   StatusChip,
   statusLabels,
 } from "@web/app/admin/(dashboard)/content/social/components/social-labels";
-import { changePost, deletePost } from "@web/app/admin/actions/social";
+import {
+  changePost,
+  cleanUpMedia,
+  deletePost,
+  disconnectInstagram,
+} from "@web/app/admin/actions/social";
 import { platformLabels, type SocialRow } from "@web/lib/social/types";
 import { formatMonthShortLabel } from "@web/utils/dates/format-month";
 import {
@@ -33,6 +38,7 @@ import {
   MoreHorizontal,
   Share2,
   Trash2,
+  Unplug,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -209,8 +215,108 @@ function PostMenu({ post }: { post: SocialRow }) {
                 <Archive className="size-4" />
                 Archive
               </Dropdown.Item>
+              <Dropdown.Item
+                textValue="Delete"
+                variant="danger"
+                onAction={() => act("delete")}
+              >
+                <Trash2 className="size-4" />
+                Delete
+              </Dropdown.Item>
             </>
           )}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}
+
+const megabytes = new Intl.NumberFormat("en-SG", {
+  maximumFractionDigits: 1,
+});
+
+function LibraryMenu({ instagram }: { instagram: string | null }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  function cleanUp() {
+    startTransition(async () => {
+      try {
+        const preview = await cleanUpMedia(false);
+        if (!preview.success) {
+          toast.error(preview.error);
+          return;
+        }
+        if (preview.count === 0) {
+          toast.success("No unused media to clean up.");
+          return;
+        }
+        if (
+          !window.confirm(
+            `Delete ${preview.count} unused media ${
+              preview.count === 1 ? "file" : "files"
+            } (${megabytes.format(preview.sizeBytes / 1_000_000)} MB)? No post uses them. This cannot be undone.`,
+          )
+        )
+          return;
+        const result = await cleanUpMedia(true);
+        if (!result.success) toast.error(result.error);
+        else
+          toast.success(
+            `Deleted ${result.count} media ${result.count === 1 ? "file" : "files"}.`,
+          );
+      } catch {
+        toast.error("Could not clean up media. Please try again.");
+      }
+    });
+  }
+  function disconnect() {
+    if (
+      !window.confirm(
+        `Disconnect @${instagram}? The 8pm schedule cannot publish until Instagram is connected again.`,
+      )
+    )
+      return;
+    startTransition(async () => {
+      try {
+        const result = await disconnectInstagram();
+        if (!result.success) {
+          toast.error(result.error);
+          return;
+        }
+        toast.success("Instagram disconnected");
+        router.refresh();
+      } catch {
+        toast.error("Could not disconnect Instagram. Please try again.");
+      }
+    });
+  }
+  return (
+    <Dropdown>
+      <Button
+        isPending={isPending}
+        isDisabled={isPending}
+        isIconOnly
+        variant="ghost"
+        aria-label="More social media actions"
+      >
+        <MoreHorizontal className="size-5" />
+      </Button>
+      <Dropdown.Popover placement="bottom end">
+        <Dropdown.Menu aria-label="Social media actions">
+          <Dropdown.Item textValue="Clean up unused media" onAction={cleanUp}>
+            <Trash2 className="size-4" />
+            Clean up unused media
+          </Dropdown.Item>
+          {instagram ? (
+            <Dropdown.Item
+              textValue="Disconnect Instagram"
+              variant="danger"
+              onAction={disconnect}
+            >
+              <Unplug className="size-4" />
+              Disconnect Instagram
+            </Dropdown.Item>
+          ) : null}
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
@@ -356,6 +462,7 @@ export function SocialLibrary({
             </a>
           )}
           <NewDraft />
+          <LibraryMenu instagram={instagram} />
         </div>
         <Typography.Paragraph
           className="col-span-2 text-sm sm:ml-9 sm:text-base"

@@ -5,9 +5,12 @@ import {
   changeSocialPost,
   createSocialDraft,
   deleteSocialPost,
+  disconnectInstagram as disconnectAccount,
   publishToInstagram,
   saveSocialDraft,
+  unpublishFromInstagram,
 } from "@web/lib/social/content";
+import { cleanUpMedia as removeUnusedMedia } from "@web/lib/social/media-server";
 import {
   type DraftInput,
   type PostAction,
@@ -81,8 +84,11 @@ export async function changePost(
 ) {
   return mutate(async () => {
     const parsed = change.parse({ id, lockVersion, action, options });
+    // A retry puts the version back on the 8pm line, so it needs approval.
     const permission =
-      action === "approve" || action === "request_changes"
+      action === "approve" ||
+      action === "request_changes" ||
+      action === "retry_publish"
         ? "approve"
         : action === "archive" || action === "unarchive"
           ? "archive"
@@ -137,4 +143,54 @@ export async function publishInstagram(
       error: "Could not publish to Instagram. Please try again.",
     };
   }
+}
+
+type Outcome<T> = ({ success: true } & T) | { success: false; error: string };
+
+async function run<T>(
+  operation: () => Promise<T>,
+  failure: string,
+): Promise<Outcome<T>> {
+  try {
+    const result = await operation();
+    revalidatePath("/admin/content/social", "layout");
+    return { success: true, ...result };
+  } catch (error) {
+    if (error instanceof SocialError)
+      return { success: false, error: error.message };
+    if (error instanceof z.ZodError)
+      return { success: false, error: error.issues[0].message };
+    console.error(
+      `[social] ${failure}`,
+      error instanceof Error ? error.name : "Unknown error",
+    );
+    return { success: false, error: `${failure} Please try again.` };
+  }
+}
+
+export async function unpublishInstagram(id: string, revisionId: string) {
+  return run(async () => {
+    const actor = await requireSocial("approve");
+    const input = z.object({ id: z.uuid(), revisionId: z.uuid() }).parse({
+      id,
+      revisionId,
+    });
+    return unpublishFromInstagram(input.id, input.revisionId, actor);
+  }, "Could not remove the post from Instagram.");
+}
+
+export async function disconnectInstagram() {
+  return run(async () => {
+    await requireSocial("edit");
+    await disconnectAccount();
+    return {};
+  }, "Could not disconnect Instagram.");
+}
+
+// Without apply, only counts what a clean-up would delete.
+export async function cleanUpMedia(apply: boolean) {
+  return run(async () => {
+    await requireSocial("archive");
+    return removeUnusedMedia(z.boolean().parse(apply));
+  }, "Could not clean up media.");
 }

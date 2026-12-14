@@ -80,6 +80,17 @@ describe("social drafts", () => {
     expect(() => allowAction("approve", "in_review", true)).toThrow(
       SocialError,
     );
+    expect(() => allowAction("discard", "draft", false)).not.toThrow();
+    expect(() => allowAction("discard", "approved", false)).toThrow(
+      /Only a draft can be discarded/,
+    );
+    expect(() => allowAction("retry_publish", "approved", false)).not.toThrow();
+    expect(() => allowAction("retry_publish", "draft", false)).toThrow(
+      /Only an approved version/,
+    );
+    expect(() => allowAction("retry_publish", "approved", true)).toThrow(
+      /archive status/,
+    );
     expect(() => allowAction("submit", "draft", true)).toThrow(SocialError);
     expect(() => allowAction("request_changes", "approved", false)).toThrow(
       SocialError,

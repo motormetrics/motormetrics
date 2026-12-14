@@ -102,6 +102,10 @@ export function allowAction(
     throw new SocialError("This version is not awaiting review.");
   if (action === "revise" && status === "draft")
     throw new SocialError("This version is already a draft.");
+  if (action === "discard" && status !== "draft")
+    throw new SocialError("Only a draft can be discarded.");
+  if (action === "retry_publish" && status !== "approved")
+    throw new SocialError("Only an approved version can be published.");
 }
 
 export const sourceSchema = z.object({

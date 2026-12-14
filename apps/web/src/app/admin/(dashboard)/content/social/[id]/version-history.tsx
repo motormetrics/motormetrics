@@ -19,6 +19,9 @@ const actions: Record<string, string> = {
   "published.instagram": "Published the Instagram Reel",
   "published.instagram_story": "Published the Instagram Story",
   "publish.failed": "Scheduled publish failed",
+  "publish.retried": "Put back in the 8pm queue",
+  "revision.discarded": "Discarded a draft",
+  "unpublished.instagram": "Removed the post from Instagram",
 };
 
 export function timestamp(iso: string) {

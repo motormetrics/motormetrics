@@ -6,8 +6,9 @@ import { db } from "@motormetrics/database/client";
 import {
   mediaAssets,
   type SelectMediaAsset,
+  socialRevisionAssets,
 } from "@motormetrics/database/schema";
-import { get, head, put } from "@vercel/blob";
+import { del, get, head, put } from "@vercel/blob";
 import { mediaExtension, validateMediaFile } from "@web/lib/social/media";
 import {
   type ByteRange,
@@ -19,7 +20,8 @@ import {
   InvalidMedia,
 } from "@web/lib/social/media-encryption";
 import type { SocialAsset } from "@web/lib/social/types";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, lt, notExists, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
 export const mediaEncryption = z.strictObject({
@@ -294,4 +296,73 @@ export async function storeRenderedVideo(
     .set({ checksum, status: "ready" })
     .where(eq(mediaAssets.id, id));
   return id;
+}
+
+// Media no revision uses: left by a deleted post or discarded draft, swapped
+// out of a draft, or an upload that never finished. Anything newer than a day
+// is left alone, as a fresh upload may still be waiting for its draft to save.
+// A rendered Story is not linked itself, so it stays while its Reel is used.
+function unused() {
+  const reel = alias(mediaAssets, "reel");
+  return and(
+    isNull(mediaAssets.deletedAt),
+    lt(mediaAssets.createdAt, sql`now() - interval '1 day'`),
+    notExists(
+      db
+        .select({ assetId: socialRevisionAssets.assetId })
+        .from(socialRevisionAssets)
+        .where(eq(socialRevisionAssets.assetId, mediaAssets.id)),
+    ),
+    notExists(
+      db
+        .select({ id: reel.id })
+        .from(socialRevisionAssets)
+        .innerJoin(reel, eq(reel.id, socialRevisionAssets.assetId))
+        // Drizzle has no operator for reading a key out of a jsonb column.
+        .where(
+          sql`${reel.metadata}->>'storyAssetId' = ${mediaAssets.id}::text`,
+        ),
+    ),
+  );
+}
+
+// Counts the unused media, or with apply marks those rows deleted and then
+// removes their files. Rows are marked first, re-checked in the same
+// statement, so a file is never removed from under a draft saved meanwhile.
+// Files in a store this deployment cannot reach, such as the one used before
+// the project moved, are only marked.
+export async function cleanUpMedia(apply: boolean) {
+  const fields = {
+    id: mediaAssets.id,
+    storeId: mediaAssets.storeId,
+    pathname: mediaAssets.pathname,
+    sizeBytes: mediaAssets.sizeBytes,
+  };
+  const assets = apply
+    ? await db
+        .update(mediaAssets)
+        .set({ deletedAt: sql`now()` })
+        .where(unused())
+        .returning(fields)
+    : await db.select(fields).from(mediaAssets).where(unused());
+  const summary = {
+    count: assets.length,
+    sizeBytes: assets.reduce((total, asset) => total + asset.sizeBytes, 0),
+  };
+  if (!apply) return summary;
+  const blobs = assets.filter(
+    (asset) =>
+      asset.storeId !== "local" && mediaStore(asset.storeId) === asset.storeId,
+  );
+  if (blobs.length > 0) await del(blobs.map((asset) => asset.pathname));
+  await Promise.all(
+    assets
+      .filter((asset) => mediaStore(asset.storeId) === "local")
+      .map((asset) =>
+        unlink(localFile(asset.id)).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT") throw error;
+        }),
+      ),
+  );
+  return summary;
 }

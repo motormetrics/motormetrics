@@ -253,3 +253,23 @@ export async function publishVideo({
   ).catch(() => ({ permalink: undefined }));
   return { mediaId: published.id, permalink: permalink ?? null };
 }
+
+const deletedSchema = z.object({ success: z.literal(true) });
+const metaErrorSchema = z.object({ error: z.object({ message: z.string() }) });
+
+// Removes a published Reel or Story. Meta needs instagram_manage_contents on
+// the token, so an account connected before that permission was added has to
+// be reconnected.
+export async function deleteMedia(mediaId: string, accessToken: string) {
+  const url = new URL(`${graph}/${encodeURIComponent(mediaId)}`);
+  url.search = new URLSearchParams({ access_token: accessToken }).toString();
+  const response = await fetch(url, { method: "DELETE", cache: "no-store" });
+  const body: unknown = await response.json().catch(() => null);
+  if (response.ok && deletedSchema.safeParse(body).success) return;
+  const reason = metaErrorSchema.safeParse(body);
+  throw new InstagramError(
+    `Meta could not delete the post (${response.status})${
+      reason.success ? `: ${reason.data.error.message.slice(0, 300)}` : "."
+    }`,
+  );
+}

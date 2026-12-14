@@ -1,21 +1,29 @@
 import { SocialEditor } from "@web/app/admin/(dashboard)/content/social/[id]/social-editor";
 import {
   changePost,
+  deletePost,
   publishInstagram,
   saveDraft,
+  unpublishInstagram,
 } from "@web/app/admin/actions/social";
 import type { SocialDetail, SocialRevision } from "@web/lib/social/types";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
 vi.mock("@web/app/admin/actions/social", () => ({
   saveDraft: vi.fn(),
   changePost: vi.fn(),
   deletePost: vi.fn(),
   publishInstagram: vi.fn(),
+  unpublishInstagram: vi.fn(),
 }));
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 const revision: SocialRevision = {
   id: "second",
   title: "Registration race",
@@ -242,4 +250,113 @@ it("should not offer Instagram publishing for text posts", async () => {
   await expect
     .element(screen.getByRole("button", { name: "Publish to Instagram" }))
     .not.toBeInTheDocument();
+});
+
+const event = (type: string, comment: string | null = null) => ({
+  id: type,
+  revisionId: "second",
+  type,
+  actor: "Ru",
+  comment,
+  createdAt: revision.updatedAt,
+});
+const approvedVideo = {
+  ...revision,
+  format: "video" as const,
+  status: "approved" as const,
+};
+
+it("should delete a post that is not archived after confirmation", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  vi.mocked(deletePost).mockResolvedValue({
+    success: true,
+    id: post.id,
+    lockVersion: 4,
+  });
+  const screen = await render(<SocialEditor post={post} />);
+  await screen.getByRole("button", { name: "Delete post" }).click();
+  expect(deletePost).toHaveBeenCalledWith("post", 4);
+});
+
+it("should discard a later draft but not the only version", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  vi.mocked(changePost).mockResolvedValue({
+    success: true,
+    id: post.id,
+    lockVersion: 5,
+  });
+  const draft = { ...revision, status: "draft" as const };
+  const screen = await render(
+    <SocialEditor post={{ ...post, revisions: [draft] }} />,
+  );
+  await screen.getByRole("button", { name: "Discard draft" }).click();
+  expect(changePost).toHaveBeenCalledWith(
+    "post",
+    4,
+    "discard",
+    expect.objectContaining({ revisionId: "second" }),
+  );
+  screen.rerender(
+    <SocialEditor post={{ ...post, revisions: [{ ...draft, version: 1 }] }} />,
+  );
+  await expect
+    .element(screen.getByRole("button", { name: "Discard draft" }))
+    .not.toBeInTheDocument();
+});
+
+it("should put a failed scheduled publish back in the queue", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  vi.mocked(changePost).mockResolvedValue({
+    success: true,
+    id: post.id,
+    lockVersion: 5,
+  });
+  const screen = await render(
+    <SocialEditor
+      post={{
+        ...post,
+        revisions: [approvedVideo],
+        events: [event("publish.failed", "Meta timed out")],
+      }}
+    />,
+  );
+  await expect.element(screen.getByText(/Meta timed out/)).toBeVisible();
+  await screen.getByRole("button", { name: "Retry at 8pm" }).click();
+  expect(changePost).toHaveBeenCalledWith(
+    "post",
+    4,
+    "retry_publish",
+    expect.objectContaining({ revisionId: "second" }),
+  );
+});
+
+it("should remove a published version from Instagram and not offer it again", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  vi.mocked(unpublishInstagram).mockResolvedValue({
+    success: true,
+    storyKept: false,
+  });
+  const published = {
+    ...post,
+    revisions: [approvedVideo],
+    events: [event("published.instagram")],
+  };
+  const screen = await render(<SocialEditor post={published} />);
+  await screen.getByRole("button", { name: "Remove from Instagram" }).click();
+  expect(unpublishInstagram).toHaveBeenCalledWith("post", "second");
+  screen.rerender(
+    <SocialEditor
+      post={{
+        ...published,
+        events: [event("unpublished.instagram"), ...published.events],
+      }}
+    />,
+  );
+  await expect
+    .element(screen.getByText("Removed from Instagram"))
+    .toBeVisible();
+  for (const name of ["Remove from Instagram", "Publish to Instagram"])
+    await expect
+      .element(screen.getByRole("button", { name }))
+      .not.toBeInTheDocument();
 });

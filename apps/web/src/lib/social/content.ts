@@ -10,6 +10,7 @@ import {
 } from "@motormetrics/database/schema";
 import {
   decryptToken,
+  deleteMedia,
   InstagramError,
   instagramCaption,
   publishVideo,
@@ -36,8 +37,8 @@ import {
   eq,
   gt,
   inArray,
-  isNotNull,
   isNull,
+  lt,
   notExists,
   sql,
   type WithSubquery,
@@ -524,6 +525,8 @@ export async function changeSocialPost(
     return fork(actor, head, action, options.revisionId);
   if (options.revisionId && options.revisionId !== head.currentRevisionId)
     throw new SocialError(stale);
+  if (action === "discard") return discardDraft(actor, head);
+  if (action === "retry_publish") return retryPublish(actor, head);
   if (action === "request_changes" && !options.comment?.trim())
     throw new SocialError("Explain what needs changing.");
   if (action !== "request_changes") await validateForReview(head);
@@ -562,28 +565,90 @@ export async function changeSocialPost(
   );
 }
 
-// Only archived posts can be deleted. Revisions, their asset links and events
-// go with the post through ON DELETE CASCADE; the media assets themselves stay.
+// Drops the current draft and makes the version before it current again.
+// The draft's asset links and events go with it through ON DELETE CASCADE.
+// Both the pointer move and the delete hang off the optimistic update, and
+// PostgreSQL checks the current-revision FK at the end of the statement.
+async function discardDraft(actor: string, head: Head) {
+  const [previous] = await db
+    .select({ id: revisions.id })
+    .from(revisions)
+    .where(
+      and(eq(revisions.postId, head.id), lt(revisions.version, head.version)),
+    )
+    .orderBy(desc(revisions.version))
+    .limit(1);
+  if (!previous)
+    throw new SocialError("This is the only version. Delete the post instead.");
+  const changed = advance(head, previous.id);
+  const discarded = db.$with("discarded").as(
+    db
+      .delete(revisions)
+      .where(
+        and(
+          eq(revisions.id, head.currentRevisionId),
+          inArray(
+            revisions.postId,
+            db.select({ id: changed.id }).from(changed),
+          ),
+        ),
+      )
+      .returning({ id: revisions.id }),
+  );
+  return commit(changed, [discarded], actor, "revision.discarded", undefined, {
+    version: head.version,
+  });
+}
+
+// Puts an approved version whose 8pm publish failed back in the queue by
+// clearing its failure flags. The last failure is kept on the retry event.
+async function retryPublish(actor: string, head: Head) {
+  const flags = await db
+    .select({ type: events.type, metadata: events.metadata })
+    .from(events)
+    .where(
+      and(
+        eq(events.revisionId, head.currentRevisionId),
+        inArray(events.type, [instagramPublished, publishFailed]),
+      ),
+    )
+    .orderBy(desc(events.createdAt));
+  if (flags.some((flag) => flag.type === instagramPublished))
+    throw new SocialError("This version is already on Instagram.");
+  const failure = flags.find((flag) => flag.type === publishFailed);
+  if (!failure) throw new SocialError("This version has no failed publish.");
+  const changed = advance(head);
+  const cleared = db.$with("cleared").as(
+    db
+      .delete(events)
+      .where(
+        and(
+          inArray(events.revisionId, current(changed)),
+          eq(events.type, publishFailed),
+        ),
+      )
+      .returning({ id: events.id }),
+  );
+  return commit(changed, [cleared], actor, "publish.retried", undefined, {
+    failure: failure.metadata?.message ?? null,
+  });
+}
+
+// Deletes the post whatever its state. Revisions, their asset links and
+// events go with it through ON DELETE CASCADE; the media assets stay until
+// the media clean-up, and anything already on Instagram stays there.
 export async function deleteSocialPost(id: string, lockVersion: number) {
   const [deleted] = await db
     .delete(posts)
-    .where(
-      and(
-        eq(posts.id, id),
-        eq(posts.lockVersion, lockVersion),
-        isNotNull(posts.archivedAt),
-      ),
-    )
+    .where(and(eq(posts.id, id), eq(posts.lockVersion, lockVersion)))
     .returning({ id: posts.id, lockVersion: posts.lockVersion });
-  if (!deleted)
-    throw new SocialError(
-      "Archive this post before deleting it, then refresh.",
-    );
+  if (!deleted) throw new SocialError(stale);
   return deleted;
 }
 
 export const instagramPublished = "published.instagram";
 export const instagramStoryPublished = "published.instagram_story";
+export const instagramUnpublished = "unpublished.instagram";
 // A failed scheduled publish. The revision leaves the 8pm line; revising the
 // post makes a new revision, which joins it again once approved.
 export const publishFailed = "publish.failed";
@@ -838,4 +903,85 @@ export async function recordPublishFailure(
     stage,
     message,
   });
+}
+
+// Stories disappear from Instagram on their own after a day.
+const storyLifetimeMs = 24 * 60 * 60 * 1000;
+const mediaIdOf = (metadata: Record<string, unknown> | null) =>
+  typeof metadata?.mediaId === "string" ? metadata.mediaId : null;
+
+// Deletes a revision's Reel from Instagram, and its Story while that is still
+// up, then records it. The publish events stay, so neither the 8pm schedule
+// nor a manual publish posts the same revision again.
+export async function unpublishFromInstagram(
+  postId: string,
+  revisionId: string,
+  actor: string,
+) {
+  const history = await db
+    .select({
+      type: events.type,
+      metadata: events.metadata,
+      createdAt: events.createdAt,
+    })
+    .from(events)
+    .where(
+      and(
+        eq(events.postId, postId),
+        eq(events.revisionId, revisionId),
+        inArray(events.type, [
+          instagramPublished,
+          instagramStoryPublished,
+          instagramUnpublished,
+        ]),
+      ),
+    );
+  if (history.some((event) => event.type === instagramUnpublished))
+    throw new SocialError("This version was already removed from Instagram.");
+  const reel = history.find((event) => event.type === instagramPublished);
+  const reelId = reel ? mediaIdOf(reel.metadata) : null;
+  if (!reel || !reelId)
+    throw new SocialError("This version is not on Instagram.");
+  const account = await instagramAccount();
+  if (reel.metadata?.accountId !== account.accountId)
+    throw new SocialError(
+      "Reconnect the Instagram account that published this post first.",
+    );
+  await upload(() => deleteMedia(reelId, account.accessToken));
+  const story = history.find((event) => event.type === instagramStoryPublished);
+  const storyId = story ? mediaIdOf(story.metadata) : null;
+  let storyRemoved = false;
+  let storyKept = false;
+  if (
+    story &&
+    storyId &&
+    Date.now() - story.createdAt.getTime() < storyLifetimeMs
+  ) {
+    // The Reel is already gone, so record that even if the Story fails.
+    try {
+      await deleteMedia(storyId, account.accessToken);
+      storyRemoved = true;
+    } catch (error) {
+      if (!(error instanceof InstagramError)) throw error;
+      storyKept = true;
+    }
+  }
+  await recordEvent(postId, revisionId, instagramUnpublished, actor, {
+    platform: "instagram",
+    accountId: account.accountId,
+    mediaId: reelId,
+    ...(storyRemoved ? { storyMediaId: storyId } : {}),
+  });
+  return { storyKept };
+}
+
+// Removes the connected Instagram account and its encrypted token. The 8pm
+// schedule fails until an account is connected again.
+export async function disconnectInstagram() {
+  const removed = await db
+    .delete(socialAccounts)
+    .where(eq(socialAccounts.platform, "instagram"))
+    .returning({ id: socialAccounts.id });
+  if (removed.length === 0)
+    throw new SocialError("No Instagram account is connected.");
 }

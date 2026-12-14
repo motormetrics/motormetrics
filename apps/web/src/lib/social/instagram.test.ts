@@ -1,5 +1,6 @@
 import {
   decodeState,
+  deleteMedia,
   encodeState,
   instagramCaption,
   loginUrl,
@@ -174,5 +175,34 @@ describe("instagram publishing", () => {
         pollMs: 0,
       }),
     ).rejects.toThrow("Meta could not process the video (ERROR).");
+  });
+});
+
+describe("instagram media delete", () => {
+  it("should send a DELETE for the media and accept Meta's success reply", async () => {
+    const fetch = vi.fn(async () =>
+      Response.json({ success: true, deleted_id: "17900" }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    await expect(deleteMedia("17900", "token")).resolves.toBeUndefined();
+    const [url, init] = fetch.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(url.pathname).toBe("/v27.0/17900");
+    expect(url.searchParams.get("access_token")).toBe("token");
+    expect(init.method).toBe("DELETE");
+  });
+
+  it("should pass on Meta's reason when the delete is refused", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json(
+          { error: { message: "(#10) Application does not have permission" } },
+          { status: 403 },
+        ),
+      ),
+    );
+    await expect(deleteMedia("17900", "token")).rejects.toThrow(
+      "Meta could not delete the post (403): (#10) Application does not have permission",
+    );
   });
 });

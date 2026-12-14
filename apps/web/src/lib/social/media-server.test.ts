@@ -7,6 +7,7 @@ import {
   InvalidMedia,
 } from "@web/lib/social/media-encryption";
 import {
+  cleanUpMedia,
   mediaAvailable,
   mediaRequest,
   mediaStore,
@@ -16,8 +17,10 @@ import {
 } from "@web/lib/social/media-server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const blob = vi.hoisted(() => ({ get: vi.fn(), head: vi.fn() }));
+const blob = vi.hoisted(() => ({ get: vi.fn(), head: vi.fn(), del: vi.fn() }));
 vi.mock("@vercel/blob", () => blob);
+const db = vi.hoisted(() => ({ select: vi.fn(), update: vi.fn() }));
+vi.mock("@motormetrics/database/client", () => ({ db }));
 
 const asset = {
   id: "sample",
@@ -192,5 +195,66 @@ describe("private social media", () => {
     expect(
       validateMediaFile({ type: "video/mp4", size: 250 * 1024 * 1024 + 1 }),
     ).toBeTruthy();
+  });
+});
+
+describe("unused media clean-up", () => {
+  const unused = [
+    {
+      id: "current",
+      storeId: "store_logos",
+      pathname: "social/current.bin",
+      sizeBytes: 300,
+    },
+    {
+      id: "old",
+      storeId: "store_moved",
+      pathname: "social/old.bin",
+      sizeBytes: 200,
+    },
+  ];
+  // Every builder step returns itself; awaiting it gives the rows.
+  function rows(result: unknown[]) {
+    const builder: Record<string, unknown> = {};
+    for (const step of ["from", "set", "where", "returning", "innerJoin"])
+      builder[step] = () => builder;
+    // biome-ignore lint/suspicious/noThenProperty: a thenable Drizzle query stand-in
+    builder.then = (resolve: (value: unknown[]) => unknown) =>
+      Promise.resolve(result).then(resolve);
+    return builder;
+  }
+
+  it("should only count unused media without deleting anything", async () => {
+    db.select.mockReturnValue(rows(unused));
+    db.update.mockReturnValue(rows(unused));
+    await expect(cleanUpMedia(false)).resolves.toEqual({
+      count: 2,
+      sizeBytes: 500,
+    });
+    expect(db.update).not.toHaveBeenCalled();
+    expect(blob.del).not.toHaveBeenCalled();
+  });
+
+  it("should mark the rows deleted, then delete only files in the current store", async () => {
+    vi.stubEnv("BLOB_STORE_ID", "logos");
+    vi.stubEnv("NODE_ENV", "production");
+    db.select.mockReturnValue(rows([]));
+    db.update.mockReturnValue(rows(unused));
+    await expect(cleanUpMedia(true)).resolves.toEqual({
+      count: 2,
+      sizeBytes: 500,
+    });
+    expect(db.update).toHaveBeenCalledTimes(1);
+    expect(blob.del).toHaveBeenCalledWith(["social/current.bin"]);
+  });
+
+  it("should not call Blob when nothing is unused", async () => {
+    db.select.mockReturnValue(rows([]));
+    db.update.mockReturnValue(rows([]));
+    await expect(cleanUpMedia(true)).resolves.toEqual({
+      count: 0,
+      sizeBytes: 0,
+    });
+    expect(blob.del).not.toHaveBeenCalled();
   });
 });

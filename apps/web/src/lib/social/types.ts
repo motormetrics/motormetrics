@@ -96,6 +96,8 @@ export const postActions = [
   "duplicate",
   "restore",
   "revise",
+  "discard",
+  "retry_publish",
 ] as const;
 export type PostAction = (typeof postActions)[number];
 export type SocialResult =
