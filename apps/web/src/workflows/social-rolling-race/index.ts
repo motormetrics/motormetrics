@@ -13,7 +13,7 @@ import {
   raceDuration,
   storyDuration,
 } from "@web/remotion/race";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { FatalError, sleep } from "workflow";
 
 const template = "rolling-race";
@@ -23,7 +23,8 @@ const compositions = ["RollingRace", "RollingRaceStory"];
 /**
  * Renders the rolling 12-month top 10 race for the latest month and saves it
  * as a draft for review. Runs after the cars ingest; a month that already has
- * a generated race is left alone, so daily runs only act on new data.
+ * a generated race that is not archived is left alone, so daily runs only act
+ * on new data.
  */
 export async function socialRollingRaceWorkflow() {
   "use workflow";
@@ -51,6 +52,9 @@ async function prepareRace(): Promise<RollingRaceProps | null> {
     .where(
       and(
         eq(socialPosts.month, month ?? ""),
+        // An archived race no longer holds the month, so archiving one
+        // lets the next run render it again.
+        isNull(socialPosts.archivedAt),
         eq(socialEvents.type, "post.created"),
         // Drizzle has no operator for a jsonb field.
         sql`${socialEvents.metadata}->>'template' = ${template}`,
