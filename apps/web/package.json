@@ -18,7 +18,7 @@
     "playwright:install": "playwright install --with-deps --only-shell chromium",
     "test:e2e:ui": "playwright test --ui",
     "typecheck": "tsc --noEmit",
-    "auth:generate": "pnpm dlx auth@1.7.30 generate --config ./src/lib/auth.ts --output ../../packages/database/src/schema/auth.ts --yes",
+    "auth:generate": "pnpm dlx auth generate --config ./src/lib/auth.ts --output ../../packages/database/src/schema/auth.ts --yes",
     "vercel-build": "turbo run @motormetrics/database#migrate && pnpm build",
     "prebuild": "node ./scripts/copy-maplibre-worker.mjs",
     "predev": "node ./scripts/copy-maplibre-worker.mjs"
