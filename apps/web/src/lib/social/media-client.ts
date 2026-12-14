@@ -1,7 +1,12 @@
 "use client";
 
-import { put } from "@vercel/blob/client";
+import { uploadPresigned } from "@vercel/blob/client";
 import { validateMediaFile } from "@web/lib/social/media";
+import {
+  encryptedContentType,
+  encryptedSize,
+  encryptMedia,
+} from "@web/lib/social/media-encryption";
 import type { SocialAsset } from "@web/lib/social/types";
 
 const endpoint = "/api/admin/social/media";
@@ -50,7 +55,7 @@ export async function uploadMedia(file: File): Promise<SocialAsset> {
   const upload = await request<{
     id: string;
     pathname: string;
-    clientToken: string | null;
+    directUpload: boolean;
   }>(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -62,16 +67,29 @@ export async function uploadMedia(file: File): Promise<SocialAsset> {
     }),
   });
   // Only the development filesystem adapter receives file bytes via Next.
-  if (upload.clientToken) {
-    await put(upload.pathname, file, {
-      access: "private",
-      token: upload.clientToken,
-      contentType: file.type,
-      multipart: file.size > 5 * 1024 * 1024,
-    });
-  }
-  return request<SocialAsset>(`${endpoint}/${upload.id}`, {
+  const assetUrl = `${endpoint}/${upload.id}`;
+  if (!upload.directUpload)
+    return request<SocialAsset>(assetUrl, { method: "PUT", body: file });
+
+  const { stream, key } = await encryptMedia(file, upload.id);
+  const multipart = encryptedSize(file.size) > 5 * 1024 * 1024;
+  // Single PUTs need a replayable body. Stream large videos into the SDK's
+  // multipart uploader so the browser never buffers the whole video.
+  const body = multipart
+    ? stream
+    : await new Response(stream, {
+        headers: { "Content-Type": encryptedContentType },
+      }).blob();
+  await uploadPresigned(upload.pathname, body, {
+    access: "public",
+    handleUploadUrl: assetUrl,
+    contentType: encryptedContentType,
+    multipart,
+  });
+  // The key goes only to the authenticated MotorMetrics endpoint.
+  return request<SocialAsset>(assetUrl, {
     method: "PUT",
-    body: upload.clientToken ? null : file,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ version: 1, key }),
   });
 }

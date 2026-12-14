@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@motormetrics/database/client";
 import { mediaAssets } from "@motormetrics/database/schema";
-import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import { requireSocial } from "@web/lib/social/auth";
 import { validateMediaFile } from "@web/lib/social/media";
 import {
@@ -15,9 +14,12 @@ export async function POST(request: Request) {
   if (!uploadedBy)
     return Response.json({ error: "Unauthorised" }, { status: 403 });
   const store = mediaStore();
-  if (!store)
+  if (
+    !store ||
+    (store !== "local" && !process.env.BLOB_WEBHOOK_PUBLIC_KEY?.trim())
+  )
     return Response.json(
-      { error: "Private media storage is not configured." },
+      { error: "Media storage is not configured." },
       { status: 503 },
     );
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
@@ -29,30 +31,19 @@ export async function POST(request: Request) {
   const error = validateMediaFile({ type: mimeType, size: sizeBytes });
   if (error) return Response.json({ error }, { status: 400 });
   const id = randomUUID();
-  const pathname = mediaPath(id, mimeType);
+  const pathname = mediaPath(id, mimeType, store);
   try {
-    const clientToken = store.token
-      ? await generateClientTokenFromReadWriteToken({
-          token: store.token,
-          pathname,
-          allowedContentTypes: [mimeType],
-          maximumSizeInBytes: sizeBytes,
-          validUntil: Date.now() + 15 * 60 * 1000,
-          addRandomSuffix: false,
-          allowOverwrite: false,
-        })
-      : null;
     await db.insert(mediaAssets).values({
       ...parsed.data,
       id,
       kind: mimeType === "video/mp4" ? "video" : "image",
-      storeId: store.id,
+      storeId: store,
       pathname,
       status: "uploading",
       uploadedBy,
     });
     return Response.json(
-      { id, pathname, clientToken },
+      { id, pathname, directUpload: store !== "local" },
       { status: 201, headers: { "Cache-Control": "private, no-store" } },
     );
   } catch {

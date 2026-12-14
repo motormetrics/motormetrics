@@ -20,7 +20,7 @@ allowBuilds:
 
 catalog:
   "@ai-sdk/gateway": 4.0.46
-  "@better-auth/drizzle-adapter": 1.7.7
+  "@better-auth/drizzle-adapter": 1.7.30
   "@heroui/react": 3.2.8
   "@heroui/styles": 3.2.8
   "@tailwindcss/postcss": 4.3.0
@@ -34,7 +34,7 @@ catalog:
   "@vitest/coverage-v8": 5.1.1
   "@vitest/ui": 5.1.1
   ai: 7.0.58
-  better-auth: 1.7.7
+  better-auth: 1.7.30
   date-fns: 4.1.0
   drizzle-kit: 1.0.0-rc.4
   drizzle-orm: 1.0.0-rc.4

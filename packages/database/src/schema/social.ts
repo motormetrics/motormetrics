@@ -7,8 +7,8 @@ import {
   index,
   integer,
   jsonb,
-  pgTable,
   primaryKey,
+  snakeCase,
   text,
   timestamp,
   unique,
@@ -22,7 +22,7 @@ const created = () => instant().defaultNow().notNull();
 
 // The composite FK prevents another post's revision becoming the current one.
 // Insert the post and its first revision together in one statement.
-export const socialPosts = pgTable(
+export const socialPosts = snakeCase.table(
   "social_posts",
   {
     id: uuid().primaryKey().defaultRandom(),
@@ -57,7 +57,7 @@ export const socialPosts = pgTable(
   ],
 );
 
-export const socialRevisions = pgTable(
+export const socialRevisions = snakeCase.table(
   "social_revisions",
   {
     id: uuid().primaryKey().defaultRandom(),
@@ -106,7 +106,7 @@ export const socialRevisions = pgTable(
   ],
 );
 
-export const mediaAssets = pgTable(
+export const mediaAssets = snakeCase.table(
   "media_assets",
   {
     id: uuid().primaryKey().defaultRandom(),
@@ -142,7 +142,7 @@ export const mediaAssets = pgTable(
   ],
 );
 
-export const socialRevisionAssets = pgTable(
+export const socialRevisionAssets = snakeCase.table(
   "social_revision_assets",
   {
     revisionId: uuid()
@@ -169,7 +169,7 @@ export const socialRevisionAssets = pgTable(
   ],
 );
 
-export const socialEvents = pgTable(
+export const socialEvents = snakeCase.table(
   "social_events",
   {
     id: uuid().primaryKey().defaultRandom(),
