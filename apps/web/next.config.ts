@@ -77,6 +77,11 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   env: { NEON_REALTIME_URL },
   cacheComponents: true,
+  // The social race workflow copies this Remotion bundle into Vercel Sandbox
+  // from its step function; `pnpm remotion:bundle` builds it in prebuild.
+  outputFileTracingIncludes: {
+    "/.well-known/workflow/v1/flow": ["./.remotion/**/*"],
+  },
   partialPrefetching: true,
   images: {
     remotePatterns: [

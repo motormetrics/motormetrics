@@ -1,9 +1,13 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, open, stat, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import type { SelectMediaAsset } from "@motormetrics/database/schema";
-import { get, head } from "@vercel/blob";
+import { db } from "@motormetrics/database/client";
+import {
+  mediaAssets,
+  type SelectMediaAsset,
+} from "@motormetrics/database/schema";
+import { get, head, put } from "@vercel/blob";
 import { mediaExtension, validateMediaFile } from "@web/lib/social/media";
 import {
   type ByteRange,
@@ -11,9 +15,11 @@ import {
   encryptedContentType,
   encryptedRange,
   encryptedSize,
+  encryptMedia,
   InvalidMedia,
 } from "@web/lib/social/media-encryption";
 import type { SocialAsset } from "@web/lib/social/types";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 export const mediaEncryption = z.strictObject({
@@ -236,4 +242,50 @@ export async function readMedia(
     asset,
     range ?? undefined,
   );
+}
+
+// Store a video rendered on the server the way the uploader stores one from
+// the browser: encrypted with its own key, then read back and verified.
+export async function storeRenderedVideo(
+  video: Buffer,
+  filename: string,
+  metadata: { width: number; height: number; durationMs: number },
+) {
+  const store = mediaStore();
+  if (!store) throw new Error("Media storage is not configured.");
+  const mimeType = "video/mp4";
+  const file = new Blob([new Uint8Array(video)], { type: mimeType });
+  const error = validateMediaFile(file);
+  if (error) throw new Error(error);
+  const id = randomUUID();
+  const pathname = mediaPath(id, mimeType, store);
+  const asset = {
+    id,
+    kind: "video" as const,
+    origin: "rendered" as const,
+    storeId: store,
+    pathname,
+    filename,
+    mimeType,
+    sizeBytes: file.size,
+    metadata: metadata as Record<string, unknown>,
+  };
+  if (store !== "local") {
+    const { stream, key } = await encryptMedia(file, id);
+    await put(pathname, stream, {
+      access: "public",
+      contentType: encryptedContentType,
+      addRandomSuffix: false,
+      allowOverwrite: false,
+      multipart: true,
+    });
+    asset.metadata = { ...metadata, encryption: { version: 1, key } };
+  }
+  await db.insert(mediaAssets).values({ ...asset, status: "uploading" });
+  const checksum = await verifyUpload(asset, file.stream());
+  await db
+    .update(mediaAssets)
+    .set({ checksum, status: "ready" })
+    .where(eq(mediaAssets.id, id));
+  return id;
 }

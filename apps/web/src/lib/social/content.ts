@@ -142,13 +142,16 @@ const now = (name: string) => sql<Date>`now()`.as(name);
 // All writes, including the event, depend on the row returned by the
 // optimistic update. A lost race produces no side effects. Neon HTTP sends
 // the whole mutation as one PostgreSQL statement.
+// A null actor is a workflow, such as the monthly rendered race.
 async function commit(
   changed: Changed,
   steps: WithSubquery[],
-  actor: string,
+  actor: string | null,
   type: string,
   comment?: string,
+  details?: Record<string, unknown>,
 ) {
+  const metadata = comment ? { ...details, comment } : details;
   const recorded = db.$with("recorded").as(
     db
       .insert(events)
@@ -159,10 +162,12 @@ async function commit(
             postId: changed.id,
             revisionId: changed.currentRevisionId,
             type: sql<string>`${type}::text`.as("type"),
-            actorType: sql<"user">`'user'`.as("actor_type"),
-            actorId: sql<string>`${actor}::text`.as("actor_id"),
+            actorType: sql<"user" | "workflow">`${
+              actor ? "user" : "workflow"
+            }::text`.as("actor_type"),
+            actorId: sql<string | null>`${actor}::text`.as("actor_id"),
             metadata: sql<Record<string, unknown> | null>`${
-              comment ? JSON.stringify({ comment }) : null
+              metadata ? JSON.stringify(metadata) : null
             }::jsonb`.as("metadata"),
             createdAt: now("created_at"),
           })
@@ -266,7 +271,11 @@ function replaceLinks(changed: Changed, input: DraftInput) {
   return [incoming, removed, attached];
 }
 
-export async function createSocialDraft(actor: string, input: DraftInput) {
+export async function createSocialDraft(
+  actor: string | null,
+  input: DraftInput,
+  template?: string,
+) {
   const draft = draftSchema.parse(input);
   await checkAssets(draft);
   const snapshot = draft.month ? await registrationSnapshot(draft.month) : null;
@@ -310,7 +319,14 @@ export async function createSocialDraft(actor: string, input: DraftInput) {
           .returning({ revisionId: links.revisionId }),
       ),
     );
-  return commit(changed, steps, actor, "post.created");
+  return commit(
+    changed,
+    steps,
+    actor,
+    "post.created",
+    undefined,
+    template ? { template } : undefined,
+  );
 }
 
 export async function saveSocialDraft(

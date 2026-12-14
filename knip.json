@@ -13,6 +13,9 @@
     "duplicates": "warn"
   },
   "workspaces": {
-    ".": {}
+    ".": {},
+    "apps/web": {
+      "entry": ["src/remotion/index.ts", "remotion.config.ts"]
+    }
   }
 }
