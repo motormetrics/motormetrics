@@ -10,6 +10,7 @@ import {
   Tabs,
   Typography,
 } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { DataGrid, type DataGridColumn, ListView } from "@heroui-pro/react";
 import { NewDraft } from "@web/app/admin/(dashboard)/content/social/components/new-draft";
 import {
@@ -278,7 +279,13 @@ function LibraryFilter({
   );
 }
 
-export function SocialLibrary({ posts }: { posts: SocialRow[] }) {
+export function SocialLibrary({
+  posts,
+  instagram,
+}: {
+  posts: SocialRow[];
+  instagram: string | null;
+}) {
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
   const [platform, setPlatform] = useState("all");
@@ -308,7 +315,23 @@ export function SocialLibrary({ posts }: { posts: SocialRow[] }) {
             Social Media
           </Typography.Heading>
         </div>
-        <NewDraft />
+        <div className="flex items-center gap-2">
+          {instagram ? (
+            <Typography.Paragraph className="text-sm" color="muted">
+              @{instagram}
+            </Typography.Paragraph>
+          ) : (
+            // A plain anchor: the connect route redirects to Meta, so it
+            // must be a full navigation, not a client-side route change.
+            <a
+              href="/api/admin/social/instagram/connect"
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              Connect Instagram
+            </a>
+          )}
+          <NewDraft />
+        </div>
         <Typography.Paragraph
           className="col-span-2 text-sm sm:ml-9 sm:text-base"
           color="muted"

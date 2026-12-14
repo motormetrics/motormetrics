@@ -5,6 +5,7 @@ import {
   mediaAssets,
   socialPosts as posts,
   socialRevisions as revisions,
+  socialAccounts,
   users,
 } from "@motormetrics/database/schema";
 import { requireSocial } from "@web/lib/social/auth";
@@ -165,4 +166,15 @@ export async function getSocialPost(id: string): Promise<SocialDetail | null> {
       }),
     ),
   };
+}
+
+export async function getInstagramAccount() {
+  await requireSocial("read");
+  const [account] = await db
+    .select({ username: socialAccounts.username })
+    .from(socialAccounts)
+    .where(eq(socialAccounts.platform, "instagram"))
+    .orderBy(desc(socialAccounts.updatedAt))
+    .limit(1);
+  return account?.username ?? null;
 }

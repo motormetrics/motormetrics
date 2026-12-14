@@ -199,6 +199,26 @@ export const socialEvents = snakeCase.table(
   ],
 );
 
+// One row per connected account. accessToken is encrypted with a key derived
+// from the Better Auth secret and is only decrypted server side.
+export const socialAccounts = snakeCase.table(
+  "social_accounts",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    platform: text({ enum: ["instagram"] }).notNull(),
+    externalId: text().notNull(),
+    username: text().notNull(),
+    accessToken: text().notNull(),
+    connectedBy: actor(),
+    createdAt: created(),
+    updatedAt: created(),
+  },
+  (table) => [
+    unique().on(table.platform, table.externalId),
+    check("social_accounts_platform", sql`${table.platform} in ('instagram')`),
+  ],
+);
+
 export type InsertSocialPost = typeof socialPosts.$inferInsert;
 export type SelectSocialPost = typeof socialPosts.$inferSelect;
 export type InsertSocialRevision = typeof socialRevisions.$inferInsert;

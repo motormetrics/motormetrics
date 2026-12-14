@@ -1,5 +1,8 @@
 import { SocialLibrary } from "@web/app/admin/(dashboard)/content/social/components/social-library";
-import { getSocialPosts } from "@web/app/admin/queries/social";
+import {
+  getInstagramAccount,
+  getSocialPosts,
+} from "@web/app/admin/queries/social";
 
 export const metadata = {
   title: "Social Media",
@@ -7,6 +10,9 @@ export const metadata = {
 };
 
 export default async function SocialMediaPage() {
-  const posts = await getSocialPosts();
-  return <SocialLibrary posts={posts} />;
+  const [posts, instagram] = await Promise.all([
+    getSocialPosts(),
+    getInstagramAccount(),
+  ]);
+  return <SocialLibrary posts={posts} instagram={instagram} />;
 }

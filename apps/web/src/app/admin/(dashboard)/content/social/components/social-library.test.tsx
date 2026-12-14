@@ -35,6 +35,7 @@ it("should show archived posts only in the archive", async () => {
         row,
         { ...row, id: "old", title: "Old post", archivedAt: row.updatedAt },
       ]}
+      instagram={null}
     />,
   );
   await expect
@@ -60,7 +61,7 @@ it("should open the new draft drawer and create a private post for the chosen pl
     id: "created",
     lockVersion: 1,
   });
-  const screen = await render(<SocialLibrary posts={[]} />);
+  const screen = await render(<SocialLibrary posts={[]} instagram={null} />);
   await screen.getByRole("button", { name: "New draft" }).click();
   const submit = page.getByRole("button", { name: "Create draft" });
   await expect.element(submit).toBeDisabled();
@@ -86,4 +87,16 @@ it("should open the new draft drawer and create a private post for the chosen pl
     },
   });
   expect(push).toHaveBeenCalledWith("/admin/content/social/created");
+});
+
+it("should offer Instagram connection until an account is connected", async () => {
+  const screen = await render(<SocialLibrary posts={[]} instagram={null} />);
+  await expect
+    .element(screen.getByRole("link", { name: "Connect Instagram" }))
+    .toHaveAttribute("href", "/api/admin/social/instagram/connect");
+  screen.rerender(<SocialLibrary posts={[]} instagram="motormetricsapp" />);
+  await expect.element(screen.getByText("@motormetricsapp")).toBeVisible();
+  await expect
+    .element(screen.getByRole("link", { name: "Connect Instagram" }))
+    .not.toBeInTheDocument();
 });
