@@ -14,7 +14,8 @@
       "!!.claude",
       "!!.codex",
       "!!.github/skills",
-      "!!coverage"
+      "!!coverage",
+      "!!social/model-comparison"
     ]
   },
   "formatter": {
