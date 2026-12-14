@@ -57,6 +57,12 @@ export default defineConfig({
         "src/workflows/monthly-update", // Workflow without tests yet
         "src/workflows/monthly-update/**", // Workflow without tests yet
         "src/workflows/car-population/**", // Workflow without tests yet
+        "src/workflows/social-rolling-race/**", // Workflow without tests yet
+        // Remotion entry and composition run only in the Remotion renderer;
+        // the race maths they use lives in race.ts, which is tested.
+        "src/remotion/index.ts",
+        "src/remotion/root.tsx",
+        "src/remotion/rolling-race.tsx",
         "src/workflows/shared/types.ts", // Pure type definitions
 
         // Barrel files (pure re-exports, no logic)
