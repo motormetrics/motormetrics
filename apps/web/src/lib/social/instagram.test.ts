@@ -133,6 +133,31 @@ describe("instagram publishing", () => {
     expect(body.has("caption")).toBe(false);
   });
 
+  it("should include Meta's reason when the upload is rejected", async () => {
+    const replies = [
+      Response.json({ id: "container" }),
+      Response.json(
+        { debug_info: { message: "Invalid file_size header" } },
+        { status: 400 },
+      ),
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => replies.shift()),
+    );
+    await expect(
+      publishVideo({
+        accountId: "ig",
+        accessToken: "token",
+        mediaType: "REELS",
+        video: new ArrayBuffer(8),
+        pollMs: 0,
+      }),
+    ).rejects.toThrow(
+      'Meta video upload failed (400): {"debug_info":{"message":"Invalid file_size header"}}',
+    );
+  });
+
   it("should stop when Meta cannot process the video", async () => {
     const replies = [{ id: "container" }, {}, { status_code: "ERROR" }];
     vi.stubGlobal(

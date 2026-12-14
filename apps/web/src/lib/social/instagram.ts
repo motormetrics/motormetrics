@@ -218,8 +218,13 @@ export async function publishVideo({
       cache: "no-store",
     },
   );
-  if (!upload.ok)
-    throw new InstagramError(`Meta video upload failed (${upload.status}).`);
+  if (!upload.ok) {
+    // Meta explains a rejected upload only in the body; keep it short.
+    const reason = (await upload.text().catch(() => "")).slice(0, 500);
+    throw new InstagramError(
+      `Meta video upload failed (${upload.status})${reason ? `: ${reason}` : "."}`,
+    );
+  }
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const { status_code } = await graphGet(
