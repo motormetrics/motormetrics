@@ -85,7 +85,8 @@ Edit `packages/ai/src/config.ts`:
 ```env
 AI_GATEWAY_API_KEY=...              # Required (Vercel AI Gateway)
 DATABASE_URL=...                    # Required for generate-and-save (Neon/Postgres)
-BLOB_READ_WRITE_TOKEN=...           # Required for local hero-image upload
+BLOB_STORE_ID=...                   # Hero-image upload (OIDC, via `vercel env pull`)
+VERCEL_OIDC_TOKEN=...
 ```
 
 ## Best Practices

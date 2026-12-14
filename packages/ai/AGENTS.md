@@ -71,8 +71,8 @@ retries.
 - `AI_GATEWAY_API_KEY`: Vercel AI Gateway API key
 - `DATABASE_URL`: PostgreSQL connection string (required by
   `generateBlogContent()` / `regenerateBlogContent()` via `savePost()`)
-- `BLOB_READ_WRITE_TOKEN`: Vercel Blob token for hero-image upload (injected
-  automatically on Vercel when a Blob store is linked; required locally)
+- `BLOB_STORE_ID` and `VERCEL_OIDC_TOKEN`: Vercel Blob OIDC credentials for hero-image
+  upload (`vercel env pull` locally). Standalone scripts can fall back to `BLOB_READ_WRITE_TOKEN`
 
 Blog generation, embeddings, and hero-image generation all use the Gateway
 credential. Generate-and-save also needs the database URL. Hero-image upload

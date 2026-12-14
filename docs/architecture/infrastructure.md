@@ -172,7 +172,8 @@ Environment variables are managed in the Vercel dashboard:
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`: Redis cache
 
 **Storage**
-- `BLOB_READ_WRITE_TOKEN`: Vercel Blob for logo storage
+- `BLOB_STORE_ID`: Vercel Blob store for logos, blog images and social media, authenticated with the
+  deployment's `VERCEL_OIDC_TOKEN`
 
 **AI Integration**
 - `AI_GATEWAY_API_KEY`: Vercel AI Gateway for blog generation, embeddings, and hero images

@@ -31,4 +31,5 @@ truth for which logos exist; readers fetch it once and never call `list` or `hea
 
 ## Environment
 
-`BLOB_READ_WRITE_TOKEN` only. See `.env.example`.
+Blob access uses OIDC: `BLOB_STORE_ID` and `VERCEL_OIDC_TOKEN` (run `vercel env pull`). Standalone
+scripts can fall back to `BLOB_READ_WRITE_TOKEN`. See `.env.example`.
