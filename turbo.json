@@ -75,7 +75,8 @@
       "cache": false,
       "inputs": ["src/schema/**/*.ts", "drizzle.config.ts"],
       "outputs": ["migrations/**"],
-      "env": ["DATABASE_URL"]
+      "env": ["DATABASE_URL"],
+      "interactive": true
     },
     "push": {
       "cache": false,
