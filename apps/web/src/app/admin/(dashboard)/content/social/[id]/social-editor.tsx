@@ -18,6 +18,7 @@ import {
 import { StatusChip } from "@web/app/admin/(dashboard)/content/social/components/social-labels";
 import {
   changePost,
+  deletePost,
   publishInstagram,
   saveDraft,
 } from "@web/app/admin/actions/social";
@@ -91,7 +92,7 @@ function RevisionEditor({
   onSelect: (id: string | null) => void;
 }) {
   const router = useRouter();
-  const [pending, transition] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const [draft, setDraft] = useState(revision);
   const [saved, setSaved] = useState(revision);
   const [saving, setSaving] = useState(false);
@@ -102,7 +103,7 @@ function RevisionEditor({
   const current = revision.id === post.currentRevisionId;
   const editable = current && !post.archivedAt && revision.status === "draft";
   const dirty = draft !== saved;
-  const busy = pending || uploading || saving;
+  const busy = isPending || uploading || saving;
   const blocked = dirty || busy;
   const unsaved = dirty || saving || uploading || !!feedback?.trim();
   const latestFeedback = post.events.find(
@@ -206,7 +207,7 @@ function RevisionEditor({
 
   function publish() {
     if (blocked) return;
-    transition(async () => {
+    startTransition(async () => {
       try {
         const result = await publishInstagram(post.id, revision.id);
         if (!result.success) {
@@ -231,7 +232,7 @@ function RevisionEditor({
 
   function act(action: PostAction) {
     if (blocked) return;
-    transition(async () => {
+    startTransition(async () => {
       try {
         const result = await changePost(post.id, lock.current, action, {
           revisionId: revision.id,
@@ -253,6 +254,29 @@ function RevisionEditor({
         router.refresh();
       } catch {
         setError("Could not update this post. Refresh and try again.");
+      }
+    });
+  }
+
+  function remove() {
+    if (
+      blocked ||
+      !window.confirm(
+        `Delete "${revision.title}" and all its versions? This cannot be undone.`,
+      )
+    )
+      return;
+    startTransition(async () => {
+      try {
+        const result = await deletePost(post.id, lock.current);
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        toast.success("Post deleted");
+        router.push("/admin/content/social");
+      } catch {
+        setError("Could not delete this post. Refresh and try again.");
       }
     });
   }
@@ -309,7 +333,7 @@ function RevisionEditor({
               value={draft.title}
               onChange={(title) => change({ title })}
               isRequired
-              isDisabled={pending}
+              isDisabled={isPending}
             >
               <Label>Post title</Label>
               <Input maxLength={180} />
@@ -319,7 +343,7 @@ function RevisionEditor({
             <TextField
               value={draft.link ?? ""}
               onChange={(link) => change({ link })}
-              isDisabled={pending}
+              isDisabled={isPending}
             >
               <Label>Page link</Label>
               <Input maxLength={500} placeholder="/coe" />
@@ -335,7 +359,7 @@ function RevisionEditor({
             captions={draft.captions}
             onChange={(captions) => change({ captions })}
             editable={editable}
-            busy={pending || uploading}
+            busy={isPending || uploading}
           />
           {revision.sourceData && (
             <SourceFigures source={revision.sourceData} />
@@ -396,9 +420,14 @@ function RevisionEditor({
               </Button>
             )}
             {post.archivedAt ? (
-              <Button isDisabled={busy} onPress={() => act("unarchive")}>
-                Unarchive
-              </Button>
+              <>
+                <Button variant="danger" isDisabled={busy} onPress={remove}>
+                  Delete
+                </Button>
+                <Button isDisabled={busy} onPress={() => act("unarchive")}>
+                  Unarchive
+                </Button>
+              </>
             ) : !current ? (
               <Button isDisabled={busy} onPress={() => act("restore")}>
                 Restore as new draft
@@ -446,7 +475,7 @@ function RevisionEditor({
                   </Button>
                   {publishable && (
                     <Button isDisabled={busy} onPress={publish}>
-                      {pending ? "Publishing…" : "Publish to Instagram"}
+                      {isPending ? "Publishing…" : "Publish to Instagram"}
                     </Button>
                   )}
                   {onInstagram && (

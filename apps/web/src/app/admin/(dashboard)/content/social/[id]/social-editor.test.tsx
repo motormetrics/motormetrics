@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@web/app/admin/actions/social", () => ({
   saveDraft: vi.fn(),
   changePost: vi.fn(),
+  deletePost: vi.fn(),
   publishInstagram: vi.fn(),
 }));
 const revision: SocialRevision = {

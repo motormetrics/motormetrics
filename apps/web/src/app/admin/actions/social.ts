@@ -4,6 +4,7 @@ import { requireSocial } from "@web/lib/social/auth";
 import {
   changeSocialPost,
   createSocialDraft,
+  deleteSocialPost,
   publishToInstagram,
   saveSocialDraft,
 } from "@web/lib/social/content";
@@ -93,6 +94,14 @@ export async function changePost(
       action,
       parsed.options,
     );
+  });
+}
+
+export async function deletePost(id: string, lockVersion: number) {
+  return mutate(async () => {
+    await requireSocial("archive");
+    target.parse({ id, lockVersion });
+    return deleteSocialPost(id, lockVersion);
   });
 }
 

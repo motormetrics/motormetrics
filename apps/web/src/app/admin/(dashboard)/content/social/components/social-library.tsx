@@ -19,7 +19,7 @@ import {
   StatusChip,
   statusLabels,
 } from "@web/app/admin/(dashboard)/content/social/components/social-labels";
-import { changePost } from "@web/app/admin/actions/social";
+import { changePost, deletePost } from "@web/app/admin/actions/social";
 import { platformLabels, type SocialRow } from "@web/lib/social/types";
 import { formatMonthShortLabel } from "@web/utils/dates/format-month";
 import {
@@ -32,6 +32,7 @@ import {
   Images,
   MoreHorizontal,
   Share2,
+  Trash2,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -124,11 +125,21 @@ function PostLink({
 
 function PostMenu({ post }: { post: SocialRow }) {
   const router = useRouter();
-  const [pending, transition] = useTransition();
-  function act(action: "archive" | "unarchive" | "duplicate") {
-    transition(async () => {
+  const [isPending, startTransition] = useTransition();
+  function act(action: "archive" | "unarchive" | "duplicate" | "delete") {
+    if (
+      action === "delete" &&
+      !window.confirm(
+        `Delete "${post.title}" and all its versions? This cannot be undone.`,
+      )
+    )
+      return;
+    startTransition(async () => {
       try {
-        const result = await changePost(post.id, post.lockVersion, action);
+        const result =
+          action === "delete"
+            ? await deletePost(post.id, post.lockVersion)
+            : await changePost(post.id, post.lockVersion, action);
         if (!result.success) {
           toast.error(result.error);
           return;
@@ -137,7 +148,11 @@ function PostMenu({ post }: { post: SocialRow }) {
           router.push(`/admin/content/social/${result.id}`);
         else
           toast.success(
-            action === "archive" ? "Post archived" : "Post restored",
+            action === "archive"
+              ? "Post archived"
+              : action === "delete"
+                ? "Post deleted"
+                : "Post restored",
           );
       } catch {
         toast.error("Could not update the post. Please try again.");
@@ -149,8 +164,8 @@ function PostMenu({ post }: { post: SocialRow }) {
   return (
     <Dropdown>
       <Button
-        isPending={pending}
-        isDisabled={pending}
+        isPending={isPending}
+        isDisabled={isPending}
         isIconOnly
         size="sm"
         variant="ghost"
@@ -161,13 +176,23 @@ function PostMenu({ post }: { post: SocialRow }) {
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu aria-label="Post actions">
           {post.archivedAt ? (
-            <Dropdown.Item
-              textValue="Unarchive"
-              onAction={() => act("unarchive")}
-            >
-              <ArchiveRestore className="size-4" />
-              Unarchive
-            </Dropdown.Item>
+            <>
+              <Dropdown.Item
+                textValue="Unarchive"
+                onAction={() => act("unarchive")}
+              >
+                <ArchiveRestore className="size-4" />
+                Unarchive
+              </Dropdown.Item>
+              <Dropdown.Item
+                textValue="Delete"
+                variant="danger"
+                onAction={() => act("delete")}
+              >
+                <Trash2 className="size-4" />
+                Delete
+              </Dropdown.Item>
+            </>
           ) : (
             <>
               <Dropdown.Item

@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@web/app/admin/actions/social", () => ({
   createDraft: vi.fn(),
   changePost: vi.fn(),
+  deletePost: vi.fn(),
 }));
 const row: SocialRow = {
   id: "post",

@@ -36,6 +36,7 @@ import {
   eq,
   gt,
   inArray,
+  isNotNull,
   isNull,
   notExists,
   sql,
@@ -559,6 +560,26 @@ export async function changeSocialPost(
     event,
     action === "request_changes" ? options.comment : undefined,
   );
+}
+
+// Only archived posts can be deleted. Revisions, their asset links and events
+// go with the post through ON DELETE CASCADE; the media assets themselves stay.
+export async function deleteSocialPost(id: string, lockVersion: number) {
+  const [deleted] = await db
+    .delete(posts)
+    .where(
+      and(
+        eq(posts.id, id),
+        eq(posts.lockVersion, lockVersion),
+        isNotNull(posts.archivedAt),
+      ),
+    )
+    .returning({ id: posts.id, lockVersion: posts.lockVersion });
+  if (!deleted)
+    throw new SocialError(
+      "Archive this post before deleting it, then refresh.",
+    );
+  return deleted;
 }
 
 export const instagramPublished = "published.instagram";
