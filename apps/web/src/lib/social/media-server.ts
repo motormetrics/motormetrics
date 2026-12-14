@@ -2,9 +2,24 @@ import { createHash } from "node:crypto";
 import { mkdir, open, stat, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
+import type { SelectMediaAsset } from "@motormetrics/database/schema";
 import { get, head } from "@vercel/blob";
 import { mediaExtension, validateMediaFile } from "@web/lib/social/media";
+import {
+  type ByteRange,
+  decryptMedia,
+  encryptedContentType,
+  encryptedRange,
+  encryptedSize,
+  InvalidMedia,
+} from "@web/lib/social/media-encryption";
+import type { SocialAsset } from "@web/lib/social/types";
 import { z } from "zod";
+
+export const mediaEncryption = z.strictObject({
+  version: z.literal(1),
+  key: z.base64().refine((key) => Buffer.byteLength(key, "base64") === 32),
+});
 
 export const mediaRequest = z.object({
   filename: z
@@ -22,23 +37,51 @@ export const mediaRequest = z.object({
   }),
 });
 
-interface MediaObject {
-  id: string;
-  pathname: string;
-  mimeType: string;
-  sizeBytes: number;
+type MediaObject = Pick<
+  SelectMediaAsset,
+  "id" | "storeId" | "pathname" | "mimeType" | "sizeBytes" | "metadata"
+>;
+
+// Only these fields can cross the server boundary. Raw metadata contains
+// the decryption key for files stored on Blob.
+export function assetDetails(
+  asset: Pick<
+    SelectMediaAsset,
+    "id" | "kind" | "filename" | "mimeType" | "sizeBytes" | "metadata"
+  >,
+): SocialAsset {
+  const { id, kind, filename, mimeType, sizeBytes, metadata } = asset;
+  return {
+    id,
+    kind,
+    filename,
+    mimeType,
+    sizeBytes,
+    width: typeof metadata.width === "number" ? metadata.width : undefined,
+    height: typeof metadata.height === "number" ? metadata.height : undefined,
+    durationMs:
+      typeof metadata.durationMs === "number" ? metadata.durationMs : undefined,
+  };
 }
 
-export function mediaStore() {
-  const token = process.env.SOCIAL_BLOB_READ_WRITE_TOKEN;
-  if (token) return { id: "social-private", token } as const;
-  if (process.env.NODE_ENV === "development")
-    return { id: "local", token: null } as const;
-  return null;
+export function mediaStore(existingStoreId?: string) {
+  const storeId = process.env.BLOB_STORE_ID?.trim().replace(/^store_/, "");
+  // Existing local previews stay readable after linking the development store.
+  if (
+    process.env.NODE_ENV === "development" &&
+    (existingStoreId === "local" || (!storeId && existingStoreId === undefined))
+  )
+    return "local";
+  if (!storeId) return null;
+  const store = `store_${storeId}`;
+  return existingStoreId === undefined || store === existingStoreId
+    ? store
+    : null;
 }
 
-export function mediaPath(id: string, mimeType: string) {
-  return `social/${id}.${mediaExtension(mimeType)}`;
+export function mediaPath(id: string, mimeType: string, storeId: string) {
+  const extension = storeId === "local" ? mediaExtension(mimeType) : "bin";
+  return `social/${id}.${extension}`;
 }
 
 // Never derive a filesystem path or an arbitrary URL from an upload name.
@@ -46,20 +89,22 @@ function localFile(id: string) {
   return join(process.cwd(), ".vercel", "social-media", id);
 }
 
-export async function mediaAvailable(asset: MediaObject & { storeId: string }) {
-  const store = mediaStore();
+export async function mediaAvailable(asset: MediaObject) {
+  const store = mediaStore(asset.storeId);
   if (
     !store ||
-    store.id !== asset.storeId ||
-    asset.pathname !== mediaPath(asset.id, asset.mimeType) ||
+    asset.pathname !== mediaPath(asset.id, asset.mimeType, asset.storeId) ||
     validateMediaFile({ type: asset.mimeType, size: asset.sizeBytes })
   )
     return false;
   try {
-    if (store.token) {
-      const blob = await head(asset.pathname, { token: store.token });
+    if (store !== "local") {
+      if (!mediaEncryption.safeParse(asset.metadata.encryption).success)
+        return false;
+      const blob = await head(asset.pathname);
       return (
-        blob.size === asset.sizeBytes && blob.contentType === asset.mimeType
+        blob.size === encryptedSize(asset.sizeBytes) &&
+        blob.contentType === encryptedContentType
       );
     }
     const file = await stat(localFile(asset.id));
@@ -68,8 +113,6 @@ export async function mediaAvailable(asset: MediaObject & { storeId: string }) {
     return false;
   }
 }
-
-export class InvalidMedia extends Error {}
 
 function matchesType(header: Buffer, type: string) {
   switch (type) {
@@ -100,26 +143,14 @@ function matchesType(header: Buffer, type: string) {
 // Read the uploaded object once. Never buffer a whole video in the function.
 export async function verifyUpload(
   asset: MediaObject,
-  token: string | null,
   body: ReadableStream<Uint8Array> | null,
+  signal?: AbortSignal,
 ) {
-  let stream = body;
-  if (token) {
-    const result = await get(asset.pathname, {
-      access: "private",
-      token,
-      useCache: false,
-    });
-    if (!result?.stream) throw new InvalidMedia();
-    if (result.blob.contentType !== asset.mimeType) {
-      await result.stream.cancel();
-      throw new InvalidMedia();
-    }
-    stream = result.stream;
-  }
+  const local = asset.storeId === "local";
+  const stream = local ? body : await readMedia(asset, null, signal);
   if (!stream) throw new InvalidMedia();
-  if (!token) await mkdir(localFile(""), { recursive: true, mode: 0o700 });
-  const file = token ? null : await open(localFile(asset.id), "wx", 0o600);
+  if (local) await mkdir(localFile(""), { recursive: true, mode: 0o700 });
+  const file = local ? await open(localFile(asset.id), "wx", 0o600) : null;
   try {
     const hash = createHash("sha256");
     const header = Buffer.alloc(16);
@@ -147,10 +178,6 @@ export async function verifyUpload(
   }
 }
 
-interface ByteRange {
-  start: number;
-  end: number;
-}
 export function parseRange(value: string, size: number): ByteRange | null {
   const match = /^bytes=(\d*)-(\d*)$/i.exec(value);
   if (!match || (!match[1] && !match[2])) return null;
@@ -164,11 +191,10 @@ export function parseRange(value: string, size: number): ByteRange | null {
 
 export async function readMedia(
   asset: MediaObject,
-  token: string | null,
   range: ByteRange | null,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ) {
-  if (!token) {
+  if (asset.storeId === "local") {
     const file = await open(localFile(asset.id), "r").catch(
       (error: NodeJS.ErrnoException) => {
         if (error.code === "ENOENT") return null;
@@ -180,21 +206,34 @@ export async function readMedia(
       file.createReadStream({ ...range, signal }),
     ) as ReadableStream<Uint8Array>;
   }
+  const encryption = mediaEncryption.safeParse(asset.metadata.encryption);
+  if (!encryption.success) throw new InvalidMedia();
+  const stored = range && encryptedRange(range, asset.sizeBytes);
   const result = await get(asset.pathname, {
-    access: "private",
-    token,
+    access: "public",
     abortSignal: signal,
-    headers: range ? { Range: `bytes=${range.start}-${range.end}` } : undefined,
+    headers: stored
+      ? { Range: `bytes=${stored.start}-${stored.end}` }
+      : undefined,
   });
   if (!result?.stream) return null;
   // Blob SDK normalises 206 to 200, but preserves the origin headers.
   if (
-    range &&
+    stored &&
     result.headers.get("content-range") !==
-      `bytes ${range.start}-${range.end}/${asset.sizeBytes}`
+      `bytes ${stored.start}-${stored.end}/${encryptedSize(asset.sizeBytes)}`
   ) {
     await result.stream.cancel();
     throw new Error("Unexpected Blob byte range.");
   }
-  return result.stream;
+  if (result.blob.contentType !== encryptedContentType) {
+    await result.stream.cancel();
+    throw new InvalidMedia();
+  }
+  return decryptMedia(
+    result.stream,
+    encryption.data.key,
+    asset,
+    range ?? undefined,
+  );
 }

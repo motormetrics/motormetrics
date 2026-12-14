@@ -1,8 +1,15 @@
+import { createHash } from "node:crypto";
 import { validateMediaFile } from "@web/lib/social/media";
 import {
+  encryptedContentType,
+  encryptedSize,
+  encryptMedia,
   InvalidMedia,
+} from "@web/lib/social/media-encryption";
+import {
   mediaAvailable,
   mediaRequest,
+  mediaStore,
   parseRange,
   readMedia,
   verifyUpload,
@@ -14,65 +21,133 @@ vi.mock("@vercel/blob", () => blob);
 
 const asset = {
   id: "sample",
-  storeId: "social-private",
-  pathname: "social/sample.mp4",
+  storeId: "store_logos",
+  pathname: "social/sample.bin",
   mimeType: "video/mp4",
   sizeBytes: 16,
+  metadata: { encryption: { version: 1, key: btoa("k".repeat(32)) } },
 };
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
 
 describe("private social media", () => {
-  it("should verify private storage availability before review", async () => {
-    vi.stubEnv("SOCIAL_BLOB_READ_WRITE_TOKEN", "test");
-    await expect(mediaAvailable({ ...asset, storeId: "local" })).resolves.toBe(
-      false,
-    );
+  it("should use the shared store and keep local previews development-only", () => {
+    vi.stubEnv("BLOB_STORE_ID", undefined);
+    vi.stubEnv("NODE_ENV", "production");
+    expect(mediaStore()).toBeNull();
+    vi.stubEnv("NODE_ENV", "development");
+    expect(mediaStore()).toBe("local");
+    vi.stubEnv("BLOB_STORE_ID", "logos");
+    expect(mediaStore()).toBe("store_logos");
+    expect(mediaStore("local")).toBe("local");
+    vi.stubEnv("BLOB_STORE_ID", "store_logos");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(mediaStore()).toBe("store_logos");
+    expect(mediaStore("local")).toBeNull();
+    expect(mediaStore("store_other")).toBeNull();
+  });
+
+  it("should check the key, store, path, type and encrypted size before review", async () => {
+    vi.stubEnv("BLOB_STORE_ID", asset.storeId);
+    for (const overrides of [
+      { storeId: "other" },
+      { metadata: {} },
+      { pathname: "logos/sample.bin" },
+    ]) {
+      await expect(mediaAvailable({ ...asset, ...overrides })).resolves.toBe(
+        false,
+      );
+    }
     expect(blob.head).not.toHaveBeenCalled();
     blob.head
-      .mockResolvedValueOnce({ size: 16, contentType: "video/mp4" })
+      .mockResolvedValueOnce({ size: 16, contentType: asset.mimeType })
+      .mockResolvedValueOnce({ size: 44, contentType: encryptedContentType })
       .mockRejectedValueOnce(new Error("Missing"));
+    await expect(mediaAvailable(asset)).resolves.toBe(false);
     await expect(mediaAvailable(asset)).resolves.toBe(true);
+    expect(blob.head).toHaveBeenCalledWith(asset.pathname);
     await expect(mediaAvailable(asset)).resolves.toBe(false);
   });
-  it("should check the stored bytes even when the client supplies other bytes", async () => {
-    const valid = new TextEncoder().encode("0000ftypisom0000");
-    const stored = (bytes: Uint8Array<ArrayBuffer>) => ({
-      stream: new Response(bytes).body,
-      blob: { contentType: asset.mimeType },
+
+  it("should check and hash the original bytes from Blob, ignoring any client-supplied file", async () => {
+    const valid = "0000ftypisom0000";
+    const { stream, key } = await encryptMedia(new Blob([valid]), asset.id);
+    const { stream: invalidStream, key: invalidKey } = await encryptMedia(
+      new Blob([new Uint8Array(16)]),
+      asset.id,
+    );
+    const encrypted = (key: string) => ({
+      ...asset,
+      metadata: { encryption: { version: 1, key } },
     });
     blob.get
-      .mockResolvedValueOnce(stored(new Uint8Array(16)))
-      .mockResolvedValueOnce(stored(valid));
+      .mockResolvedValueOnce({
+        stream: invalidStream,
+        blob: { contentType: encryptedContentType },
+      })
+      .mockResolvedValueOnce({
+        stream,
+        blob: { contentType: encryptedContentType },
+      });
     await expect(
-      verifyUpload(asset, "test", new Response(valid).body),
+      verifyUpload(encrypted(invalidKey), new Response(valid).body),
     ).rejects.toThrow(InvalidMedia);
-    await expect(verifyUpload(asset, "test", null)).resolves.toMatch(
-      /^[a-f0-9]{64}$/,
+    await expect(verifyUpload(encrypted(key), null)).resolves.toBe(
+      createHash("sha256").update(valid).digest("hex"),
     );
-    expect(blob.get).toHaveBeenCalledWith(asset.pathname, {
-      token: "test",
-      access: "private",
-      useCache: false,
-    });
+    expect(blob.get).toHaveBeenCalledWith(
+      asset.pathname,
+      expect.objectContaining({ access: "public" }),
+    );
   });
-  it("should refuse a mismatched private video byte range", async () => {
+
+  it("should refuse a mismatched Blob video byte range", async () => {
     const signal = new AbortController().signal;
     blob.get.mockResolvedValueOnce({
       stream: new Response("abc").body,
-      headers: new Headers({ "content-range": "bytes 1-3/16" }),
+      headers: new Headers({ "content-range": "bytes 1-3/44" }),
     });
     await expect(
-      readMedia(asset, "test", { start: 0, end: 2 }, signal),
+      readMedia(asset, { start: 0, end: 2 }, signal),
     ).rejects.toThrow(/byte range/);
+    expect(blob.get).toHaveBeenCalledWith(asset.pathname, {
+      access: "public",
+      abortSignal: signal,
+      headers: { Range: "bytes=0-43" },
+    });
+  });
+
+  it("should fetch just the final encrypted chunk for a seek near the end", async () => {
+    const chunkSize = 1024 * 1024;
+    const file = new Blob([new Uint8Array(chunkSize), "abcdef"]);
+    const { stream, key } = await encryptMedia(file, asset.id);
+    const bytes = await new Response(stream).arrayBuffer();
+    const start = encryptedSize(chunkSize);
+    const end = encryptedSize(file.size) - 1;
+    blob.get.mockResolvedValueOnce({
+      stream: new Response(bytes.slice(start)).body,
+      headers: new Headers({
+        "content-range": `bytes ${start}-${end}/${bytes.byteLength}`,
+      }),
+      blob: { contentType: encryptedContentType },
+    });
+    const range = { start: chunkSize + 2, end: file.size - 1 };
+    const response = await readMedia(
+      {
+        ...asset,
+        sizeBytes: file.size,
+        metadata: { encryption: { version: 1, key } },
+      },
+      range,
+    );
+    expect(await new Response(response).text()).toBe("cdef");
     expect(blob.get).toHaveBeenCalledWith(
       asset.pathname,
       expect.objectContaining({
-        access: "private",
-        headers: { Range: "bytes=0-2" },
+        headers: { Range: `bytes=${start}-${end}` },
       }),
     );
   });

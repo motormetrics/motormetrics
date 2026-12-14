@@ -278,12 +278,15 @@ headless Chromium). Component tests use `render` from `vitest-browser-react` and
 
 Web-specific variables (see root `AGENTS.md` for the cross-cutting ones):
 
-- `BLOB_STORE_ID` / `BLOB_WEBHOOK_PUBLIC_KEY`: Vercel Blob for car logos and hero images (via `@motormetrics/logos` and `@motormetrics/ai`).
-  Auth is OIDC: `@vercel/blob` reads `VERCEL_OIDC_TOKEN` and `BLOB_STORE_ID` from the environment, so the legacy
-  `BLOB_READ_WRITE_TOKEN` is no longer used. Run `vercel env pull` locally
-- `SOCIAL_BLOB_READ_WRITE_TOKEN` connects the admin social library to a separate **private** Vercel Blob store.
-  Without it, `next dev` keeps media in `apps/web/.vercel/social-media/` on the uploading machine.
-  Preview and production require the private store. Approval records a review decision and leaves media private.
+- `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY` configure the existing public Vercel Blob store for
+  car logos, blog images and encrypted social media. The SDK uses the project's `VERCEL_OIDC_TOKEN`.
+  Run `vercel env pull` locally. Preview and production require the shared store.
+- Social uploads use 15-minute presigned requests scoped to a single `social/<uuid>.bin` path and size.
+  The browser encrypts each file in 1 MiB AES-256-GCM chunks before uploading. The authenticated admin
+  route verifies the original bytes and saves the per-file key in `media_assets.metadata.encryption`.
+  Treat this metadata and database backups as secrets. Never expose raw metadata to clients or logs.
+  The admin route decrypts previews and downloads on demand. Approval leaves the file encrypted.
+  Without a store ID, `next dev` keeps original files on the uploading machine in `apps/web/.vercel/social-media/`.
 - `NEXT_PUBLIC_FEATURE_FLAG_UNRELEASED`: env switch for leftover unreleased UI (PQP renewal comparison).
   Preview/production gates for other surfaces use Vercel Flags in `src/flags.ts`, not this public env var
 - `FLAGS` / `FLAGS_SECRET`: Vercel Flags server SDK key and signing secret, used by the Flags SDK

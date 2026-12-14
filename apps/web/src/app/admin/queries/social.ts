@@ -5,34 +5,18 @@ import {
   mediaAssets,
   socialPosts as posts,
   socialRevisions as revisions,
-  type SelectMediaAsset,
   users,
 } from "@motormetrics/database/schema";
 import { requireSocial } from "@web/lib/social/auth";
+import { assetDetails } from "@web/lib/social/media-server";
 import {
   platforms,
-  type SocialAsset,
   type SocialDetail,
   type SocialRow,
 } from "@web/lib/social/types";
 import { captionsSchema, sourceSchema } from "@web/lib/social/validation";
 import { desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-
-function assetDetails(asset: SelectMediaAsset): SocialAsset {
-  const { id, kind, filename, mimeType, sizeBytes, metadata } = asset;
-  return {
-    id,
-    kind,
-    filename,
-    mimeType,
-    sizeBytes,
-    width: typeof metadata.width === "number" ? metadata.width : undefined,
-    height: typeof metadata.height === "number" ? metadata.height : undefined,
-    durationMs:
-      typeof metadata.durationMs === "number" ? metadata.durationMs : undefined,
-  };
-}
 
 const postFields = {
   id: posts.id,
@@ -46,7 +30,16 @@ function attachments() {
   return db
     .select({
       revisionId: links.revisionId,
-      asset: mediaAssets,
+      asset: {
+        id: mediaAssets.id,
+        kind: mediaAssets.kind,
+        filename: mediaAssets.filename,
+        mimeType: mediaAssets.mimeType,
+        sizeBytes: mediaAssets.sizeBytes,
+        metadata: sql<
+          Record<string, unknown>
+        >`${mediaAssets.metadata} - 'encryption'`,
+      },
       role: links.role,
       altText: links.altText,
     })

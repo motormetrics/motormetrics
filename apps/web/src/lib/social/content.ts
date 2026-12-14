@@ -68,6 +68,7 @@ async function checkAssets(input: DraftInput, verifyStorage = false) {
       pathname: media.pathname,
       mimeType: media.mimeType,
       sizeBytes: media.sizeBytes,
+      metadata: media.metadata,
     })
     .from(media)
     .where(
@@ -95,7 +96,7 @@ async function checkAssets(input: DraftInput, verifyStorage = false) {
     !(await Promise.all(assets.map(mediaAvailable))).every(Boolean)
   ) {
     throw new SocialError(
-      "One or more attachments are unavailable. Check private storage or replace the missing media.",
+      "One or more attachments are unavailable. Check media storage or replace the missing media.",
     );
   }
 }
