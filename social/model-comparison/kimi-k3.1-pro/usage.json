@@ -1,0 +1,22 @@
+{
+  "model": "moonshotai/kimi-k3.1-pro",
+  "ok": true,
+  "attempts": 1,
+  "usage": [
+    {
+      "attempt": 1,
+      "seconds": 223,
+      "inputTokens": 9647,
+      "inputTokenDetails": {
+        "noCacheTokens": 9647,
+        "cacheReadTokens": 0
+      },
+      "outputTokens": 24595,
+      "outputTokenDetails": {
+        "textTokens": 11224,
+        "reasoningTokens": 13371
+      },
+      "totalTokens": 34242
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "model": "anthropic/claude-opus-5.5",
+  "ok": true,
+  "attempts": 1,
+  "usage": [
+    {
+      "attempt": 1,
+      "seconds": 494,
+      "inputTokens": 12646,
+      "inputTokenDetails": {
+        "noCacheTokens": 12646,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "outputTokens": 59413,
+      "outputTokenDetails": {
+        "textTokens": 17153,
+        "reasoningTokens": 42260
+      },
+      "totalTokens": 72059
+    }
+  ]
+}

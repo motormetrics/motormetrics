@@ -1,0 +1,23 @@
+{
+  "model": "openai/gpt-6.3-astra",
+  "ok": true,
+  "attempts": 1,
+  "usage": [
+    {
+      "attempt": 1,
+      "seconds": 189,
+      "inputTokens": 9469,
+      "inputTokenDetails": {
+        "noCacheTokens": 3,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 9466
+      },
+      "outputTokens": 13784,
+      "outputTokenDetails": {
+        "textTokens": 8014,
+        "reasoningTokens": 5770
+      },
+      "totalTokens": 23253
+    }
+  ]
+}

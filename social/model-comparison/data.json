@@ -1,0 +1,1561 @@
+{
+  "metric": "Rolling 12-month new car registrations by make, Singapore",
+  "source": "Land Transport Authority (LTA)",
+  "latestMonth": "2026-10",
+  "months": [
+    {
+      "month": "2024-11",
+      "top": [
+        {
+          "make": "TOYOTA",
+          "rolling12": 7860
+        },
+        {
+          "make": "BYD",
+          "rolling12": 5341
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 5104
+        },
+        {
+          "make": "BMW",
+          "rolling12": 4899
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 3932
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 2306
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 2136
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1702
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1340
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1334
+        },
+        {
+          "make": "AUDI",
+          "rolling12": 691
+        },
+        {
+          "make": "VOLKSWAGEN",
+          "rolling12": 683
+        }
+      ]
+    },
+    {
+      "month": "2024-12",
+      "top": [
+        {
+          "make": "TOYOTA",
+          "rolling12": 7876
+        },
+        {
+          "make": "BYD",
+          "rolling12": 6191
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 5101
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5071
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 3892
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 2384
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 2053
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1638
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1260
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1214
+        },
+        {
+          "make": "PORSCHE",
+          "rolling12": 642
+        },
+        {
+          "make": "VOLKSWAGEN",
+          "rolling12": 640
+        }
+      ]
+    },
+    {
+      "month": "2025-01",
+      "top": [
+        {
+          "make": "TOYOTA",
+          "rolling12": 7795
+        },
+        {
+          "make": "BYD",
+          "rolling12": 6495
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 5213
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5016
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 3928
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 2280
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 2075
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1580
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1285
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1257
+        },
+        {
+          "make": "PORSCHE",
+          "rolling12": 673
+        },
+        {
+          "make": "VOLKSWAGEN",
+          "rolling12": 658
+        }
+      ]
+    },
+    {
+      "month": "2025-02",
+      "top": [
+        {
+          "make": "TOYOTA",
+          "rolling12": 7869
+        },
+        {
+          "make": "BYD",
+          "rolling12": 6872
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 5270
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5118
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4071
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 2509
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 2128
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1593
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1333
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1284
+        },
+        {
+          "make": "PORSCHE",
+          "rolling12": 683
+        },
+        {
+          "make": "VOLKSWAGEN",
+          "rolling12": 674
+        }
+      ]
+    },
+    {
+      "month": "2025-03",
+      "top": [
+        {
+          "make": "TOYOTA",
+          "rolling12": 7955
+        },
+        {
+          "make": "BYD",
+          "rolling12": 7178
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 5256
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5211
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4360
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 2449
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 2068
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1457
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1319
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1263
+        },
+        {
+          "make": "VOLKSWAGEN",
+          "rolling12": 725
+        },
+        {
+          "make": "PORSCHE",
+          "rolling12": 687
+        }
+      ]
+    },
+    {
+      "month": "2025-04",
+      "top": [
+        {
+          "make": "TOYOTA",
+          "rolling12": 7927
+        },
+        {
+          "make": "BYD",
+          "rolling12": 7389
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 5232
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5113
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4537
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 2466
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1981
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1509
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1283
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1262
+        },
+        {
+          "make": "VOLKSWAGEN",
+          "rolling12": 791
+        },
+        {
+          "make": "PORSCHE",
+          "rolling12": 697
+        }
+      ]
+    },
+    {
+      "month": "2025-05",
+      "top": [
+        {
+          "make": "TOYOTA",
+          "rolling12": 8029
+        },
+        {
+          "make": "BYD",
+          "rolling12": 7834
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5240
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 5231
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4640
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 2670
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1949
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1491
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1289
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1236
+        },
+        {
+          "make": "VOLKSWAGEN",
+          "rolling12": 778
+        },
+        {
+          "make": "PORSCHE",
+          "rolling12": 713
+        }
+      ]
+    },
+    {
+      "month": "2025-06",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 8271
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 8172
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5212
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 5175
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4653
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 2834
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1857
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1481
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1270
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1231
+        },
+        {
+          "make": "VOLKSWAGEN",
+          "rolling12": 763
+        },
+        {
+          "make": "PORSCHE",
+          "rolling12": 745
+        }
+      ]
+    },
+    {
+      "month": "2025-07",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 8633
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 8247
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5256
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 5170
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4615
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 2920
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1767
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1449
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1245
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1233
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 795
+        },
+        {
+          "make": "PORSCHE",
+          "rolling12": 770
+        }
+      ]
+    },
+    {
+      "month": "2025-08",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 9049
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 8289
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5210
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 5173
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4651
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 3070
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1694
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1366
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1250
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1249
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 820
+        },
+        {
+          "make": "GAC",
+          "rolling12": 784
+        }
+      ]
+    },
+    {
+      "month": "2025-09",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 9616
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 8195
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5271
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 4945
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4617
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 3070
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1617
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1238
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1221
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1215
+        },
+        {
+          "make": "GAC",
+          "rolling12": 849
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 830
+        }
+      ]
+    },
+    {
+      "month": "2025-10",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 10154
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 8014
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5147
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 4876
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4705
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 3278
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1532
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1221
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1174
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1164
+        },
+        {
+          "make": "GAC",
+          "rolling12": 868
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 860
+        }
+      ]
+    },
+    {
+      "month": "2025-11",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 10746
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 7851
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5070
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 4874
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4753
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 3461
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1483
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1221
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1188
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1149
+        },
+        {
+          "make": "GAC",
+          "rolling12": 903
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 868
+        }
+      ]
+    },
+    {
+      "month": "2025-12",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 11184
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 7466
+        },
+        {
+          "make": "BMW",
+          "rolling12": 5091
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 4871
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4845
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 3476
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1459
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1242
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1209
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1145
+        },
+        {
+          "make": "GAC",
+          "rolling12": 1103
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 940
+        }
+      ]
+    },
+    {
+      "month": "2026-01",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 11819
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 7832
+        },
+        {
+          "make": "BMW",
+          "rolling12": 4982
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4847
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 4692
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 3889
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1428
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1226
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1183
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1170
+        },
+        {
+          "make": "GAC",
+          "rolling12": 1132
+        },
+        {
+          "make": "MG",
+          "rolling12": 999
+        }
+      ]
+    },
+    {
+      "month": "2026-02",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 11906
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 8000
+        },
+        {
+          "make": "BMW",
+          "rolling12": 4816
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4717
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 4501
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 4112
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1361
+        },
+        {
+          "make": "GAC",
+          "rolling12": 1192
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1183
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1150
+        },
+        {
+          "make": "MAZDA",
+          "rolling12": 1146
+        },
+        {
+          "make": "MG",
+          "rolling12": 1083
+        }
+      ]
+    },
+    {
+      "month": "2026-03",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 12240
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 8005
+        },
+        {
+          "make": "BMW",
+          "rolling12": 4599
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 4578
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4463
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 4353
+        },
+        {
+          "make": "GAC",
+          "rolling12": 1335
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1267
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1237
+        },
+        {
+          "make": "CHERY",
+          "rolling12": 1226
+        },
+        {
+          "make": "MG",
+          "rolling12": 1192
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1147
+        }
+      ]
+    },
+    {
+      "month": "2026-04",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 12821
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 7775
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 4624
+        },
+        {
+          "make": "BMW",
+          "rolling12": 4517
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 4334
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4232
+        },
+        {
+          "make": "GAC",
+          "rolling12": 1445
+        },
+        {
+          "make": "CHERY",
+          "rolling12": 1396
+        },
+        {
+          "make": "MG",
+          "rolling12": 1304
+        },
+        {
+          "make": "HYUNDAI",
+          "rolling12": 1234
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1215
+        },
+        {
+          "make": "KIA",
+          "rolling12": 1135
+        }
+      ]
+    },
+    {
+      "month": "2026-05",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 13164
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 7700
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 4572
+        },
+        {
+          "make": "BMW",
+          "rolling12": 4279
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 4152
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 4003
+        },
+        {
+          "make": "CHERY",
+          "rolling12": 1609
+        },
+        {
+          "make": "GAC",
+          "rolling12": 1515
+        },
+        {
+          "make": "MG",
+          "rolling12": 1446
+        },
+        {
+          "make": "ZEEKR",
+          "rolling12": 1240
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1172
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 1170
+        }
+      ]
+    },
+    {
+      "month": "2026-06",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 13345
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 7391
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 4883
+        },
+        {
+          "make": "BMW",
+          "rolling12": 4018
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 4014
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 3838
+        },
+        {
+          "make": "CHERY",
+          "rolling12": 1791
+        },
+        {
+          "make": "MG",
+          "rolling12": 1566
+        },
+        {
+          "make": "GAC",
+          "rolling12": 1507
+        },
+        {
+          "make": "ZEEKR",
+          "rolling12": 1342
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 1305
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1137
+        }
+      ]
+    },
+    {
+      "month": "2026-07",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 13565
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 7246
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 5057
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 3915
+        },
+        {
+          "make": "BMW",
+          "rolling12": 3762
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 3622
+        },
+        {
+          "make": "CHERY",
+          "rolling12": 1871
+        },
+        {
+          "make": "MG",
+          "rolling12": 1686
+        },
+        {
+          "make": "GAC",
+          "rolling12": 1652
+        },
+        {
+          "make": "ZEEKR",
+          "rolling12": 1427
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 1389
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1117
+        }
+      ]
+    },
+    {
+      "month": "2026-08",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 13745
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 7082
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 5062
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 3724
+        },
+        {
+          "make": "BMW",
+          "rolling12": 3599
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 3353
+        },
+        {
+          "make": "CHERY",
+          "rolling12": 2003
+        },
+        {
+          "make": "GAC",
+          "rolling12": 1800
+        },
+        {
+          "make": "MG",
+          "rolling12": 1786
+        },
+        {
+          "make": "ZEEKR",
+          "rolling12": 1515
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 1475
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1117
+        }
+      ]
+    },
+    {
+      "month": "2026-09",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 13884
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 6820
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 5114
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 3666
+        },
+        {
+          "make": "BMW",
+          "rolling12": 3318
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 3190
+        },
+        {
+          "make": "CHERY",
+          "rolling12": 2103
+        },
+        {
+          "make": "GAC",
+          "rolling12": 1890
+        },
+        {
+          "make": "MG",
+          "rolling12": 1851
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 1557
+        },
+        {
+          "make": "ZEEKR",
+          "rolling12": 1486
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1131
+        }
+      ]
+    },
+    {
+      "month": "2026-10",
+      "top": [
+        {
+          "make": "BYD",
+          "rolling12": 13908
+        },
+        {
+          "make": "TOYOTA",
+          "rolling12": 6787
+        },
+        {
+          "make": "TESLA",
+          "rolling12": 5206
+        },
+        {
+          "make": "MERCEDES BENZ",
+          "rolling12": 3619
+        },
+        {
+          "make": "BMW",
+          "rolling12": 3221
+        },
+        {
+          "make": "HONDA",
+          "rolling12": 3096
+        },
+        {
+          "make": "CHERY",
+          "rolling12": 2164
+        },
+        {
+          "make": "GAC",
+          "rolling12": 2016
+        },
+        {
+          "make": "MG",
+          "rolling12": 1899
+        },
+        {
+          "make": "XPENG",
+          "rolling12": 1510
+        },
+        {
+          "make": "ZEEKR",
+          "rolling12": 1472
+        },
+        {
+          "make": "NISSAN",
+          "rolling12": 1135
+        }
+      ]
+    }
+  ],
+  "overtakes": [
+    {
+      "month": "2024-11",
+      "make": "TESLA",
+      "passed": "HYUNDAI",
+      "newRank": 6,
+      "total": 2306,
+      "otherTotal": 2136
+    },
+    {
+      "month": "2024-11",
+      "make": "MAZDA",
+      "passed": "KIA",
+      "newRank": 9,
+      "total": 1340,
+      "otherTotal": 1334
+    },
+    {
+      "month": "2025-01",
+      "make": "KIA",
+      "passed": "MAZDA",
+      "newRank": 9,
+      "total": 1285,
+      "otherTotal": 1257
+    },
+    {
+      "month": "2025-04",
+      "make": "MAZDA",
+      "passed": "KIA",
+      "newRank": 9,
+      "total": 1283,
+      "otherTotal": 1262
+    },
+    {
+      "month": "2025-05",
+      "make": "BMW",
+      "passed": "MERCEDES BENZ",
+      "newRank": 3,
+      "total": 5240,
+      "otherTotal": 5231
+    },
+    {
+      "month": "2025-06",
+      "make": "BYD",
+      "passed": "TOYOTA",
+      "newRank": 1,
+      "total": 8271,
+      "otherTotal": 8172
+    },
+    {
+      "month": "2025-08",
+      "make": "KIA",
+      "passed": "MAZDA",
+      "newRank": 9,
+      "total": 1250,
+      "otherTotal": 1249
+    },
+    {
+      "month": "2025-09",
+      "make": "MAZDA",
+      "passed": "KIA",
+      "newRank": 8,
+      "total": 1238,
+      "otherTotal": 1221
+    },
+    {
+      "month": "2025-09",
+      "make": "KIA",
+      "passed": "NISSAN",
+      "newRank": 9,
+      "total": 1221,
+      "otherTotal": 1215
+    },
+    {
+      "month": "2025-09",
+      "make": "MAZDA",
+      "passed": "NISSAN",
+      "newRank": 8,
+      "total": 1238,
+      "otherTotal": 1215
+    },
+    {
+      "month": "2025-10",
+      "make": "NISSAN",
+      "passed": "KIA",
+      "newRank": 9,
+      "total": 1174,
+      "otherTotal": 1164
+    },
+    {
+      "month": "2025-11",
+      "make": "KIA",
+      "passed": "NISSAN",
+      "newRank": 9,
+      "total": 1188,
+      "otherTotal": 1149
+    },
+    {
+      "month": "2026-01",
+      "make": "HONDA",
+      "passed": "MERCEDES BENZ",
+      "newRank": 4,
+      "total": 4847,
+      "otherTotal": 4692
+    },
+    {
+      "month": "2026-02",
+      "make": "GAC",
+      "passed": "KIA",
+      "newRank": 8,
+      "total": 1192,
+      "otherTotal": 1150
+    },
+    {
+      "month": "2026-02",
+      "make": "GAC",
+      "passed": "MAZDA",
+      "newRank": 8,
+      "total": 1192,
+      "otherTotal": 1146
+    },
+    {
+      "month": "2026-02",
+      "make": "GAC",
+      "passed": "NISSAN",
+      "newRank": 8,
+      "total": 1192,
+      "otherTotal": 1183
+    },
+    {
+      "month": "2026-02",
+      "make": "KIA",
+      "passed": "MAZDA",
+      "newRank": 10,
+      "total": 1150,
+      "otherTotal": 1146
+    },
+    {
+      "month": "2026-02",
+      "make": "NISSAN",
+      "passed": "KIA",
+      "newRank": 9,
+      "total": 1183,
+      "otherTotal": 1150
+    },
+    {
+      "month": "2026-02",
+      "make": "NISSAN",
+      "passed": "MAZDA",
+      "newRank": 9,
+      "total": 1183,
+      "otherTotal": 1146
+    },
+    {
+      "month": "2026-03",
+      "make": "CHERY",
+      "passed": "KIA",
+      "newRank": 10,
+      "total": 1226,
+      "otherTotal": 1147
+    },
+    {
+      "month": "2026-03",
+      "make": "GAC",
+      "passed": "HYUNDAI",
+      "newRank": 7,
+      "total": 1335,
+      "otherTotal": 1267
+    },
+    {
+      "month": "2026-03",
+      "make": "TESLA",
+      "passed": "HONDA",
+      "newRank": 4,
+      "total": 4578,
+      "otherTotal": 4463
+    },
+    {
+      "month": "2026-03",
+      "make": "TESLA",
+      "passed": "MERCEDES BENZ",
+      "newRank": 4,
+      "total": 4578,
+      "otherTotal": 4353
+    },
+    {
+      "month": "2026-04",
+      "make": "TESLA",
+      "passed": "BMW",
+      "newRank": 3,
+      "total": 4624,
+      "otherTotal": 4517
+    },
+    {
+      "month": "2026-04",
+      "make": "CHERY",
+      "passed": "HYUNDAI",
+      "newRank": 8,
+      "total": 1396,
+      "otherTotal": 1234
+    },
+    {
+      "month": "2026-04",
+      "make": "CHERY",
+      "passed": "NISSAN",
+      "newRank": 8,
+      "total": 1396,
+      "otherTotal": 1215
+    },
+    {
+      "month": "2026-04",
+      "make": "MERCEDES BENZ",
+      "passed": "HONDA",
+      "newRank": 5,
+      "total": 4334,
+      "otherTotal": 4232
+    },
+    {
+      "month": "2026-04",
+      "make": "MG",
+      "passed": "HYUNDAI",
+      "newRank": 9,
+      "total": 1304,
+      "otherTotal": 1234
+    },
+    {
+      "month": "2026-04",
+      "make": "MG",
+      "passed": "NISSAN",
+      "newRank": 9,
+      "total": 1304,
+      "otherTotal": 1215
+    },
+    {
+      "month": "2026-05",
+      "make": "CHERY",
+      "passed": "GAC",
+      "newRank": 7,
+      "total": 1609,
+      "otherTotal": 1515
+    },
+    {
+      "month": "2026-05",
+      "make": "ZEEKR",
+      "passed": "HYUNDAI",
+      "newRank": 10,
+      "total": 1240,
+      "otherTotal": 1158
+    },
+    {
+      "month": "2026-06",
+      "make": "MG",
+      "passed": "GAC",
+      "newRank": 8,
+      "total": 1566,
+      "otherTotal": 1507
+    },
+    {
+      "month": "2026-07",
+      "make": "MERCEDES BENZ",
+      "passed": "BMW",
+      "newRank": 4,
+      "total": 3915,
+      "otherTotal": 3762
+    },
+    {
+      "month": "2026-08",
+      "make": "GAC",
+      "passed": "MG",
+      "newRank": 8,
+      "total": 1800,
+      "otherTotal": 1786
+    },
+    {
+      "month": "2026-09",
+      "make": "XPENG",
+      "passed": "ZEEKR",
+      "newRank": 10,
+      "total": 1557,
+      "otherTotal": 1486
+    }
+  ]
+}

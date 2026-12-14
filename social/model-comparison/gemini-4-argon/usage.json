@@ -1,0 +1,22 @@
+{
+  "model": "google/gemini-4-argon",
+  "ok": true,
+  "attempts": 1,
+  "usage": [
+    {
+      "attempt": 1,
+      "seconds": 362,
+      "inputTokens": 11762,
+      "inputTokenDetails": {
+        "noCacheTokens": 2057,
+        "cacheReadTokens": 9705
+      },
+      "outputTokens": 30381,
+      "outputTokenDetails": {
+        "textTokens": 18914,
+        "reasoningTokens": 11467
+      },
+      "totalTokens": 42143
+    }
+  ]
+}

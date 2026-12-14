@@ -1,0 +1,23 @@
+{
+  "model": "anthropic/claude-sonnet-5.5",
+  "ok": true,
+  "attempts": 1,
+  "usage": [
+    {
+      "attempt": 1,
+      "seconds": 153,
+      "inputTokens": 12646,
+      "inputTokenDetails": {
+        "noCacheTokens": 12646,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "outputTokens": 22959,
+      "outputTokenDetails": {
+        "textTokens": 11773,
+        "reasoningTokens": 11186
+      },
+      "totalTokens": 35605
+    }
+  ]
+}
