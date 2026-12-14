@@ -210,6 +210,9 @@ catalogs:
     '@upstash/redis':
       specifier: 1.41.1
       version: 1.41.1
+    '@vercel/blob':
+      specifier: 2.8.0
+      version: 2.8.0
     '@vercel/related-projects':
       specifier: 1.1.0
       version: 1.1.0
@@ -397,6 +400,9 @@ importers:
       '@vercel/analytics':
         specifier: 1.6.1
         version: 1.6.1(next@16.5.0(@babel/core@7.29.6(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.60.0)(@types/node@24.13.2)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
+      '@vercel/blob':
+        specifier: 'catalog:'
+        version: 2.8.0
       '@vercel/config':
         specifier: 0.0.30
         version: 0.0.30
@@ -606,7 +612,7 @@ importers:
         specifier: workspace:*
         version: link:../utils
       '@vercel/blob':
-        specifier: 2.8.0
+        specifier: 'catalog:'
         version: 2.8.0
       ai:
         specifier: 'catalog:'
@@ -656,7 +662,7 @@ importers:
         specifier: workspace:*
         version: link:../utils
       '@vercel/blob':
-        specifier: 2.8.0
+        specifier: 'catalog:'
         version: 2.8.0
     devDependencies:
       '@types/node':

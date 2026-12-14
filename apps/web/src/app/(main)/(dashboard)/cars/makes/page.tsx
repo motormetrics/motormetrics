@@ -18,6 +18,7 @@ import {
   MakesKeyNumbers,
   MakesPeriod,
 } from "@web/app/(main)/(dashboard)/cars/makes/components/makes-head";
+import { RaceSection } from "@web/app/(main)/(dashboard)/cars/makes/components/race-section";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
 import { Hairline, OverviewPage } from "@web/components/shared/overview";
 import { PageFaq } from "@web/components/shared/page-faq";
@@ -153,6 +154,13 @@ export default function CarMakesPage({ searchParams }: PageProps) {
       {/* Sections the artboard does not draw sit below the two columns, so
           that on a narrow screen the key figures come before them. */}
       <PageBody>
+        <Hairline />
+
+        <SectionErrorBoundary title="Registration race unavailable">
+          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+            <RaceSection />
+          </Suspense>
+        </SectionErrorBoundary>
         <Hairline />
 
         <MakesSecondarySection searchParams={searchParams} />

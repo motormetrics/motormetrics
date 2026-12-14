@@ -68,6 +68,17 @@ const CONTENT_SECURITY_POLICY = [
   "base-uri 'self'",
   "form-action 'self'",
   "upgrade-insecure-requests",
+];
+
+// Admin pages share a document across client-side navigation. Allow reading
+// local video metadata and direct uploads to the Blob API on that document.
+const ADMIN_CONTENT_SECURITY_POLICY = [
+  ...CONTENT_SECURITY_POLICY.map((directive) =>
+    directive.startsWith("connect-src ")
+      ? `${directive} https://vercel.com/api/blob/`
+      : directive,
+  ),
+  "media-src 'self' blob:",
 ].join("; ");
 
 const nextConfig: NextConfig = {
@@ -184,7 +195,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: CONTENT_SECURITY_POLICY,
+            value: CONTENT_SECURITY_POLICY.join("; "),
           },
           {
             key: "Permissions-Policy",
@@ -198,6 +209,15 @@ const nextConfig: NextConfig = {
           {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains; preload",
+          },
+        ],
+      },
+      {
+        source: "/admin/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: ADMIN_CONTENT_SECURITY_POLICY,
           },
         ],
       },

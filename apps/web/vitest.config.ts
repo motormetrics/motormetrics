@@ -115,6 +115,7 @@ export default defineConfig({
         // resulting reload breaks vi.mock factories on a cold cache.
         optimizeDeps: {
           include: [
+            "@better-auth/drizzle-adapter/relations-v2",
             "@heroui-pro/react/area-chart",
             "@heroui-pro/react/bar-chart",
             "@heroui-pro/react/kpi",
@@ -123,6 +124,13 @@ export default defineConfig({
             "@motormetrics/utils > @sindresorhus/slugify",
             "@neondatabase/serverless",
             "@upstash/redis/cloudflare",
+            "@vercel/blob",
+            "@vercel/blob/client",
+            "better-auth/minimal",
+            "better-auth/next-js",
+            "better-auth/plugins",
+            "better-auth/plugins/access",
+            "better-auth/plugins/admin/access",
             "date-fns",
             "drizzle-orm",
             "drizzle-orm/neon-http",
@@ -131,11 +139,14 @@ export default defineConfig({
             "motion/react-client",
             "next/cache",
             "next/form",
+            "next/headers",
             "next/image",
             "nuqs",
             "nuqs/adapters/testing",
             "nuqs/server",
             "reading-time",
+            "sonner",
+            "zod",
           ],
         },
         test: {
