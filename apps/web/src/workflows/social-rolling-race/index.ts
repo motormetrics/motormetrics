@@ -102,6 +102,8 @@ async function finishRender(sandbox: string, props: RollingRaceProps) {
       title,
       format: "video",
       month: last.month,
+      // The race is the makes ranking, so posts send people there.
+      link: "/cars/makes",
       captions: { instagram },
       assets: [{ assetId, role: "primary" }],
     },

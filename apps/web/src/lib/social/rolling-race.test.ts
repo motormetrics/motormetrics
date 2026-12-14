@@ -70,7 +70,7 @@ describe("rolling race props", () => {
   it("should write the caption from the same figures as the video", () => {
     expect(rollingRaceCaption(props)).toEqual({
       title: "Top 10 makes, Oct 2026",
-      body: "Singapore's top 10 car makes by new registrations over the past 12 months, Sep 2026 to Oct 2026. BYD leads Toyota by 7,121 registrations.\n\nSource: LTA. Explore the full race on motormetrics.app.",
+      body: "Singapore's top 10 car makes by new registrations over the past 12 months, Nov 2025 to Oct 2026. BYD leads Toyota by 7,121 registrations.\n\nSource: LTA. Explore the full race on motormetrics.app.",
       hashtags: ["Singapore", "SGCars", "MotorMetrics"],
     });
   });
