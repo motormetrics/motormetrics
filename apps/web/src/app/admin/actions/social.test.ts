@@ -10,6 +10,7 @@ import {
   changeSocialPost,
   deleteSocialPost,
   disconnectInstagram as disconnectAccount,
+  liveInstagramRevisions,
   unpublishFromInstagram,
 } from "@web/lib/social/content";
 import { cleanUpMedia as removeUnusedMedia } from "@web/lib/social/media-server";
@@ -23,6 +24,7 @@ vi.mock("@web/lib/social/content", () => ({
   createSocialDraft: vi.fn(),
   deleteSocialPost: vi.fn(),
   disconnectInstagram: vi.fn(),
+  liveInstagramRevisions: vi.fn(async () => []),
   publishToInstagram: vi.fn(),
   saveSocialDraft: vi.fn(),
   unpublishFromInstagram: vi.fn(),
@@ -95,4 +97,13 @@ it("should reject a malformed id before calling Meta", async () => {
     expect.objectContaining({ success: false }),
   );
   expect(unpublishFromInstagram).not.toHaveBeenCalled();
+});
+
+it("should need approval to delete a post that is still on Instagram", async () => {
+  vi.mocked(deleteSocialPost).mockResolvedValue({ id, lockVersion: 4 });
+  vi.mocked(liveInstagramRevisions).mockResolvedValueOnce([revisionId]);
+  await expect(deletePost(id, 4)).resolves.toMatchObject({ success: true });
+  expect(requireSocial).toHaveBeenNthCalledWith(1, "archive");
+  expect(requireSocial).toHaveBeenNthCalledWith(2, "approve");
+  expect(deleteSocialPost).toHaveBeenCalledWith(id, 4, "user", [revisionId]);
 });

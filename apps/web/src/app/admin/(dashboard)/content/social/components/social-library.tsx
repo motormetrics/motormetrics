@@ -136,7 +136,7 @@ function PostMenu({ post }: { post: SocialRow }) {
     if (
       action === "delete" &&
       !window.confirm(
-        `Delete "${post.title}" and all its versions? This cannot be undone.`,
+        `Delete "${post.title}" and all its versions? Anything on Instagram is deleted there too. This cannot be undone.`,
       )
     )
       return;

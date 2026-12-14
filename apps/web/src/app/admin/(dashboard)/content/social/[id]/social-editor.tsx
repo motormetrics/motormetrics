@@ -313,9 +313,7 @@ function RevisionEditor({
       blocked ||
       !window.confirm(
         `Delete "${revision.title}" and all its versions? This cannot be undone.${
-          anyOnInstagram
-            ? " The post stays on Instagram; remove it there first if needed."
-            : ""
+          anyOnInstagram ? " It is also deleted on Instagram." : ""
         }`,
       )
     )

@@ -6,6 +6,7 @@ import {
   createSocialDraft,
   deleteSocialPost,
   disconnectInstagram as disconnectAccount,
+  liveInstagramRevisions,
   publishToInstagram,
   saveSocialDraft,
   unpublishFromInstagram,
@@ -105,9 +106,12 @@ export async function changePost(
 
 export async function deletePost(id: string, lockVersion: number) {
   return mutate(async () => {
-    await requireSocial("archive");
+    const actor = await requireSocial("archive");
     target.parse({ id, lockVersion });
-    return deleteSocialPost(id, lockVersion);
+    // Removing it from Instagram is an unpublish, which needs approval.
+    const live = await liveInstagramRevisions(id);
+    if (live.length > 0) await requireSocial("approve");
+    return deleteSocialPost(id, lockVersion, actor, live);
   });
 }
 

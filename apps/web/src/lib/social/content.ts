@@ -634,10 +634,54 @@ async function retryPublish(actor: string, head: Head) {
   });
 }
 
-// Deletes the post whatever its state. Revisions, their asset links and
-// events go with it through ON DELETE CASCADE; the media assets stay until
-// the media clean-up, and anything already on Instagram stays there.
-export async function deleteSocialPost(id: string, lockVersion: number) {
+// Revisions whose Reel is still on Instagram.
+export async function liveInstagramRevisions(postId: string) {
+  const history = await db
+    .select({ revisionId: events.revisionId, type: events.type })
+    .from(events)
+    .where(
+      and(
+        eq(events.postId, postId),
+        inArray(events.type, [instagramPublished, instagramUnpublished]),
+      ),
+    );
+  const removed = new Set(
+    history
+      .filter((event) => event.type === instagramUnpublished)
+      .map((event) => event.revisionId),
+  );
+  return [
+    ...new Set(
+      history
+        .map((event) =>
+          event.type === instagramPublished && !removed.has(event.revisionId)
+            ? event.revisionId
+            : null,
+        )
+        .filter((revisionId) => revisionId !== null),
+    ),
+  ];
+}
+
+// Deletes the post whatever its state, after removing every version still on
+// Instagram. The lock is checked first so a stale delete touches nothing on
+// Instagram; a failed removal leaves the post in place to retry. Revisions,
+// their asset links and events go with it through ON DELETE CASCADE; the
+// media assets stay until the media clean-up.
+export async function deleteSocialPost(
+  id: string,
+  lockVersion: number,
+  actor: string,
+  live: string[],
+) {
+  const [current] = await db
+    .select({ lockVersion: posts.lockVersion })
+    .from(posts)
+    .where(eq(posts.id, id))
+    .limit(1);
+  if (current?.lockVersion !== lockVersion) throw new SocialError(stale);
+  for (const revisionId of live)
+    await unpublishFromInstagram(id, revisionId, actor);
   const [deleted] = await db
     .delete(posts)
     .where(and(eq(posts.id, id), eq(posts.lockVersion, lockVersion)))

@@ -4,6 +4,7 @@ import {
   instagramPublished,
   instagramStoryPublished,
   instagramUnpublished,
+  liveInstagramRevisions,
   saveSocialDraft,
   unpublishFromInstagram,
 } from "@web/lib/social/content";
@@ -94,18 +95,68 @@ describe("discard and retry", () => {
 
 describe("delete and unpublish", () => {
   it("should delete a post in any state but refuse a stale lock", async () => {
-    const returning = vi
-      .fn()
-      .mockResolvedValueOnce([{ id: head.id, lockVersion: 4 }])
-      .mockResolvedValueOnce([]);
-    Object.assign(dbMock, {
-      delete: vi.fn(() => ({ where: () => ({ returning }) })),
-    });
-    await expect(deleteSocialPost(head.id, 4)).resolves.toEqual({
+    const returning = vi.fn(async () => [{ id: head.id, lockVersion: 4 }]);
+    const remove = vi.fn(() => ({ where: () => ({ returning }) }));
+    Object.assign(dbMock, { delete: remove });
+    queueSelect([{ lockVersion: 4 }], [{ lockVersion: 4 }]);
+    await expect(deleteSocialPost(head.id, 4, "user", [])).resolves.toEqual({
       id: head.id,
       lockVersion: 4,
     });
-    await expect(deleteSocialPost(head.id, 3)).rejects.toThrow(/post changed/);
+    await expect(deleteSocialPost(head.id, 3, "user", ["rev"])).rejects.toThrow(
+      /post changed/,
+    );
+    expect(remove).toHaveBeenCalledOnce();
+    expect(deleteMedia).not.toHaveBeenCalled();
+  });
+
+  it("should find the versions still on Instagram", async () => {
+    queueSelect([
+      { revisionId: "a", type: instagramPublished },
+      { revisionId: "b", type: instagramPublished },
+      { revisionId: "b", type: instagramUnpublished },
+    ]);
+    await expect(liveInstagramRevisions(head.id)).resolves.toEqual(["a"]);
+  });
+
+  it("should remove live versions from Instagram before deleting", async () => {
+    const returning = vi.fn(async () => [{ id: head.id, lockVersion: 4 }]);
+    const remove = vi.fn(() => ({ where: () => ({ returning }) }));
+    Object.assign(dbMock, {
+      delete: remove,
+      insert: vi.fn(() => ({ values: vi.fn(async () => []) })),
+    });
+    queueSelect(
+      [{ lockVersion: 4 }],
+      [
+        {
+          type: instagramPublished,
+          metadata: { mediaId: "reel", accountId: "ig" },
+          createdAt: new Date(),
+        },
+      ],
+      [{ externalId: "ig", accessToken: "sealed" }],
+    );
+    await deleteSocialPost(head.id, 4, "user", ["rev"]);
+    expect(deleteMedia).toHaveBeenCalledWith("reel", "token");
+    expect(remove).toHaveBeenCalledOnce();
+
+    vi.mocked(deleteMedia).mockRejectedValueOnce(new InstagramError("down"));
+    queueSelect(
+      [{ lockVersion: 4 }],
+      [
+        {
+          type: instagramPublished,
+          metadata: { mediaId: "reel", accountId: "ig" },
+          createdAt: new Date(),
+        },
+      ],
+      [{ externalId: "ig", accessToken: "sealed" }],
+    );
+    await expect(deleteSocialPost(head.id, 4, "user", ["rev"])).rejects.toThrow(
+      /down/,
+    );
+    expect(remove).toHaveBeenCalledOnce();
   });
 
   const reel = {
