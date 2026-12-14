@@ -122,7 +122,7 @@ async function commit(
   const result = await db.execute<{ id: string; lockVersion: number }>(sql`
  with ${mutation},
  recorded as (
-  insert into ${events} ("postId","revisionId",type,"actorType","actorId",metadata)
+  insert into ${events} (post_id,revision_id,type,actor_type,actor_id,metadata)
   select id,"currentRevisionId",${type},'user',${actor},${comment ? JSON.stringify({ comment }) : null}::jsonb from changed
  )
  select id,"lockVersion" from changed`);
@@ -137,9 +137,9 @@ function advance(
   archived = false,
 ) {
   return sql`changed as (
- update ${posts} set "updatedAt"=now(),"lockVersion"="lockVersion"+1,"currentRevisionId"=${revisionId},"archivedAt"=${archived ? sql`now()` : sql`null`}
- where id=${head.id} and "lockVersion"=${head.lockVersion}
- returning id,"lockVersion","currentRevisionId")`;
+ update ${posts} set updated_at=now(),lock_version=lock_version+1,current_revision_id=${revisionId},archived_at=${archived ? sql`now()` : sql`null`}
+ where id=${head.id} and lock_version=${head.lockVersion}
+ returning id,lock_version as "lockVersion",current_revision_id as "currentRevisionId")`;
 }
 
 // Delete only unused positions. Updating a slot and deleting it in separate
@@ -150,12 +150,12 @@ function replaceLinks(input: DraftInput) {
  as item("assetId" uuid,role text,position integer,"altText" text)
  ), removed as (
  delete from ${links} existing using changed
- where existing."revisionId"=changed."currentRevisionId"
+ where existing.revision_id=changed."currentRevisionId"
  and not exists (select 1 from incoming where incoming.role=existing.role and incoming.position=existing.position)
  ), attached as (
- insert into ${links} ("revisionId","assetId",role,position,"altText")
+ insert into ${links} (revision_id,asset_id,role,position,alt_text)
  select changed."currentRevisionId",incoming.* from changed cross join incoming
- on conflict ("revisionId",role,position) do update set "assetId"=excluded."assetId","altText"=excluded."altText"
+ on conflict (revision_id,role,position) do update set asset_id=excluded.asset_id,alt_text=excluded.alt_text
  )`;
 }
 
@@ -165,11 +165,11 @@ export async function createSocialDraft(actor: string, input: DraftInput) {
   const snapshot = draft.month ? await registrationSnapshot(draft.month) : null;
   return commit(
     sql`changed as (
- insert into ${posts} ("currentRevisionId",month,"createdBy")
+ insert into ${posts} (current_revision_id,month,created_by)
  values (${randomUUID()},${draft.month},${actor})
- returning id,"currentRevisionId","lockVersion"
+ returning id,current_revision_id as "currentRevisionId",lock_version as "lockVersion"
  ), created as (
- insert into ${revisions} (id,"postId",version,title,format,captions,"sourceData","createdBy")
+ insert into ${revisions} (id,post_id,version,title,format,captions,source_data,created_by)
  select "currentRevisionId",id,1,${draft.title},${draft.format},${JSON.stringify(draft.captions)}::jsonb,${snapshot ? JSON.stringify(snapshot) : null}::jsonb,${actor} from changed
  ), ${replaceLinks(draft)}`,
     actor,
@@ -192,7 +192,7 @@ export async function saveSocialDraft(
   await checkAssets(draft);
   return commit(
     sql`${advance(head)}, saved as (
- update ${revisions} set title=${draft.title},captions=${JSON.stringify(draft.captions)}::jsonb,"updatedAt"=now()
+ update ${revisions} set title=${draft.title},captions=${JSON.stringify(draft.captions)}::jsonb,updated_at=now()
  from changed where ${revisions.id}=changed."currentRevisionId"
  ), ${replaceLinks(draft)}`,
     actor,
@@ -215,21 +215,21 @@ async function fork(
   // partial copy because the current revision is a mandatory composite FK.
   const parent = duplicate
     ? sql`changed as (
- insert into ${posts} ("currentRevisionId",month,series,"createdBy")
+ insert into ${posts} (current_revision_id,month,series,created_by)
  select ${newId},month,series,${actor} from ${posts}
- where id=${head.id} and "lockVersion"=${head.lockVersion}
- returning id,"currentRevisionId","lockVersion")`
+ where id=${head.id} and lock_version=${head.lockVersion}
+ returning id,current_revision_id as "currentRevisionId",lock_version as "lockVersion")`
     : advance(head, newId);
   return commit(
     sql`${parent}, copied as (
- insert into ${revisions} (id,"postId",version,title,format,captions,"sourceData","createdBy","basedOnRevisionId")
+ insert into ${revisions} (id,post_id,version,title,format,captions,source_data,created_by,based_on_revision_id)
  select changed."currentRevisionId",changed.id,${duplicate ? 1 : head.version + 1},
- ${duplicate ? sql`left('Copy of ' || original.title,180)` : sql`original.title`},original.format,original.captions,original."sourceData",${actor},${duplicate ? null : source}::uuid
- from changed cross join ${revisions} original where original.id=${source} and original."postId"=${head.id}
+ ${duplicate ? sql`left('Copy of ' || original.title,180)` : sql`original.title`},original.format,original.captions,original.source_data,${actor},${duplicate ? null : source}::uuid
+ from changed cross join ${revisions} original where original.id=${source} and original.post_id=${head.id}
  returning id
  ), attached as (
- insert into ${links} ("revisionId","assetId",role,position,"altText")
- select copied.id,"assetId",role,position,"altText" from copied cross join ${links} where "revisionId"=${source}
+ insert into ${links} (revision_id,asset_id,role,position,alt_text)
+ select copied.id,asset_id,role,position,alt_text from copied cross join ${links} where revision_id=${source}
  )`,
     actor,
     duplicate
@@ -293,9 +293,9 @@ export async function changeSocialPost(
   }[action];
   return commit(
     sql`${advance(head)}, reviewed as (
- update ${revisions} set status=${status},"updatedAt"=now(),
- "approvedAt"=${action === "approve" ? sql`now()` : sql`null`},
- "approvedBy"=${action === "approve" ? actor : null} from changed where ${revisions.id}=changed."currentRevisionId"
+ update ${revisions} set status=${status},updated_at=now(),
+ approved_at=${action === "approve" ? sql`now()` : sql`null`},
+ approved_by=${action === "approve" ? actor : null} from changed where ${revisions.id}=changed."currentRevisionId"
  )`,
     actor,
     event,

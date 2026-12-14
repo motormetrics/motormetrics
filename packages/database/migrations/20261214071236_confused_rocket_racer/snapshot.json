@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "884cdccd-f4bf-4f56-b639-7d2f30dd3ae2",
+  "id": "ac221c2c-5d2d-4f37-a379-eac04110a807",
   "prevIds": ["fb99434a-989e-44ed-a6c9-2dc4aa902ce6"],
   "ddl": [
     {
@@ -2159,7 +2159,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "storeId",
+      "name": "store_id",
       "entityType": "columns",
       "schema": "public",
       "table": "media_assets"
@@ -2198,7 +2198,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "mimeType",
+      "name": "mime_type",
       "entityType": "columns",
       "schema": "public",
       "table": "media_assets"
@@ -2211,7 +2211,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "sizeBytes",
+      "name": "size_bytes",
       "entityType": "columns",
       "schema": "public",
       "table": "media_assets"
@@ -2263,7 +2263,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "uploadedBy",
+      "name": "uploaded_by",
       "entityType": "columns",
       "schema": "public",
       "table": "media_assets"
@@ -2276,7 +2276,7 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "createdAt",
+      "name": "created_at",
       "entityType": "columns",
       "schema": "public",
       "table": "media_assets"
@@ -2289,7 +2289,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "deletedAt",
+      "name": "deleted_at",
       "entityType": "columns",
       "schema": "public",
       "table": "media_assets"
@@ -2315,7 +2315,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "postId",
+      "name": "post_id",
       "entityType": "columns",
       "schema": "public",
       "table": "social_events"
@@ -2328,7 +2328,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "revisionId",
+      "name": "revision_id",
       "entityType": "columns",
       "schema": "public",
       "table": "social_events"
@@ -2354,7 +2354,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "actorType",
+      "name": "actor_type",
       "entityType": "columns",
       "schema": "public",
       "table": "social_events"
@@ -2367,7 +2367,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "actorId",
+      "name": "actor_id",
       "entityType": "columns",
       "schema": "public",
       "table": "social_events"
@@ -2393,7 +2393,7 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "createdAt",
+      "name": "created_at",
       "entityType": "columns",
       "schema": "public",
       "table": "social_events"
@@ -2458,7 +2458,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "automationKey",
+      "name": "automation_key",
       "entityType": "columns",
       "schema": "public",
       "table": "social_posts"
@@ -2471,7 +2471,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "currentRevisionId",
+      "name": "current_revision_id",
       "entityType": "columns",
       "schema": "public",
       "table": "social_posts"
@@ -2484,7 +2484,7 @@
       "default": "1",
       "generated": null,
       "identity": null,
-      "name": "lockVersion",
+      "name": "lock_version",
       "entityType": "columns",
       "schema": "public",
       "table": "social_posts"
@@ -2497,7 +2497,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "createdBy",
+      "name": "created_by",
       "entityType": "columns",
       "schema": "public",
       "table": "social_posts"
@@ -2510,7 +2510,7 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "createdAt",
+      "name": "created_at",
       "entityType": "columns",
       "schema": "public",
       "table": "social_posts"
@@ -2523,7 +2523,7 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updatedAt",
+      "name": "updated_at",
       "entityType": "columns",
       "schema": "public",
       "table": "social_posts"
@@ -2536,7 +2536,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "archivedAt",
+      "name": "archived_at",
       "entityType": "columns",
       "schema": "public",
       "table": "social_posts"
@@ -2549,7 +2549,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "revisionId",
+      "name": "revision_id",
       "entityType": "columns",
       "schema": "public",
       "table": "social_revision_assets"
@@ -2562,7 +2562,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "assetId",
+      "name": "asset_id",
       "entityType": "columns",
       "schema": "public",
       "table": "social_revision_assets"
@@ -2601,7 +2601,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "altText",
+      "name": "alt_text",
       "entityType": "columns",
       "schema": "public",
       "table": "social_revision_assets"
@@ -2627,7 +2627,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "postId",
+      "name": "post_id",
       "entityType": "columns",
       "schema": "public",
       "table": "social_revisions"
@@ -2705,7 +2705,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "sourceData",
+      "name": "source_data",
       "entityType": "columns",
       "schema": "public",
       "table": "social_revisions"
@@ -2731,7 +2731,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "basedOnRevisionId",
+      "name": "based_on_revision_id",
       "entityType": "columns",
       "schema": "public",
       "table": "social_revisions"
@@ -2744,7 +2744,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "createdBy",
+      "name": "created_by",
       "entityType": "columns",
       "schema": "public",
       "table": "social_revisions"
@@ -2757,7 +2757,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "approvedBy",
+      "name": "approved_by",
       "entityType": "columns",
       "schema": "public",
       "table": "social_revisions"
@@ -2770,7 +2770,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "approvedAt",
+      "name": "approved_at",
       "entityType": "columns",
       "schema": "public",
       "table": "social_revisions"
@@ -2783,7 +2783,7 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "createdAt",
+      "name": "created_at",
       "entityType": "columns",
       "schema": "public",
       "table": "social_revisions"
@@ -2796,7 +2796,7 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updatedAt",
+      "name": "updated_at",
       "entityType": "columns",
       "schema": "public",
       "table": "social_revisions"
@@ -3844,14 +3844,14 @@
       "nameExplicit": false,
       "columns": [
         {
-          "value": "postId",
+          "value": "post_id",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
           "opclass": null
         },
         {
-          "value": "createdAt",
+          "value": "created_at",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
@@ -3863,7 +3863,7 @@
       "with": "",
       "method": "btree",
       "concurrently": false,
-      "name": "social_events_postId_createdAt_index",
+      "name": "social_events_post_id_created_at_index",
       "entityType": "indexes",
       "schema": "public",
       "table": "social_events"
@@ -3872,7 +3872,7 @@
       "nameExplicit": false,
       "columns": [
         {
-          "value": "updatedAt",
+          "value": "updated_at",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
@@ -3884,7 +3884,7 @@
       "with": "",
       "method": "btree",
       "concurrently": false,
-      "name": "social_posts_updatedAt_index",
+      "name": "social_posts_updated_at_index",
       "entityType": "indexes",
       "schema": "public",
       "table": "social_posts"
@@ -3893,7 +3893,7 @@
       "nameExplicit": false,
       "columns": [
         {
-          "value": "assetId",
+          "value": "asset_id",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
@@ -3905,7 +3905,7 @@
       "with": "",
       "method": "btree",
       "concurrently": false,
-      "name": "social_revision_assets_assetId_index",
+      "name": "social_revision_assets_asset_id_index",
       "entityType": "indexes",
       "schema": "public",
       "table": "social_revision_assets"
@@ -3938,49 +3938,49 @@
     },
     {
       "nameExplicit": false,
-      "columns": ["uploadedBy"],
+      "columns": ["uploaded_by"],
       "schemaTo": "public",
       "tableTo": "users",
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "SET NULL",
-      "name": "media_assets_uploadedBy_users_id_fkey",
+      "name": "media_assets_uploaded_by_users_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "media_assets"
     },
     {
       "nameExplicit": false,
-      "columns": ["postId"],
+      "columns": ["post_id"],
       "schemaTo": "public",
       "tableTo": "social_posts",
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
-      "name": "social_events_postId_social_posts_id_fkey",
+      "name": "social_events_post_id_social_posts_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "social_events"
     },
     {
       "nameExplicit": false,
-      "columns": ["actorId"],
+      "columns": ["actor_id"],
       "schemaTo": "public",
       "tableTo": "users",
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "SET NULL",
-      "name": "social_events_actorId_users_id_fkey",
+      "name": "social_events_actor_id_users_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "social_events"
     },
     {
       "nameExplicit": true,
-      "columns": ["postId", "revisionId"],
+      "columns": ["post_id", "revision_id"],
       "schemaTo": "public",
       "tableTo": "social_revisions",
-      "columnsTo": ["postId", "id"],
+      "columnsTo": ["post_id", "id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "social_events_revision_fk",
@@ -3990,23 +3990,23 @@
     },
     {
       "nameExplicit": false,
-      "columns": ["createdBy"],
+      "columns": ["created_by"],
       "schemaTo": "public",
       "tableTo": "users",
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "SET NULL",
-      "name": "social_posts_createdBy_users_id_fkey",
+      "name": "social_posts_created_by_users_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "social_posts"
     },
     {
       "nameExplicit": true,
-      "columns": ["id", "currentRevisionId"],
+      "columns": ["id", "current_revision_id"],
       "schemaTo": "public",
       "tableTo": "social_revisions",
-      "columnsTo": ["postId", "id"],
+      "columnsTo": ["post_id", "id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "social_posts_current_revision_fk",
@@ -4016,75 +4016,75 @@
     },
     {
       "nameExplicit": false,
-      "columns": ["revisionId"],
+      "columns": ["revision_id"],
       "schemaTo": "public",
       "tableTo": "social_revisions",
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
-      "name": "social_revision_assets_revisionId_social_revisions_id_fkey",
+      "name": "social_revision_assets_revision_id_social_revisions_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "social_revision_assets"
     },
     {
       "nameExplicit": false,
-      "columns": ["assetId"],
+      "columns": ["asset_id"],
       "schemaTo": "public",
       "tableTo": "media_assets",
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
-      "name": "social_revision_assets_assetId_media_assets_id_fkey",
+      "name": "social_revision_assets_asset_id_media_assets_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "social_revision_assets"
     },
     {
       "nameExplicit": false,
-      "columns": ["postId"],
+      "columns": ["post_id"],
       "schemaTo": "public",
       "tableTo": "social_posts",
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
-      "name": "social_revisions_postId_social_posts_id_fkey",
+      "name": "social_revisions_post_id_social_posts_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "social_revisions"
     },
     {
       "nameExplicit": false,
-      "columns": ["createdBy"],
+      "columns": ["created_by"],
       "schemaTo": "public",
       "tableTo": "users",
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "SET NULL",
-      "name": "social_revisions_createdBy_users_id_fkey",
+      "name": "social_revisions_created_by_users_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "social_revisions"
     },
     {
       "nameExplicit": false,
-      "columns": ["approvedBy"],
+      "columns": ["approved_by"],
       "schemaTo": "public",
       "tableTo": "users",
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "SET NULL",
-      "name": "social_revisions_approvedBy_users_id_fkey",
+      "name": "social_revisions_approved_by_users_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "social_revisions"
     },
     {
       "nameExplicit": true,
-      "columns": ["postId", "basedOnRevisionId"],
+      "columns": ["post_id", "based_on_revision_id"],
       "schemaTo": "public",
       "tableTo": "social_revisions",
-      "columnsTo": ["postId", "id"],
+      "columnsTo": ["post_id", "id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "social_revisions_parent_fk",
@@ -4101,7 +4101,7 @@
       "table": "ev_location_hourly"
     },
     {
-      "columns": ["revisionId", "role", "position"],
+      "columns": ["revision_id", "role", "position"],
       "nameExplicit": false,
       "name": "social_revision_assets_pkey",
       "entityType": "pks",
@@ -4366,27 +4366,27 @@
     },
     {
       "nameExplicit": false,
-      "columns": ["storeId", "pathname"],
+      "columns": ["store_id", "pathname"],
       "nullsNotDistinct": false,
-      "name": "media_assets_storeId_pathname_unique",
+      "name": "media_assets_store_id_pathname_unique",
       "entityType": "uniques",
       "schema": "public",
       "table": "media_assets"
     },
     {
       "nameExplicit": false,
-      "columns": ["postId", "version"],
+      "columns": ["post_id", "version"],
       "nullsNotDistinct": false,
-      "name": "social_revisions_postId_version_unique",
+      "name": "social_revisions_post_id_version_unique",
       "entityType": "uniques",
       "schema": "public",
       "table": "social_revisions"
     },
     {
       "nameExplicit": false,
-      "columns": ["postId", "id"],
+      "columns": ["post_id", "id"],
       "nullsNotDistinct": false,
-      "name": "social_revisions_postId_id_unique",
+      "name": "social_revisions_post_id_id_unique",
       "entityType": "uniques",
       "schema": "public",
       "table": "social_revisions"
@@ -4420,9 +4420,9 @@
     },
     {
       "nameExplicit": false,
-      "columns": ["automationKey"],
+      "columns": ["automation_key"],
       "nullsNotDistinct": false,
-      "name": "social_posts_automationKey_key",
+      "name": "social_posts_automation_key_key",
       "schema": "public",
       "table": "social_posts",
       "entityType": "uniques"
@@ -4449,7 +4449,7 @@
       "table": "media_assets"
     },
     {
-      "value": "\"actorType\" in ('user','agent','workflow','system')",
+      "value": "\"actor_type\" in ('user','agent','workflow','system')",
       "name": "social_events_actor",
       "entityType": "checks",
       "schema": "public",
@@ -4505,7 +4505,7 @@
       "table": "social_revisions"
     },
     {
-      "value": "(\"status\" = 'approved') = (\"approvedAt\" is not null) and (\"approvedBy\" is null or \"status\" = 'approved')",
+      "value": "(\"status\" = 'approved') = (\"approved_at\" is not null) and (\"approved_by\" is null or \"status\" = 'approved')",
       "name": "social_revisions_approval",
       "entityType": "checks",
       "schema": "public",
