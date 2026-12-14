@@ -6,8 +6,15 @@ import {
   mediaAssets as media,
   socialPosts as posts,
   socialRevisions as revisions,
+  socialAccounts,
 } from "@motormetrics/database/schema";
-import { mediaAvailable } from "@web/lib/social/media-server";
+import {
+  decryptToken,
+  InstagramError,
+  instagramCaption,
+  publishReel,
+} from "@web/lib/social/instagram";
+import { mediaAvailable, readMedia } from "@web/lib/social/media-server";
 import { registrationSnapshot } from "@web/lib/social/snapshot";
 import type {
   DraftInput,
@@ -17,12 +24,14 @@ import type {
 } from "@web/lib/social/types";
 import {
   allowAction,
+  captionsSchema,
   draftSchema,
   requireComplete,
   SocialError,
 } from "@web/lib/social/validation";
 import {
   and,
+  desc,
   eq,
   inArray,
   isNull,
@@ -529,4 +538,110 @@ export async function changeSocialPost(
     event,
     action === "request_changes" ? options.comment : undefined,
   );
+}
+
+export const instagramPublished = "published.instagram";
+
+// Publishes the current, approved video revision as an Instagram Reel and
+// records it, so the same revision is not published twice.
+export async function publishToInstagram(
+  postId: string,
+  revisionId: string,
+  actor: string,
+) {
+  const [revision] = await db
+    .select({
+      status: revisions.status,
+      format: revisions.format,
+      captions: revisions.captions,
+      currentRevisionId: posts.currentRevisionId,
+      archivedAt: posts.archivedAt,
+    })
+    .from(revisions)
+    .innerJoin(posts, eq(posts.id, revisions.postId))
+    .where(and(eq(revisions.id, revisionId), eq(revisions.postId, postId)));
+  if (
+    !revision ||
+    revision.currentRevisionId !== revisionId ||
+    revision.archivedAt
+  )
+    throw new SocialError("Only the current version can be published.");
+  if (revision.status !== "approved")
+    throw new SocialError("Approve this version before publishing.");
+  if (revision.format !== "video")
+    throw new SocialError("Only video posts can be published to Instagram.");
+  const caption = captionsSchema.parse(revision.captions).instagram;
+  if (!caption?.body.trim())
+    throw new SocialError("Add an Instagram caption first.");
+  const [[published], [asset], [account]] = await db.batch([
+    db
+      .select({ id: events.id })
+      .from(events)
+      .where(
+        and(
+          eq(events.revisionId, revisionId),
+          eq(events.type, instagramPublished),
+        ),
+      )
+      .limit(1),
+    db
+      .select({
+        id: media.id,
+        storeId: media.storeId,
+        pathname: media.pathname,
+        mimeType: media.mimeType,
+        sizeBytes: media.sizeBytes,
+        metadata: media.metadata,
+      })
+      .from(links)
+      .innerJoin(media, eq(media.id, links.assetId))
+      .where(
+        and(
+          eq(links.revisionId, revisionId),
+          eq(links.role, "primary"),
+          eq(media.kind, "video"),
+          eq(media.status, "ready"),
+          isNull(media.deletedAt),
+        ),
+      )
+      .limit(1),
+    db
+      .select({
+        externalId: socialAccounts.externalId,
+        accessToken: socialAccounts.accessToken,
+      })
+      .from(socialAccounts)
+      .where(eq(socialAccounts.platform, "instagram"))
+      .orderBy(desc(socialAccounts.updatedAt))
+      .limit(1),
+  ]);
+  if (published) throw new SocialError("This version is already on Instagram.");
+  if (!asset) throw new SocialError("Attach a video first.");
+  if (!account) throw new SocialError("Connect Instagram first.");
+  const stream = await readMedia(asset, null);
+  if (!stream) throw new SocialError("The video file is missing.");
+  try {
+    const result = await publishReel({
+      accountId: account.externalId,
+      accessToken: await decryptToken(account.accessToken),
+      caption: instagramCaption(caption),
+      video: await new Response(stream).arrayBuffer(),
+    });
+    await db.insert(events).values({
+      postId,
+      revisionId,
+      type: instagramPublished,
+      actorType: "user",
+      actorId: actor,
+      metadata: {
+        platform: "instagram",
+        accountId: account.externalId,
+        ...result,
+      },
+    });
+    return result;
+  } catch (error) {
+    if (error instanceof InstagramError) throw new SocialError(error.message);
+    throw error;
+  }
 }

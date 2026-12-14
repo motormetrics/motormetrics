@@ -141,3 +141,107 @@ export async function encryptToken(token: string) {
 export async function decryptToken(stored: string) {
   return symmetricDecrypt({ key: await tokenKey(), data: stored });
 }
+
+const containerSchema = z.object({ id: z.string() });
+const statusSchema = z.object({ status_code: z.string() });
+const permalinkSchema = z.object({ permalink: z.string().optional() });
+
+async function graphPost<T>(
+  path: string,
+  params: Record<string, string>,
+  schema: z.ZodType<T>,
+) {
+  const response = await fetch(`${graph}${path}`, {
+    method: "POST",
+    body: new URLSearchParams(params),
+    cache: "no-store",
+  });
+  const parsed = schema.safeParse(await response.json().catch(() => null));
+  if (!response.ok || !parsed.success)
+    throw new InstagramError(
+      `Meta request to ${path} failed (${response.status}).`,
+    );
+  return parsed.data;
+}
+
+export function instagramCaption(caption: {
+  body: string;
+  hashtags?: string[];
+}) {
+  const tags = (caption.hashtags ?? [])
+    .map((tag) => (tag.startsWith("#") ? tag : `#${tag}`))
+    .join(" ");
+  return [caption.body.trim(), tags].filter(Boolean).join("\n\n");
+}
+
+// Reels through a resumable upload: the decrypted bytes go straight to Meta,
+// so no public URL for the video ever exists. Meta then processes the video
+// before it can be published.
+export async function publishReel({
+  accountId,
+  accessToken,
+  caption,
+  video,
+  pollMs = 5000,
+  timeoutMs = 240_000,
+}: {
+  accountId: string;
+  accessToken: string;
+  caption: string;
+  video: ArrayBuffer;
+  pollMs?: number;
+  timeoutMs?: number;
+}) {
+  const container = await graphPost(
+    `/${accountId}/media`,
+    {
+      media_type: "REELS",
+      upload_type: "resumable",
+      caption,
+      access_token: accessToken,
+    },
+    containerSchema,
+  );
+  const upload = await fetch(
+    `https://rupload.facebook.com/ig-api-upload/v27.0/${container.id}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `OAuth ${accessToken}`,
+        offset: "0",
+        file_size: String(video.byteLength),
+      },
+      body: video,
+      cache: "no-store",
+    },
+  );
+  if (!upload.ok)
+    throw new InstagramError(`Meta video upload failed (${upload.status}).`);
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const { status_code } = await graphGet(
+      `/${container.id}`,
+      { fields: "status_code", access_token: accessToken },
+      statusSchema,
+    );
+    if (status_code === "FINISHED") break;
+    if (status_code === "ERROR" || status_code === "EXPIRED")
+      throw new InstagramError(
+        `Meta could not process the video (${status_code}).`,
+      );
+    if (Date.now() > deadline)
+      throw new InstagramError("Meta is still processing the video.");
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+  }
+  const published = await graphPost(
+    `/${accountId}/media_publish`,
+    { creation_id: container.id, access_token: accessToken },
+    containerSchema,
+  );
+  const { permalink } = await graphGet(
+    `/${published.id}`,
+    { fields: "permalink", access_token: accessToken },
+    permalinkSchema,
+  ).catch(() => ({ permalink: undefined }));
+  return { mediaId: published.id, permalink: permalink ?? null };
+}

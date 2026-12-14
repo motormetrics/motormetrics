@@ -8,7 +8,11 @@ import {
   VersionHistory,
 } from "@web/app/admin/(dashboard)/content/social/[id]/version-history";
 import { StatusChip } from "@web/app/admin/(dashboard)/content/social/components/social-labels";
-import { changePost, saveDraft } from "@web/app/admin/actions/social";
+import {
+  changePost,
+  publishInstagram,
+  saveDraft,
+} from "@web/app/admin/actions/social";
 import type {
   PostAction,
   SocialDetail,
@@ -173,6 +177,43 @@ function RevisionEditor({
   function change(values: Partial<SocialRevision>) {
     setDraft((previous) => ({ ...previous, ...values }));
     setError("");
+  }
+
+  const onInstagram = post.events.some(
+    (event) =>
+      event.revisionId === revision.id && event.type === "published.instagram",
+  );
+  const publishable =
+    current &&
+    !post.archivedAt &&
+    revision.status === "approved" &&
+    revision.format === "video" &&
+    Boolean(revision.captions.instagram?.body.trim()) &&
+    !onInstagram;
+
+  function publish() {
+    if (blocked) return;
+    transition(async () => {
+      try {
+        const result = await publishInstagram(post.id, revision.id);
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        setError("");
+        toast.success("Published to Instagram.", {
+          action: result.permalink
+            ? {
+                label: "View",
+                onClick: () => window.open(result.permalink ?? "", "_blank"),
+              }
+            : undefined,
+        });
+        router.refresh();
+      } catch {
+        setError("Could not publish to Instagram. Refresh and try again.");
+      }
+    });
   }
 
   function act(action: PostAction) {
@@ -359,9 +400,23 @@ function RevisionEditor({
               )
             ) : (
               !editable && (
-                <Button isDisabled={busy} onPress={() => act("revise")}>
-                  Create new revision
-                </Button>
+                <>
+                  <Button
+                    variant={publishable ? "outline" : "primary"}
+                    isDisabled={busy}
+                    onPress={() => act("revise")}
+                  >
+                    Create new revision
+                  </Button>
+                  {publishable && (
+                    <Button isDisabled={busy} onPress={publish}>
+                      {pending ? "Publishing…" : "Publish to Instagram"}
+                    </Button>
+                  )}
+                  {onInstagram && (
+                    <span className="text-muted text-sm">On Instagram</span>
+                  )}
+                </>
               )
             )}
           </div>

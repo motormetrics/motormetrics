@@ -4,6 +4,7 @@ import { requireSocial } from "@web/lib/social/auth";
 import {
   changeSocialPost,
   createSocialDraft,
+  publishToInstagram,
   saveSocialDraft,
 } from "@web/lib/social/content";
 import {
@@ -93,4 +94,38 @@ export async function changePost(
       parsed.options,
     );
   });
+}
+
+export async function publishInstagram(
+  id: string,
+  revisionId: string,
+): Promise<
+  | { success: true; permalink: string | null }
+  | { success: false; error: string }
+> {
+  try {
+    const actor = await requireSocial("approve");
+    const input = z.object({ id: z.uuid(), revisionId: z.uuid() }).parse({
+      id,
+      revisionId,
+    });
+    const { permalink } = await publishToInstagram(
+      input.id,
+      input.revisionId,
+      actor,
+    );
+    revalidatePath(`/admin/content/social/${input.id}`);
+    return { success: true, permalink };
+  } catch (error) {
+    if (error instanceof SocialError)
+      return { success: false, error: error.message };
+    console.error(
+      "[social] Could not publish to Instagram",
+      error instanceof Error ? error.name : "Unknown error",
+    );
+    return {
+      success: false,
+      error: "Could not publish to Instagram. Please try again.",
+    };
+  }
 }

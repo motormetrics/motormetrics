@@ -1,5 +1,9 @@
 import { SocialEditor } from "@web/app/admin/(dashboard)/content/social/[id]/social-editor";
-import { changePost, saveDraft } from "@web/app/admin/actions/social";
+import {
+  changePost,
+  publishInstagram,
+  saveDraft,
+} from "@web/app/admin/actions/social";
 import type { SocialDetail, SocialRevision } from "@web/lib/social/types";
 import { expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -9,6 +13,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@web/app/admin/actions/social", () => ({
   saveDraft: vi.fn(),
   changePost: vi.fn(),
+  publishInstagram: vi.fn(),
 }));
 const revision: SocialRevision = {
   id: "second",
@@ -157,4 +162,57 @@ it("should keep unsaved content on screen after a conflict and block submission"
   await expect
     .element(screen.getByRole("button", { name: "Submit for review" }))
     .toBeDisabled();
+});
+
+it("should publish an approved video to Instagram once", async () => {
+  vi.mocked(publishInstagram).mockResolvedValue({
+    success: true,
+    permalink: null,
+  });
+  const approved = {
+    ...revision,
+    format: "video" as const,
+    status: "approved" as const,
+  };
+  const screen = await render(
+    <SocialEditor post={{ ...post, revisions: [approved] }} />,
+  );
+  await screen.getByRole("button", { name: "Publish to Instagram" }).click();
+  expect(publishInstagram).toHaveBeenCalledWith("post", "second");
+  screen.rerender(
+    <SocialEditor
+      post={{
+        ...post,
+        revisions: [approved],
+        events: [
+          {
+            id: "event",
+            revisionId: "second",
+            type: "published.instagram",
+            actor: "Ru",
+            comment: null,
+            createdAt: approved.updatedAt,
+          },
+        ],
+      }}
+    />,
+  );
+  await expect.element(screen.getByText("On Instagram")).toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Publish to Instagram" }))
+    .not.toBeInTheDocument();
+});
+
+it("should not offer Instagram publishing for text posts", async () => {
+  const screen = await render(
+    <SocialEditor
+      post={{ ...post, revisions: [{ ...revision, status: "approved" }] }}
+    />,
+  );
+  await expect
+    .element(screen.getByRole("button", { name: "Create new revision" }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Publish to Instagram" }))
+    .not.toBeInTheDocument();
 });

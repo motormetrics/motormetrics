@@ -1,16 +1,21 @@
 import {
   decodeState,
   encodeState,
+  instagramCaption,
   loginUrl,
   originCallbackUrl,
   proxyCallbackUrl,
   publicUrl,
+  publishReel,
 } from "@web/lib/social/instagram";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@web/lib/auth", () => ({ auth: {} }));
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("instagram oauth proxy", () => {
   it("should round-trip the nonce and origin through the state", () => {
@@ -60,5 +65,62 @@ describe("instagram oauth proxy", () => {
     expect(publicUrl(request, "/").origin).toBe(
       "https://dev.motormetrics.localhost",
     );
+  });
+});
+
+describe("instagram publishing", () => {
+  it("should join the caption and hashtags with a hash on each tag", () => {
+    expect(
+      instagramCaption({ body: " Top makes ", hashtags: ["cars", "#sg"] }),
+    ).toBe("Top makes\n\n#cars #sg");
+    expect(instagramCaption({ body: "Top makes" })).toBe("Top makes");
+  });
+
+  it("should upload, wait for processing and then publish the reel", async () => {
+    const replies = [
+      { id: "container" },
+      { success: true },
+      { status_code: "IN_PROGRESS" },
+      { status_code: "FINISHED" },
+      { id: "media" },
+      { permalink: "https://www.instagram.com/reel/abc/" },
+    ];
+    const fetch = vi.fn(async (_url: string | URL) =>
+      Response.json(replies.shift()),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const result = await publishReel({
+      accountId: "ig",
+      accessToken: "token",
+      caption: "Top makes",
+      video: new ArrayBuffer(8),
+      pollMs: 0,
+    });
+    expect(result).toEqual({
+      mediaId: "media",
+      permalink: "https://www.instagram.com/reel/abc/",
+    });
+    const urls = fetch.mock.calls.map(([url]) => String(url));
+    expect(urls[1]).toBe(
+      "https://rupload.facebook.com/ig-api-upload/v27.0/container",
+    );
+    expect(urls[4]).toContain("/ig/media_publish");
+  });
+
+  it("should stop when Meta cannot process the video", async () => {
+    const replies = [{ id: "container" }, {}, { status_code: "ERROR" }];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(replies.shift())),
+    );
+    await expect(
+      publishReel({
+        accountId: "ig",
+        accessToken: "token",
+        caption: "Top makes",
+        video: new ArrayBuffer(8),
+        pollMs: 0,
+      }),
+    ).rejects.toThrow("Meta could not process the video (ERROR).");
   });
 });
