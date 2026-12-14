@@ -76,9 +76,10 @@ needs), connected through the Neon Vercel integration. The integration creates a
 `preview/<git-branch>` Neon branch for each preview deploy, branched from `production`, and
 sets that deploy's `DATABASE_URL` and `NEON_REALTIME_*` variables.
 
-`vercel-build` runs `db:migrate` before `next build`, so **every deploy applies pending
-migrations**. A preview applies them to its own `preview/<git-branch>` branch, so an
-unmerged PR's migration no longer lands anywhere shared. The `vercel-dev` branch (the
+`vercel-build` runs `next build` before `db:migrate`, so **every successful build applies
+pending migrations**, and the build itself runs against the schema as it was before them. A
+preview applies them to its own `preview/<git-branch>` branch, so an unmerged PR's migration
+no longer lands anywhere shared. The `vercel-dev` branch (the
 Vercel Development environment, used locally) is managed by `db:push` instead and
 receives no migrations.
 

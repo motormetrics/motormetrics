@@ -19,7 +19,7 @@
     "test:e2e:ui": "playwright test --ui",
     "typecheck": "tsc --noEmit",
     "auth:generate": "pnpm dlx auth generate --config ./src/lib/auth.ts --output ../../packages/database/src/schema/auth.ts --yes",
-    "vercel-build": "turbo run @motormetrics/database#migrate && pnpm build",
+    "vercel-build": "pnpm build && turbo run @motormetrics/database#migrate",
     "prebuild": "node ./scripts/copy-maplibre-worker.mjs && pnpm remotion:bundle",
     "remotion:bundle": "node ./scripts/generate-race-beat.mjs && remotion bundle src/remotion/index.ts --out-dir .remotion --public-dir public",
     "predev": "node ./scripts/copy-maplibre-worker.mjs"

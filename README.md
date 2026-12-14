@@ -120,7 +120,7 @@ The [MCP server README](apps/mcp/README.md) describes the blog and maintenance t
 
 Pushes to `main` deploy production on Vercel at [motormetrics.app](https://motormetrics.app). Pull requests receive preview deployments.
 
-The web application's `vercel-build` applies pending database migrations before building. **Each preview deployment applies migrations to its own `preview/<git-branch>` Neon branch**, created by the Neon Vercel integration, so an unmerged PR's migration never reaches a shared branch. Local development uses the `vercel-dev` branch, managed by `db:push`, which receives no migrations.
+The web application's `vercel-build` applies pending database migrations after a successful build. **Each preview deployment applies migrations to its own `preview/<git-branch>` Neon branch**, created by the Neon Vercel integration, so an unmerged PR's migration never reaches a shared branch. Local development uses the `vercel-dev` branch, managed by `db:push`, which receives no migrations.
 
 ## Documentation
 
