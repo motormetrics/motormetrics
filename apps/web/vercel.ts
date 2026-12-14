@@ -44,6 +44,12 @@ export const config: VercelConfig = {
       schedule: "0 10 * * *",
     },
     {
+      // After the cars ingest: renders the rolling top 10 race for a new
+      // month as a social draft. Months that already have one are skipped.
+      path: "/api/workflows/social-rolling-race",
+      schedule: "0 11 * * *",
+    },
+    {
       // After every ingest above: reads what they wrote and publishes the
       // month's single update once all four datasets have the month.
       path: "/api/workflows/monthly-update",

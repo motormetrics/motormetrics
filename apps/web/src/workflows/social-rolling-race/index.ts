@@ -1,0 +1,90 @@
+import { db } from "@motormetrics/database/client";
+import { socialEvents, socialPosts } from "@motormetrics/database/schema";
+import { createSocialDraft } from "@web/lib/social/content";
+import { storeRenderedVideo } from "@web/lib/social/media-server";
+import { renderResult, startRender, stopRender } from "@web/lib/social/render";
+import {
+  loadRollingRace,
+  rollingRaceCaption,
+} from "@web/lib/social/rolling-race";
+import { fps, type RollingRaceProps, raceDuration } from "@web/remotion/race";
+import { and, eq, sql } from "drizzle-orm";
+import { FatalError, sleep } from "workflow";
+
+const template = "rolling-race";
+
+/**
+ * Renders the rolling 12-month top 10 race for the latest month and saves it
+ * as a draft for review. Runs after the cars ingest; a month that already has
+ * a generated race is left alone, so daily runs only act on new data.
+ */
+export async function socialRollingRaceWorkflow() {
+  "use workflow";
+
+  const props = await prepareRace();
+  if (!props) return { message: "The latest month already has a race." };
+  const sandbox = await beginRender(props);
+  // A 90-second video takes a few minutes; give up after 30.
+  for (let check = 0; check < 60; check++) {
+    await sleep("30s");
+    const postId = await finishRender(sandbox, props);
+    if (postId) return { message: "Race saved as a draft.", postId };
+  }
+  throw new FatalError("The race render did not finish in 30 minutes.");
+}
+
+async function prepareRace(): Promise<RollingRaceProps | null> {
+  "use step";
+  const props = await loadRollingRace();
+  const month = props.months.at(-1)?.month;
+  const [existing] = await db
+    .select({ id: socialPosts.id })
+    .from(socialPosts)
+    .innerJoin(socialEvents, eq(socialEvents.postId, socialPosts.id))
+    .where(
+      and(
+        eq(socialPosts.month, month ?? ""),
+        eq(socialEvents.type, "post.created"),
+        // Drizzle has no operator for a jsonb field.
+        sql`${socialEvents.metadata}->>'template' = ${template}`,
+      ),
+    )
+    .limit(1);
+  return existing ? null : props;
+}
+
+async function beginRender(props: RollingRaceProps) {
+  "use step";
+  return startRender("RollingRace", props);
+}
+
+async function finishRender(sandbox: string, props: RollingRaceProps) {
+  "use step";
+  const video = await renderResult(sandbox);
+  if (!video) return null;
+  const last = props.months.at(-1);
+  if (!last) throw new FatalError("The race has no months.");
+  const assetId = await storeRenderedVideo(
+    video,
+    `top-10-makes-${last.month}.mp4`,
+    {
+      width: 1080,
+      height: 1920,
+      durationMs: Math.round((raceDuration(props.months.length) / fps) * 1000),
+    },
+  );
+  const { title, ...instagram } = rollingRaceCaption(props);
+  const { id } = await createSocialDraft(
+    null,
+    {
+      title,
+      format: "video",
+      month: last.month,
+      captions: { instagram },
+      assets: [{ assetId, role: "primary" }],
+    },
+    template,
+  );
+  await stopRender(sandbox);
+  return id;
+}

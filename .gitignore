@@ -10,6 +10,7 @@
 **/out/
 **/.build/
 **/.open-next/
+.remotion/
 
 # Environment files
 .env*
