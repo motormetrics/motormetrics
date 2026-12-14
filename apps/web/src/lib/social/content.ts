@@ -303,6 +303,7 @@ export async function createSocialDraft(
         title: draft.title,
         format: draft.format,
         captions: draft.captions,
+        link: draft.link ?? null,
         sourceData: snapshot,
         createdBy: actor,
       })
@@ -349,6 +350,7 @@ export async function saveSocialDraft(
       .set({
         title: draft.title,
         captions: draft.captions,
+        link: draft.link ?? null,
         updatedAt: sql`now()`,
       })
       .where(inArray(revisions.id, current(changed)))
@@ -432,6 +434,7 @@ async function fork(
             format: original.format,
             status: sql<"draft">`'draft'`.as("status"),
             captions: original.captions,
+            link: original.link,
             sourceData: original.sourceData,
             generation: sql<unknown>`null::jsonb`.as("generation"),
             basedOnRevisionId: sql<string | null>`${

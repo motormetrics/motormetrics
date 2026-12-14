@@ -1,0 +1,2 @@
+ALTER TABLE "social_revisions" ADD COLUMN "link" text;--> statement-breakpoint
+ALTER TABLE "social_revisions" ADD CONSTRAINT "social_revisions_link" CHECK ("link" ~ '^/([^/[:space:]][^[:space:]]*)?$');

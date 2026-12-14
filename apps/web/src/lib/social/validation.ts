@@ -7,6 +7,22 @@ import {
 } from "@web/lib/social/types";
 import { z } from "zod";
 
+const siteOrigin = /^https?:\/\/(www\.)?motormetrics\.app(?=\/|$)/i;
+// Accepts a path or a pasted motormetrics.app URL and stores the path.
+export const linkSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(siteOrigin, "") || "/")
+  .pipe(
+    z
+      .string()
+      .max(500)
+      .regex(
+        /^\/(?!\/)\S*$/,
+        "Enter a MotorMetrics page, such as /coe or https://motormetrics.app/coe.",
+      ),
+  );
+
 export class SocialError extends Error {}
 export const captionsSchema = z
   .partialRecord(
@@ -31,6 +47,7 @@ export const draftSchema = z
       .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose a valid month.")
       .nullable(),
     captions: captionsSchema,
+    link: linkSchema.nullish(),
     assets: z
       .array(
         z.strictObject({

@@ -86,3 +86,23 @@ describe("social drafts", () => {
     );
   });
 });
+
+describe("social links", () => {
+  it("should store the path of a MotorMetrics page", () => {
+    expect(draftSchema.parse({ ...video, link: "/coe" }).link).toBe("/coe");
+    expect(
+      draftSchema.parse({
+        ...video,
+        link: "https://motormetrics.app/cars/parf?x=1",
+      }).link,
+    ).toBe("/cars/parf?x=1");
+    expect(
+      draftSchema.parse({ ...video, link: "https://motormetrics.app" }).link,
+    ).toBe("/");
+    expect(draftSchema.parse({ ...video, link: null }).link).toBeNull();
+  });
+  it("should reject links to other sites", () => {
+    for (const link of ["https://example.com/coe", "//example.com", "coe"])
+      expect(draftSchema.safeParse({ ...video, link }).success).toBe(false);
+  });
+});

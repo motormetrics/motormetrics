@@ -106,6 +106,7 @@ export async function getSocialPost(id: string): Promise<SocialDetail | null> {
         createdAt: revisions.createdAt,
         updatedAt: revisions.updatedAt,
         captions: revisions.captions,
+        link: revisions.link,
         sourceData: sql<unknown>`${revisions.sourceData} - 'counts'`,
       })
       .from(revisions)

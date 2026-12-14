@@ -39,6 +39,7 @@ export interface DraftInput {
   format: Format;
   month: string | null;
   captions: Captions;
+  link?: string | null;
   assets: { assetId: string; role: AssetRole; altText?: string }[];
 }
 interface Post {
@@ -67,6 +68,7 @@ export interface SocialRevision {
   title: string;
   format: Format;
   captions: Captions;
+  link: string | null;
   assets: (SocialAsset & { role: AssetRole; altText?: string })[];
   version: number;
   status: Status;

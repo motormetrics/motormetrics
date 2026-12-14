@@ -20,6 +20,7 @@ const revision: SocialRevision = {
   title: "Registration race",
   format: "text",
   captions: { instagram: { body: "Top 10" }, x: { body: "Top makes" } },
+  link: null,
   assets: [],
   version: 2,
   status: "in_review",
@@ -92,6 +93,31 @@ it("should autosave platform edits before submitting with the new lock version",
     "submit",
     expect.objectContaining({ revisionId: "second" }),
   );
+});
+
+it("should save the page link and show a tracked link for each platform", async () => {
+  vi.mocked(saveDraft).mockResolvedValue({
+    success: true,
+    id: post.id,
+    lockVersion: 5,
+  });
+  const screen = await render(
+    <SocialEditor
+      post={{ ...post, revisions: [{ ...revision, status: "draft" }] }}
+    />,
+  );
+  await screen.getByRole("textbox", { name: "Page link" }).fill(" /coe ");
+  await expect
+    .element(screen.getByRole("textbox", { name: "Instagram link" }))
+    .toHaveValue(
+      "https://motormetrics.app/coe?utm_source=instagram&utm_medium=social&utm_campaign=registration-race",
+    );
+  await expect
+    .element(screen.getByText(/link sticker on a Story/))
+    .toBeVisible();
+  await expect
+    .poll(() => vi.mocked(saveDraft).mock.lastCall?.[2].link)
+    .toBe("/coe");
 });
 
 it("should display frozen figures, prevent edits and require feedback for changes", async () => {

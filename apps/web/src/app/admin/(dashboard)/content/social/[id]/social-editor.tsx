@@ -1,6 +1,14 @@
 "use client";
 
-import { Button, Card, Input, Label, TextArea, TextField } from "@heroui/react";
+import {
+  Button,
+  Card,
+  Description,
+  Input,
+  Label,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 import { MediaEditor } from "@web/app/admin/(dashboard)/content/social/[id]/media-editor";
 import { PlatformCaptions } from "@web/app/admin/(dashboard)/content/social/[id]/platform-captions";
 import {
@@ -110,6 +118,7 @@ function RevisionEditor({
         month: post.month,
         format: draft.format,
         captions: draft.captions,
+        link: draft.link?.trim() || null,
         assets: draft.assets.map((asset) => ({
           assetId: asset.id,
           role: asset.role,
@@ -302,7 +311,23 @@ function RevisionEditor({
               <Input maxLength={180} />
             </TextField>
           )}
+          {editable && (
+            <TextField
+              value={draft.link ?? ""}
+              onChange={(link) => change({ link })}
+              isDisabled={pending}
+            >
+              <Label>Page link</Label>
+              <Input maxLength={500} placeholder="/coe" />
+              <Description>
+                The MotorMetrics page this post sends people to. Each platform
+                gets its own tracked link below.
+              </Description>
+            </TextField>
+          )}
           <PlatformCaptions
+            link={draft.link?.trim() || null}
+            campaign={draft.title}
             captions={draft.captions}
             onChange={(captions) => change({ captions })}
             editable={editable}

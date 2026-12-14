@@ -73,6 +73,9 @@ export const socialRevisions = snakeCase.table(
       .notNull()
       .default("draft"),
     captions: jsonb().notNull(),
+    // Site path the post sends people to, e.g. /coe. Platform links are
+    // built from it with UTM tags, so only the path is stored.
+    link: text(),
     sourceData: jsonb(),
     generation: jsonb(),
     basedOnRevisionId: uuid(),
@@ -91,6 +94,10 @@ export const socialRevisions = snakeCase.table(
       name: "social_revisions_parent_fk",
     }),
     check("social_revisions_version", sql`${table.version} > 0`),
+    check(
+      "social_revisions_link",
+      sql`${table.link} ~ '^/([^/[:space:]][^[:space:]]*)?$'`,
+    ),
     check(
       "social_revisions_format",
       sql`${table.format} in ('video','carousel','image','text')`,
