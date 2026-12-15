@@ -10,15 +10,18 @@ const marker = "/tmp/render-result.json";
 // Our own render script on Remotion's public renderer API. `@remotion/vercel`
 // only offers a detached render that uploads a public, unencrypted copy with a
 // long-lived Blob token; this one leaves the file in the sandbox, so the
-// workflow can encrypt it before it reaches Blob. The result marker lets each
-// poll return at once instead of holding a function open for the render.
-// `remotion-bundle` is where addBundleToSandbox() writes the bundle.
+// workflow can encrypt it before it reaches Blob. When the render ends, the
+// script posts the result to the workflow's webhook, so the workflow waits
+// without holding a function open or polling. The marker stays in the
+// sandbox for the workflow to read. `remotion-bundle` is where
+// addBundleToSandbox() writes the bundle.
 const script = `
 import { readFile, writeFile } from "node:fs/promises";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 const ids = process.argv.slice(2);
 const inputProps = JSON.parse(await readFile("props.json", "utf8"));
 const serveUrl = "/vercel/sandbox/remotion-bundle";
+let result;
 try {
   for (const [index, id] of ids.entries()) {
     const composition = await selectComposition({ serveUrl, id, inputProps });
@@ -30,16 +33,27 @@ try {
       outputLocation: \`/tmp/video-\${index}.mp4\`,
     });
   }
-  await writeFile(${JSON.stringify(marker)}, JSON.stringify({ ok: true }));
+  result = { ok: true };
 } catch (error) {
-  await writeFile(${JSON.stringify(marker)}, JSON.stringify({ ok: false, message: String(error) }));
+  result = { ok: false, message: String(error) };
   process.exitCode = 1;
 }
+const body = JSON.stringify(result);
+await writeFile(${JSON.stringify(marker)}, body);
+const callbackUrl = (await readFile("callback-url", "utf8")).trim();
+await fetch(callbackUrl, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body,
+});
 `;
 
+// `callbackUrl` receives a POST when the render ends, whether it worked or
+// not; renderResult() then reads the outcome from the sandbox.
 export async function startRender(
   compositionIds: string[],
   inputProps: Record<string, unknown>,
+  callbackUrl: string,
 ) {
   const sandbox = await createSandbox();
   // Creation allows five minutes; a 90-second video at 60 fps needs longer.
@@ -51,6 +65,7 @@ export async function startRender(
   await sandbox.writeFiles([
     { path: "props.json", content: Buffer.from(JSON.stringify(inputProps)) },
     { path: "render-motormetrics.mjs", content: Buffer.from(script) },
+    { path: "callback-url", content: Buffer.from(callbackUrl) },
   ]);
   await sandbox.runCommand({
     cmd: "node",

@@ -14,7 +14,7 @@ import {
   storyDuration,
 } from "@web/remotion/race";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { FatalError, sleep } from "workflow";
+import { createWebhook, FatalError } from "workflow";
 
 const template = "rolling-race";
 // The Reel, then its Story: the final frame held for 6 seconds.
@@ -31,14 +31,13 @@ export async function socialRollingRaceWorkflow() {
 
   const props = await prepareRace();
   if (!props) return { message: "The latest month already has a race." };
-  const sandbox = await beginRender(props);
-  // A 90-second video takes a few minutes; give up after 30.
-  for (let check = 0; check < 60; check++) {
-    await sleep("30s");
-    const postId = await finishRender(sandbox, props);
-    if (postId) return { message: "Race saved as a draft.", postId };
-  }
-  throw new FatalError("The race render did not finish in 30 minutes.");
+  // The sandbox posts here when the render ends. It stops itself after 30
+  // minutes; if it dies before posting, this run waits until cancelled.
+  using rendered = createWebhook();
+  const sandbox = await beginRender(props, rendered.url);
+  await rendered;
+  const postId = await finishRender(sandbox, props);
+  return { message: "Race saved as a draft.", postId };
 }
 
 async function prepareRace(): Promise<RollingRaceProps | null> {
@@ -64,15 +63,17 @@ async function prepareRace(): Promise<RollingRaceProps | null> {
   return existing ? null : props;
 }
 
-async function beginRender(props: RollingRaceProps) {
+async function beginRender(props: RollingRaceProps, callbackUrl: string) {
   "use step";
-  return startRender(compositions, props);
+  return startRender(compositions, props, callbackUrl);
 }
 
 async function finishRender(sandbox: string, props: RollingRaceProps) {
   "use step";
   const videos = await renderResult(sandbox, compositions.length);
-  if (!videos) return null;
+  // The webhook only fires once the result is written.
+  if (!videos)
+    throw new FatalError("The render reported back before finishing.");
   const [video, story] = videos;
   const last = props.months.at(-1);
   if (!last) throw new FatalError("The race has no months.");
