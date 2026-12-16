@@ -20,6 +20,7 @@ const preview: RollingRaceProps = {
   ],
   logos: {},
   peak: 13908,
+  music: 1,
 };
 
 export function Root() {

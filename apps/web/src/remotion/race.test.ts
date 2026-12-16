@@ -2,6 +2,7 @@ import {
   ease,
   makeLabel,
   monthLabel,
+  musicTrack,
   raceDuration,
   raceTime,
   rowPositions,
@@ -60,5 +61,20 @@ describe("rolling race labels", () => {
       "Toyota",
     ]);
     expect(monthLabel("2026-10")).toBe("Oct 2026");
+  });
+});
+
+describe("music rotation", () => {
+  it("should move to the next track each month, across a year end", () => {
+    const months = ["2026-10", "2026-11", "2026-12", "2027-01", "2027-02"];
+    const tracks = months.map((month) => musicTrack(month, 0));
+    expect(new Set(tracks).size).toBe(5);
+    for (const track of tracks) expect(track).toBeGreaterThanOrEqual(1);
+    for (const track of tracks) expect(track).toBeLessThanOrEqual(5);
+    expect(musicTrack("2027-03", 0)).toBe(tracks[0]);
+  });
+
+  it("should keep two posts of one month on different tracks", () => {
+    expect(musicTrack("2026-11", 2)).not.toBe(musicTrack("2026-11", 0));
   });
 });

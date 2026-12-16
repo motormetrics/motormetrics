@@ -13,6 +13,7 @@ import { buildLogoMap } from "@web/queries/logos";
 import {
   makeLabel,
   monthLabel,
+  musicTrack,
   type RollingRaceProps,
 } from "@web/remotion/race";
 import { shiftMonth } from "@web/utils/dates/month-arithmetic";
@@ -57,6 +58,7 @@ export function rollingRaceProps(
       [...makes].map((make) => [make, logos[slugify(make)] ?? null]),
     ),
     peak: Math.max(...shown.map((frame) => frame.leaders[0].count)),
+    music: musicTrack(shown.at(-1)?.month ?? "", 0),
   };
 }
 

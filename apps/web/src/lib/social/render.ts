@@ -142,22 +142,52 @@ export const fontWeights = ["Medium", "SemiBold", "Bold", "ExtraBold"];
 // Reel plays the scene; Story holds its last frame for 6 seconds. Story is
 // as long as the Reel because <Freeze> renders nothing when the frozen frame
 // lies past its composition's end; sceneScript renders only its first 6 s.
+// Both carry one of the brand tracks (assets/music, 95 to 100 s, so it
+// outlasts the 45 s cap), faded out over the last second of what is
+// rendered. The Story's
+// track sits outside <Freeze>, which would hold it on one frame.
 const sceneEntry = (
   fps: number,
-) => `import { Composition, Freeze, registerRoot } from "remotion";
+) => `import { Audio, Composition, Freeze, interpolate, registerRoot, staticFile } from "remotion";
 import { durationInFrames, Scene } from "./scene";
+
+function Music({ end }: { end: number }) {
+  return (
+    <Audio
+      src={staticFile("music.mp3")}
+      volume={(frame) =>
+        interpolate(frame, [end - ${fps}, end], [1, 0], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        })
+      }
+    />
+  );
+}
+
+function Reel() {
+  return (
+    <>
+      <Scene />
+      <Music end={durationInFrames} />
+    </>
+  );
+}
 
 function Story() {
   return (
-    <Freeze frame={durationInFrames - 1}>
-      <Scene />
-    </Freeze>
+    <>
+      <Freeze frame={durationInFrames - 1}>
+        <Scene />
+      </Freeze>
+      <Music end={${6 * fps}} />
+    </>
   );
 }
 
 registerRoot(() => (
   <>
-    <Composition id="Reel" component={Scene} width={1080} height={1920} fps={${fps}} durationInFrames={durationInFrames} />
+    <Composition id="Reel" component={Reel} width={1080} height={1920} fps={${fps}} durationInFrames={durationInFrames} />
     <Composition id="Story" component={Story} width={1080} height={1920} fps={${fps}} durationInFrames={durationInFrames} />
   </>
 ));
@@ -204,6 +234,7 @@ ${report}`;
 export async function startSceneRender(
   files: { scene: string; data: unknown; modules: Record<string, string> },
   fonts: Record<string, Buffer>,
+  music: Buffer,
   fps: number,
   callbackUrl: string,
 ) {
@@ -228,6 +259,8 @@ export async function startSceneRender(
       path: `${sceneDir}/assets/fonts/Geist-${weight}.ttf`,
       content: fonts[weight],
     })),
+    // bundle() copies public/ into the bundle, where staticFile() finds it.
+    { path: `${sceneDir}/public/music.mp3`, content: music },
     text("render.mjs", sceneScript),
     text("callback-url", callbackUrl),
     { ...callbackBypass(), path: `${sceneDir}/callback-bypass` },

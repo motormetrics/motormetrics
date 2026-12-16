@@ -6,13 +6,17 @@ import {
   Freeze,
   Img,
   interpolate,
-  Sequence,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
 import extraBold from "../../assets/fonts/Geist-ExtraBold.ttf";
 import medium from "../../assets/fonts/Geist-Medium.ttf";
+import track1 from "../../assets/music/track-1.mp3";
+import track2 from "../../assets/music/track-2.mp3";
+import track3 from "../../assets/music/track-3.mp3";
+import track4 from "../../assets/music/track-4.mp3";
+import track5 from "../../assets/music/track-5.mp3";
 import {
   ease,
   makeLabel,
@@ -27,8 +31,6 @@ const family = "Geist";
 loadFont({ family, url: medium, weight: "500" });
 loadFont({ family, url: extraBold, weight: "800" });
 
-// The beat loop is 4 seconds long.
-const beat = 240;
 const ink = "#062F5C";
 const blue = "#0961BB";
 const light = "#8DBBF0";
@@ -103,13 +105,36 @@ function Text({
   );
 }
 
-export function RollingRace({ months, logos, peak }: RollingRaceProps) {
+// The brand tracks, the same ones generated posts use, in musicTrack()'s
+// order. Each runs 95 to 100 s, so it outlasts the 89 s race.
+const tracks = [track1, track2, track3, track4, track5];
+
+// One brand track, faded out over the last `fade` frames.
+function Music({
+  track,
+  end,
+  fade,
+}: {
+  track: number;
+  end: number;
+  fade: number;
+}) {
+  return (
+    <Audio
+      src={tracks[track - 1]}
+      volume={(frame) =>
+        interpolate(frame, [end - fade, end], [1, 0], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        })
+      }
+    />
+  );
+}
+
+export function RollingRace({ months, logos, peak, music }: RollingRaceProps) {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const beats = Array.from(
-    { length: Math.ceil(durationInFrames / beat) },
-    (_, loop) => loop * beat,
-  );
   const { index, progress } = raceTime(frame, months.length);
   const current = months[index];
   const next = months[Math.min(months.length - 1, index + 1)];
@@ -124,24 +149,7 @@ export function RollingRace({ months, logos, peak }: RollingRaceProps) {
   const last = months[months.length - 1].month;
   return (
     <AbsoluteFill style={{ background: "white", fontFamily: family }}>
-      {/* A 4-second loop from scripts/generate-race-beat.mjs, laid out as
-          sequences so each one fades against the video's own timeline; a
-          looped Audio gets frames relative to each loop. */}
-      {beats.map((start) => (
-        <Sequence key={start} from={start} durationInFrames={beat}>
-          <Audio
-            src={staticFile("remotion/beat.wav")}
-            volume={(at) =>
-              interpolate(
-                start + at,
-                [durationInFrames - 120, durationInFrames],
-                [1, 0],
-                { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
-              )
-            }
-          />
-        </Sequence>
-      ))}
+      <Music track={music} end={durationInFrames} fade={120} />
       <Img
         src={staticFile("brand/motormetrics-mark.png")}
         style={{ position: "absolute", left: 49, top: 144, width: 94 }}
@@ -307,12 +315,16 @@ export function RollingRace({ months, logos, peak }: RollingRaceProps) {
   );
 }
 
-// The Instagram Story: the race's last frame held still. Freeze mutes the
-// beat, so the Story is silent.
+// The Instagram Story: the race's last frame held still. Freeze would hold
+// the music on one frame too, so the Story plays its own from outside it.
 export function RollingRaceStory(props: RollingRaceProps) {
+  const { durationInFrames, fps } = useVideoConfig();
   return (
-    <Freeze frame={raceDuration(props.months.length) - 1}>
-      <RollingRace {...props} />
-    </Freeze>
+    <>
+      <Freeze frame={raceDuration(props.months.length) - 1}>
+        <RollingRace {...props} />
+      </Freeze>
+      <Music track={props.music} end={durationInFrames} fade={fps} />
+    </>
   );
 }

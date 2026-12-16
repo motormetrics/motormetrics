@@ -100,6 +100,7 @@ describe("socialGeneratedWorkflow", () => {
     expect(startSceneRender).toHaveBeenCalledWith(
       expect.objectContaining({ scene }),
       { Medium: Buffer.from("font") },
+      Buffer.from("font"),
       30,
       "https://hook.test",
     );

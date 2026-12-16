@@ -87,6 +87,7 @@ const nextConfig: NextConfig = {
       "./src/remotion/typography.tsx",
       "./src/remotion/motion.tsx",
       "./assets/fonts/Geist-*.ttf",
+      "./assets/music/track-*.mp3",
     ],
   },
   partialPrefetching: true,

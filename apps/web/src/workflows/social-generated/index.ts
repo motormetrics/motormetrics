@@ -27,6 +27,7 @@ import {
   scenePrompt,
   writeScene,
 } from "@web/lib/social/scene";
+import { musicTrack } from "@web/remotion/race";
 import type { ModelMessage } from "ai";
 import { createWebhook, FatalError } from "workflow";
 
@@ -136,9 +137,17 @@ async function beginRender(
       ]),
     ),
   );
+  // Two tracks on from the race, so the month's two posts differ.
+  const music = await readFile(
+    join(
+      process.cwd(),
+      `assets/music/track-${musicTrack(brief.latestMonth, 2)}.mp3`,
+    ),
+  );
   return startSceneRender(
     { scene, data: brief, modules },
     fonts,
+    music,
     sceneFps,
     callbackUrl,
   );

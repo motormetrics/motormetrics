@@ -12,9 +12,21 @@ export type RollingRaceProps = {
   months: RaceMonth[];
   logos: Record<string, string | null>;
   peak: number;
+  // Which of the brand tracks in assets/music plays, from musicTrack().
+  music: number;
 };
 
 export const fps = 60;
+
+// The five brand tracks in assets/music (track-1.mp3 to track-5.mp3), taken
+// in turn by the post's data month, so each month sounds different from the
+// last. `offset` keeps the posts of one month on different tracks.
+export const musicTracks = 5;
+
+export function musicTrack(month: string, offset: number) {
+  const [year, number] = month.split("-").map(Number);
+  return ((year * 12 + number + offset) % musicTracks) + 1;
+}
 const intro = 120;
 const step = 42;
 const outro = 240;
