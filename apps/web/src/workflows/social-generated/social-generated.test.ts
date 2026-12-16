@@ -20,6 +20,7 @@ vi.mock("@web/lib/social/content", () => ({
 }));
 
 vi.mock("@web/lib/social/media-server", () => ({
+  storeRenderedImage: vi.fn(async (_image, name: string) => `asset:${name}`),
   storeRenderedVideo: vi.fn(async (_video, name: string) => `asset:${name}`),
 }));
 
@@ -79,6 +80,7 @@ describe("socialGeneratedWorkflow", () => {
     vi.mocked(writeScene).mockResolvedValue({ text: good, usage } as never);
     vi.mocked(sceneRenderResult).mockResolvedValue({
       videos: [Buffer.from("reel"), Buffer.from("story")],
+      cover: Buffer.from("cover"),
     });
   });
 
@@ -112,7 +114,10 @@ describe("socialGeneratedWorkflow", () => {
             hashtags: ["Singapore"],
           },
         },
-        assets: [{ assetId: "asset:generated-2026-10.mp4", role: "primary" }],
+        assets: [
+          { assetId: "asset:generated-2026-10.mp4", role: "primary" },
+          { assetId: "asset:generated-2026-10-cover.jpg", role: "thumbnail" },
+        ],
       }),
       "generated",
       { model: "anthropic/claude-opus-5.5", scene },

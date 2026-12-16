@@ -248,7 +248,7 @@ export async function readMedia(
 
 // Store a video rendered on the server the way the uploader stores one from
 // the browser: encrypted with its own key, then read back and verified.
-export async function storeRenderedVideo(
+export function storeRenderedVideo(
   video: Buffer,
   filename: string,
   // storyAssetId links a Reel to its rendered Instagram Story.
@@ -259,24 +259,42 @@ export async function storeRenderedVideo(
     storyAssetId?: string;
   },
 ) {
+  return storeRendered(video, filename, "video", "video/mp4", metadata);
+}
+
+// A still rendered on the server, such as a post's cover.
+export function storeRenderedImage(
+  image: Buffer,
+  filename: string,
+  metadata: { width: number; height: number },
+) {
+  return storeRendered(image, filename, "image", "image/jpeg", metadata);
+}
+
+async function storeRendered(
+  content: Buffer,
+  filename: string,
+  kind: "video" | "image",
+  mimeType: string,
+  metadata: Record<string, unknown>,
+) {
   const store = mediaStore();
   if (!store) throw new Error("Media storage is not configured.");
-  const mimeType = "video/mp4";
-  const file = new Blob([new Uint8Array(video)], { type: mimeType });
+  const file = new Blob([new Uint8Array(content)], { type: mimeType });
   const error = validateMediaFile(file);
   if (error) throw new Error(error);
   const id = randomUUID();
   const pathname = mediaPath(id, mimeType, store);
   const asset = {
     id,
-    kind: "video" as const,
+    kind,
     origin: "rendered" as const,
     storeId: store,
     pathname,
     filename,
     mimeType,
     sizeBytes: file.size,
-    metadata: metadata as Record<string, unknown>,
+    metadata,
   };
   if (store !== "local") {
     const { stream, key } = await encryptMedia(file, id);

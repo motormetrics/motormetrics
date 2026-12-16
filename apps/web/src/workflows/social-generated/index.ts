@@ -1,7 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createSocialDraft, hasTemplateDraft } from "@web/lib/social/content";
-import { storeRenderedVideo } from "@web/lib/social/media-server";
+import {
+  storeRenderedImage,
+  storeRenderedVideo,
+} from "@web/lib/social/media-server";
 import {
   fontWeights,
   sceneRenderResult,
@@ -160,6 +163,11 @@ async function finishRender(
     `generated-${month}-story.mp4`,
     { width: 1080, height: 1920, durationMs: 6000 },
   );
+  const coverId = await storeRenderedImage(
+    outcome.cover,
+    `generated-${month}-cover.jpg`,
+    { width: 1080, height: 1920 },
+  );
   const assetId = await storeRenderedVideo(video, `generated-${month}.mp4`, {
     width: 1080,
     height: 1920,
@@ -176,7 +184,10 @@ async function finishRender(
       captions: {
         instagram: { body: reply.body, hashtags: reply.hashtags },
       },
-      assets: [{ assetId, role: "primary" }],
+      assets: [
+        { assetId, role: "primary" },
+        { assetId: coverId, role: "thumbnail" },
+      ],
     },
     template,
     { model: sceneModel, scene: reply.scene },

@@ -203,6 +203,7 @@ ${motion}
 - \`scene.tsx\` exports \`Scene\` (a React component with no props) and \`export const durationInFrames = <number>;\` as a plain number literal from ${minFrames} to ${maxFrames} (30 to 45 seconds at ${sceneFps} fps). The canvas is 1080×1920.
 - Imports only from "react", "remotion", "./typography", "./motion" and "./data.json" (\`import data from "./data.json";\`). Never retype numbers; read them from data.
 - All text goes through \`<Text level=...>\`; never set fontSize or fontFamily. Keep text inside \`reelSafe\`.
+- Fill \`reelSafe\` from top to bottom on every frame, the last one included: spread the content over its whole height rather than stacking it at the top, so no band of more than a fifth of the safe area is left empty.
 - Animate only with useCurrentFrame and the motion helpers or interpolate; no CSS animation or transition. No network, no images, no other files.
 - The last frame is held for 6 seconds as the Story, so end on a finished, still layout that sums up the post.
 

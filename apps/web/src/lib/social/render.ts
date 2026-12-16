@@ -139,7 +139,9 @@ export const sceneDependencies = {
 const sceneDir = "generated";
 export const fontWeights = ["Medium", "SemiBold", "Bold", "ExtraBold"];
 
-// Reel plays the scene; Story holds its last frame for 6 seconds.
+// Reel plays the scene; Story holds its last frame for 6 seconds. Story is
+// as long as the Reel because <Freeze> renders nothing when the frozen frame
+// lies past its composition's end; sceneScript renders only its first 6 s.
 const sceneEntry = (
   fps: number,
 ) => `import { Composition, Freeze, registerRoot } from "remotion";
@@ -156,7 +158,7 @@ function Story() {
 registerRoot(() => (
   <>
     <Composition id="Reel" component={Scene} width={1080} height={1920} fps={${fps}} durationInFrames={durationInFrames} />
-    <Composition id="Story" component={Story} width={1080} height={1920} fps={${fps}} durationInFrames={${6 * fps}} />
+    <Composition id="Story" component={Story} width={1080} height={1920} fps={${fps}} durationInFrames={durationInFrames} />
   </>
 ));
 `;
@@ -164,7 +166,7 @@ registerRoot(() => (
 const sceneScript = `
 import { readFile, writeFile } from "node:fs/promises";
 import { bundle } from "@remotion/bundler";
-import { renderMedia, selectComposition } from "@remotion/renderer";
+import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 let result;
 try {
   const serveUrl = await bundle({ entryPoint: "./src/remotion/entry.tsx" });
@@ -175,7 +177,16 @@ try {
       serveUrl,
       codec: "h264",
       outputLocation: \`/tmp/video-\${index}.mp4\`,
+      ...(id === "Story" && { frameRange: [0, composition.fps * 6 - 1] }),
     });
+    // The Story holds the closing frame, which makes the cover.
+    if (id === "Story")
+      await renderStill({
+        composition,
+        serveUrl,
+        output: ${JSON.stringify("/tmp/cover.jpg")},
+        imageFormat: "jpeg",
+      });
   }
   result = { ok: true };
 } catch (error) {
@@ -256,5 +267,7 @@ export async function sceneRenderResult(name: string) {
   }
   const videos = await renderResult(name, 2);
   if (!videos) throw new Error("The render left no video.");
-  return { videos };
+  const cover = await sandbox.readFileToBuffer({ path: "/tmp/cover.jpg" });
+  if (!cover) throw new Error("The render left no cover.");
+  return { videos, cover };
 }
