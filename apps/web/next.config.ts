@@ -79,8 +79,15 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // The social race workflow copies this Remotion bundle into Vercel Sandbox
   // from its step function; `pnpm remotion:bundle` builds it in prebuild.
+  // The generated-post workflow sends the house modules and fonts instead,
+  // for the Sandbox to bundle with the scene Opus wrote.
   outputFileTracingIncludes: {
-    "/.well-known/workflow/v1/flow": ["./.remotion/**/*"],
+    "/.well-known/workflow/v1/flow": [
+      "./.remotion/**/*",
+      "./src/remotion/typography.tsx",
+      "./src/remotion/motion.tsx",
+      "./assets/fonts/Geist-*.ttf",
+    ],
   },
   partialPrefetching: true,
   images: {

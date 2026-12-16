@@ -15,6 +15,19 @@ const marker = "/tmp/render-result.json";
 // without holding a function open or polling. The marker stays in the
 // sandbox for the workflow to read. `remotion-bundle` is where
 // addBundleToSandbox() writes the bundle.
+// Writes the outcome where renderResult() reads it, then posts it to the
+// workflow's webhook.
+const report = `
+const body = JSON.stringify(result);
+await writeFile(${JSON.stringify(marker)}, body);
+const callbackUrl = (await readFile("callback-url", "utf8")).trim();
+await fetch(callbackUrl, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body,
+});
+`;
+
 const script = `
 import { readFile, writeFile } from "node:fs/promises";
 import { renderMedia, selectComposition } from "@remotion/renderer";
@@ -38,15 +51,7 @@ try {
   result = { ok: false, message: String(error) };
   process.exitCode = 1;
 }
-const body = JSON.stringify(result);
-await writeFile(${JSON.stringify(marker)}, body);
-const callbackUrl = (await readFile("callback-url", "utf8")).trim();
-await fetch(callbackUrl, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body,
-});
-`;
+${report}`;
 
 // `callbackUrl` receives a POST when the render ends, whether it worked or
 // not; renderResult() then reads the outcome from the sandbox.
@@ -99,4 +104,133 @@ export async function renderResult(name: string, count: number) {
 export async function stopRender(name: string) {
   const sandbox = await Sandbox.get({ name });
   await sandbox.stop();
+}
+
+// A generated scene is bundled inside the Sandbox, so its project needs the
+// bundler too. Pinned to the versions in package.json; render.test.ts checks.
+export const sceneDependencies = {
+  "@remotion/bundler": "4.0.549",
+  "@remotion/fonts": "4.0.549",
+  "@remotion/renderer": "4.0.549",
+  react: "19.3.0",
+  "react-dom": "19.3.0",
+  remotion: "4.0.549",
+};
+const sceneDir = "generated";
+export const fontWeights = ["Medium", "SemiBold", "Bold", "ExtraBold"];
+
+// Reel plays the scene; Story holds its last frame for 6 seconds.
+const sceneEntry = (
+  fps: number,
+) => `import { Composition, Freeze, registerRoot } from "remotion";
+import { durationInFrames, Scene } from "./scene";
+
+function Story() {
+  return (
+    <Freeze frame={durationInFrames - 1}>
+      <Scene />
+    </Freeze>
+  );
+}
+
+registerRoot(() => (
+  <>
+    <Composition id="Reel" component={Scene} width={1080} height={1920} fps={${fps}} durationInFrames={durationInFrames} />
+    <Composition id="Story" component={Story} width={1080} height={1920} fps={${fps}} durationInFrames={${6 * fps}} />
+  </>
+));
+`;
+
+const sceneScript = `
+import { readFile, writeFile } from "node:fs/promises";
+import { bundle } from "@remotion/bundler";
+import { renderMedia, selectComposition } from "@remotion/renderer";
+let result;
+try {
+  const serveUrl = await bundle({ entryPoint: "./src/remotion/entry.tsx" });
+  for (const [index, id] of ["Reel", "Story"].entries()) {
+    const composition = await selectComposition({ serveUrl, id });
+    await renderMedia({
+      composition,
+      serveUrl,
+      codec: "h264",
+      outputLocation: \`/tmp/video-\${index}.mp4\`,
+    });
+  }
+  result = { ok: true };
+} catch (error) {
+  result = { ok: false, message: String(error?.stack ?? error).slice(0, 4000) };
+  process.exitCode = 1;
+}
+${report}`;
+
+// Bundles and renders a generated scene beside the house modules. Installs
+// first and waits for it, so a failed install throws here instead of leaving
+// the workflow waiting on a webhook that never comes.
+export async function startSceneRender(
+  files: { scene: string; data: unknown; modules: Record<string, string> },
+  fonts: Record<string, Buffer>,
+  fps: number,
+  callbackUrl: string,
+) {
+  const sandbox = await createSandbox();
+  await sandbox.extendTimeout(30 * 60 * 1000);
+  const text = (path: string, content: string) => ({
+    path: `${sceneDir}/${path}`,
+    content: Buffer.from(content),
+  });
+  await sandbox.writeFiles([
+    text(
+      "package.json",
+      JSON.stringify({ type: "module", dependencies: sceneDependencies }),
+    ),
+    text("src/remotion/scene.tsx", files.scene),
+    text("src/remotion/data.json", JSON.stringify(files.data)),
+    text("src/remotion/entry.tsx", sceneEntry(fps)),
+    ...Object.entries(files.modules).map(([name, content]) =>
+      text(`src/remotion/${name}`, content),
+    ),
+    ...fontWeights.map((weight) => ({
+      path: `${sceneDir}/assets/fonts/Geist-${weight}.ttf`,
+      content: fonts[weight],
+    })),
+    text("render.mjs", sceneScript),
+    text("callback-url", callbackUrl),
+  ]);
+  const install = await sandbox.runCommand({
+    cmd: "bash",
+    args: [
+      "-lc",
+      `mkdir -p /tmp/bin && corepack enable --install-directory /tmp/bin pnpm && cd ${sceneDir} && /tmp/bin/pnpm install --reporter=silent --allow-build=esbuild`,
+    ],
+    env: { COREPACK_ENABLE_DOWNLOAD_PROMPT: "0" },
+  });
+  if (install.exitCode !== 0) {
+    const error = await install.stderr();
+    await sandbox.stop();
+    throw new Error(`Installing the scene's packages failed: ${error}`);
+  }
+  await sandbox.runCommand({
+    cmd: "node",
+    args: ["render.mjs"],
+    cwd: `/vercel/sandbox/${sceneDir}`,
+    detached: true,
+  });
+  return sandbox.name;
+}
+
+// The outcome of a scene render without throwing: a failed bundle or render
+// goes back to the model to repair, not to the step's retries.
+export async function sceneRenderResult(name: string) {
+  const sandbox = await Sandbox.get({ name });
+  const result = await sandbox.readFileToBuffer({ path: marker });
+  if (!result) throw new Error("The render reported back before finishing.");
+  const { ok, message } = JSON.parse(result.toString("utf8"));
+  if (!ok) {
+    await sandbox.stop();
+    return { error: String(message) };
+  }
+  const videos = await renderResult(name, 2);
+  if (!videos) throw new Error("The render left no video.");
+  return { videos };
 }

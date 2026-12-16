@@ -76,25 +76,31 @@ export function rollingRaceCaption({ months }: RollingRaceProps) {
   };
 }
 
-export async function loadRollingRace() {
-  const [rows, manifest] = await Promise.all([
-    db
-      .select({
-        month: cars.month,
-        make: cars.make,
-        count: sum(cars.number).mapWith(Number),
-      })
-      .from(cars)
-      .where(gt(cars.number, 0))
-      .groupBy(cars.month, cars.make),
-    // Read the manifest directly: a monthly job needs no cache entry.
-    readManifest(),
-  ]);
+// Rolling 12-month top makes for every month with a full year behind it.
+export async function loadRaceFrames() {
+  const rows = await db
+    .select({
+      month: cars.month,
+      make: cars.make,
+      count: sum(cars.number).mapWith(Number),
+    })
+    .from(cars)
+    .where(gt(cars.number, 0))
+    .groupBy(cars.month, cars.make);
   const frames = buildRace(
     rows.map((row) => ({ ...row, count: row.count ?? 0 })),
   );
   if (frames.length < 2)
     throw new Error("Not enough registration months for a race.");
+  return frames;
+}
+
+export async function loadRollingRace() {
+  const [frames, manifest] = await Promise.all([
+    loadRaceFrames(),
+    // Read the manifest directly: a monthly job needs no cache entry.
+    readManifest(),
+  ]);
   const logos = buildLogoMap(manifest ? manifestToLogos(manifest) : []);
   return rollingRaceProps(frames, logos);
 }
