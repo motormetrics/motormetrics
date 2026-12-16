@@ -54,6 +54,8 @@ export interface ParfBrief {
     afterRate: number;
     beforeRebate: number;
     afterRebate: number;
+    // Before minus after: what the owner gets back less, the felt figure.
+    lessBack: number;
   }[];
   // Percentage points every rate fell by.
   rateCut: number;
@@ -119,6 +121,7 @@ export function parfBrief(): ParfBrief {
         afterRate: percent(bracket.newRate),
         beforeRebate: oldRebate,
         afterRebate: newRebate,
+        lessBack: oldRebate - newRebate,
       };
     }),
     rateCut: percent(AGE_BRACKETS[0].oldRate - AGE_BRACKETS[0].newRate),
@@ -257,11 +260,20 @@ export const readHouseModule = (name: string) =>
 function topicPrompt(brief: Brief) {
   if (brief.kind === "parf")
     return {
-      task: `Make one Instagram Reel from data.json: a vertical video and its caption. It is an evergreen post on how a car's PARF rebate falls with its age, and how Budget 2026 cut it. You choose the angle and the visual (for example the two schedules stepping down side by side, the gap between them, the worked example in dollars). Each scene should be readable on a phone in about two seconds.`,
-      data: `data.json holds LTA's PARF rebate schedule by car age at deregistration, before and after Budget 2026. \`before\` and \`after\` give each schedule's label, the COEs it covers and its cap in dollars. \`ages\` lists each age bracket with \`beforeRate\` and \`afterRate\` (whole percentages of the ARF paid) and \`beforeRebate\` and \`afterRebate\` (the rebate in dollars on an ARF of \`exampleArf\`). \`rateCut\` is the percentage points every rate fell by.`,
+      task: `Make one Instagram Reel from data.json: a vertical video and its caption. It is an evergreen post with one idea: since Budget 2026, the same car gets far less back when it is deregistered. The viewer is a Singapore car owner or buyer who has never thought about the PARF rebate; tell it in dollars, never in percentage points.
+
+Follow this storyboard (positions in seconds, about 32 s in all); the look of each shot is yours:
+
+1. 0–3 s, the hook: \`ages[0].lessBack\` as a huge dollar figure, counting up from $0 within the first second, with one short line beneath ("less back for the same car"). No title card, no logo, no "Budget 2026" heading first.
+2. 3–9 s, the example: "A car with $40,000 ARF, deregistered at 5 years" (from \`exampleArf\` and \`ages[0]\`). Two horizontal bars grow from zero: before Budget 2026 to \`beforeRebate\`, after to \`afterRebate\`; then the gap between their ends fills in the accent colour, labelled with \`lessBack\`.
+3. 9–20 s, the car ages: a year counter steps from "5 years" through each bracket to "10 years", and both bars step down together on each tick, their figures counting to the bracket's rebates. The gap label stays on \`lessBack\`, so the point lands: the same amount less at every age.
+4. 20–24 s, past 10 years: both bars drain to $0 ("Over 10 years: no rebate").
+5. 24–28 s, who it covers: \`after.covers\`, with the cap falling from \`before.cap\` to \`after.cap\` as a counter.
+6. 28–32 s, the end frame, held still as the Story: \`ages[0].lessBack\` with "less back on a $40,000 ARF", "Work out yours at motormetrics.app/cars/parf", the wordmark and "Source: LTA".`,
+      data: `data.json holds LTA's PARF rebate schedule by car age at deregistration, before and after Budget 2026. \`before\` and \`after\` give each schedule's label, the COEs it covers and its cap in dollars. \`ages\` lists each age bracket with \`beforeRate\` and \`afterRate\` (whole percentages of the ARF paid), \`beforeRebate\` and \`afterRebate\` (the rebate in dollars on an ARF of \`exampleArf\`) and \`lessBack\` (before minus after). \`rateCut\` is the percentage points every rate fell by; leave it out of the video.`,
       figures: `Every figure shown comes from data.json unchanged: dollars with a "$" and commas (the helpers use en-SG), rates as whole percentages with "%".`,
       terms: `Use LTA's terms (PARF rebate, ARF, COE, deregistration, bidding exercise). Say which COEs each schedule covers, as in data.json. Present the example as an example ("on an ARF of $40,000"), not as anyone's car.`,
-      caption: `Caption: hook in the first line, credits LTA for the rules, under 600 characters including hashtags, at most 5 hashtags (without the #), ends by pointing to the link in bio to work out a car's own rebate. Quote only whole figures and percentages that appear in data.json: no sums or differences of your own other than \`rateCut\`.`,
+      caption: `Caption: hook in the first line, credits LTA for the rules, under 600 characters including hashtags, at most 5 hashtags (without the #), ends by pointing to the link in bio to work out a car's own rebate. Open the caption on \`lessBack\` in dollars, as the video does. Quote only whole figures and percentages that appear in data.json: no sums or differences of your own.`,
     };
   return {
     task: `Make one Instagram Reel from data.json: a vertical video and its caption. You choose the angle and the story the data tells (who is rising, the leader's margin, the overtakes). Each scene should be readable on a phone in about two seconds.`,
@@ -314,6 +326,13 @@ ${motion}
 - Fill \`reelSafe\` from top to bottom on every frame, the last one included: spread the content over its whole height rather than stacking it at the top, so no band of more than a fifth of the safe area is left empty.
 - Animate only with useCurrentFrame and the motion helpers or interpolate; no CSS animation or transition. No network, no images, no other files.
 - The last frame is held for 6 seconds as the Story, so end on a finished, still layout that sums up the post.
+
+## Story and motion rules
+
+- The first 1 to 3 seconds carry the point with the sound off: one felt number in dollars or cars, already moving on frame 0. Never open on a title, a logo or a heading.
+- One idea per shot: freeze any frame and its single focus is obvious within a second.
+- Something moves or builds in every shot; no static slides, no grid of cards standing in for an explanation.
+- Burst, then hold 0.4 to 0.8 seconds before the next change. Ease every move; keep the accent colour for the key figure.
 
 ## Brand and content rules
 

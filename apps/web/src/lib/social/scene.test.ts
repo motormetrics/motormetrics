@@ -159,6 +159,7 @@ describe("parfBrief", () => {
       afterRate: 30,
       beforeRebate: 30000,
       afterRebate: 12000,
+      lessBack: 18000,
     });
     expect(parf.ages.at(-1)).toMatchObject({ beforeRate: 0, afterRate: 0 });
     expect(parf.rateCut).toBe(45);
