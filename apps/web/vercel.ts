@@ -8,9 +8,6 @@ export const config: VercelConfig = {
     },
   },
   relatedProjects: ["prj_fyAvupEssH3LO4OQFDWplinVFlaI"],
-  // Same-day COE results (/api/workflows/coe-interim-results) also run from
-  // QStash (id `coe-interim-results`), at 16:05–16:45 SGT on weekdays
-  // (`5-45/10 8 * * 1-5` UTC), forwarding CRON_SECRET.
   crons: [
     {
       path: "/api/workflows/cars",
@@ -56,6 +53,15 @@ export const config: VercelConfig = {
   // vercel.json, and rejects the array that @vercel/config 0.9.0 types it
   // as, so the object is cast to that type.
   schedules: {
+    // Same-day COE results, every 10 minutes from 16:05 to 16:45 on
+    // weekdays, after the 16:00 bidding close. On other days the run is a
+    // no-op. Keep the window in step with lib/coe/results-window.ts.
+    "coe-interim-results": {
+      schedule: "5-45/10 16 * * 1-5",
+      timezone: "Asia/Singapore",
+      path: "/api/workflows/coe-interim-results",
+      requestMethod: "GET",
+    },
     // Live EV charger state from LTA DataMall, every three hours. 02:00 is the
     // first slot so no run lands at 00:00, when DataMall maintenance starts.
     "ev-charging-live": {

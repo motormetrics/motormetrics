@@ -23,7 +23,7 @@ interface CoeInterimResultsWorkflowResult {
 /**
  * Same-day COE results workflow using Vercel WDK.
  *
- * Runs from a QStash schedule on weekday afternoons. When the OneMotoring page
+ * Runs from a Vercel schedule on weekday afternoons. When the OneMotoring page
  * shows an exercise that closed today, it stores the results in
  * `coe_interim_results` until `coeWorkflow` loads the DataMall CSV the next
  * day and evicts them. On any other day the page shows an older exercise and

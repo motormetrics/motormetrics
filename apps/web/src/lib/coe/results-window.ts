@@ -1,6 +1,6 @@
 /**
  * The weekday afternoon window in which COE pages listen for same-day results:
- * 15:55–16:45 SGT, around the 16:00 close and the five QStash runs of
+ * 15:55–16:45 SGT, around the 16:00 close and the five scheduled runs of
  * `coeInterimResultsWorkflow` (16:05–16:45). Singapore has no daylight saving,
  * so the window is a fixed 07:55–08:45 UTC, on the same calendar date in both
  * zones.

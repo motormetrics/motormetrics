@@ -8,7 +8,7 @@ Follow the [root setup instructions](../../README.md#getting-started) to install
 
 The development script runs `portless run --name motormetrics next dev`. Open the URL it prints: `motormetrics.localhost`, or `<branch>.motormetrics.localhost` in a git worktree; set `NEXT_PUBLIC_SITE_URL` and your OAuth configuration to match. The `predev` and `prebuild` hooks copy MapLibre's worker assets into `public/maplibre` automatically.
 
-See [AGENTS.md](AGENTS.md) for Blob, Flags, QStash and other integration settings.
+See [AGENTS.md](AGENTS.md) for Blob, Flags and other integration settings.
 
 ## Commands
 
@@ -54,7 +54,7 @@ Pages and API routes live in `src/app`; route-specific components, actions and q
 
 ## Deployment
 
-[vercel.ts](vercel.ts) defines the Singapore region and cron schedules. Hourly live charging ingestion is scheduled separately through QStash. See the [root deployment guidance](../../README.md#deployment) for production, previews and database migration behaviour.
+[vercel.ts](vercel.ts) defines the Singapore region, cron jobs and schedules, including live charging ingestion and same-day COE results. See the [root deployment guidance](../../README.md#deployment) for production, previews and database migration behaviour.
 
 ## License
 

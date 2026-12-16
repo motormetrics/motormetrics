@@ -103,7 +103,7 @@ motormetrics/
 
 - **Web**: Next.js 16 with Cache Components, React 19, TypeScript, HeroUI v3, HeroUI Pro and Tailwind CSS v4.
 - **Data**: Neon PostgreSQL, Drizzle ORM, Upstash Redis and Vercel Blob.
-- **Workflows**: Vercel Workflow DevKit, Vercel Cron, Vercel Schedules and Upstash QStash for scheduled ingestion.
+- **Workflows**: Vercel Workflow DevKit, Vercel Cron and Vercel Schedules for scheduled ingestion.
 - **AI**: Vercel AI SDK with Google Gemini through AI Gateway.
 - **Authentication and analytics**: Better Auth with Google OAuth, PostHog and Vercel Analytics.
 - **Tooling**: pnpm workspaces, Turborepo, Biome, Vitest Browser Mode and Playwright.
