@@ -130,7 +130,7 @@ export function checkCaption(reply: SceneReply, brief: SceneBrief) {
     problems.push("The caption does not credit LTA.");
   const numbers = briefNumbers(brief);
   for (const [token] of reply.body.matchAll(/\d[\d,]*(?:\.\d+)?%?/g)) {
-    const value = Number(token.replaceAll(",", "").replace("%", ""));
+    const value = Number(token.replaceAll(/[,%]/g, ""));
     if (token.includes(".") || token.endsWith("%"))
       problems.push(
         `"${token}" is derived; quote figures from the brief only.`,
