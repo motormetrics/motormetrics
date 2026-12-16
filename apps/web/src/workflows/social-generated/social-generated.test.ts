@@ -126,6 +126,35 @@ describe("socialGeneratedWorkflow", () => {
     expect(stopRender).toHaveBeenCalledWith("sandbox");
   });
 
+  it("should file a PARF post with no month and link the calculator", async () => {
+    vi.mocked(writeScene).mockResolvedValueOnce({
+      text: reply("From 75% to 30% of ARF. Source: LTA."),
+      usage,
+    } as never);
+    await socialGeneratedWorkflow("parf");
+    expect(hasTemplateDraft).toHaveBeenCalledWith(null, "generated-parf");
+    expect(createSocialDraft).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({
+        month: null,
+        link: "/cars/parf",
+        assets: [
+          { assetId: "asset:generated-parf.mp4", role: "primary" },
+          { assetId: "asset:generated-parf-cover.jpg", role: "thumbnail" },
+        ],
+      }),
+      "generated-parf",
+      expect.anything(),
+    );
+  });
+
+  it("should skip PARF while an earlier draft is not archived", async () => {
+    vi.mocked(hasTemplateDraft).mockResolvedValueOnce(true);
+    expect(await socialGeneratedWorkflow("parf")).toEqual({
+      message: "This topic already has a draft.",
+    });
+  });
+
   it("should send failed checks back for a repair before rendering", async () => {
     vi.mocked(writeScene)
       .mockResolvedValueOnce({ text: reply("Up 12%."), usage } as never)

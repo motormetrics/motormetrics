@@ -277,14 +277,15 @@ function replaceLinks(changed: Changed, input: DraftInput) {
 
 // Whether a month already has a draft made by a template that is not
 // archived. Archiving one lets the next run make it again.
-export async function hasTemplateDraft(month: string, template: string) {
+// A post with no month (an evergreen topic) matches other monthless posts.
+export async function hasTemplateDraft(month: string | null, template: string) {
   const [existing] = await db
     .select({ id: posts.id })
     .from(posts)
     .innerJoin(events, eq(events.postId, posts.id))
     .where(
       and(
-        eq(posts.month, month),
+        month === null ? isNull(posts.month) : eq(posts.month, month),
         isNull(posts.archivedAt),
         eq(events.type, "post.created"),
         // Drizzle has no operator for a jsonb field.

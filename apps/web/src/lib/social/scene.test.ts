@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkCaption,
   checkScene,
+  parfBrief,
   parseReply,
   type SceneReply,
   sceneBrief,
@@ -144,5 +145,43 @@ describe("parseReply", () => {
 
   it("explains a missing block", () => {
     expect(() => parseReply("```tsx\nx\n```")).toThrow("no ```json block");
+  });
+});
+
+describe("parfBrief", () => {
+  const parf = parfBrief();
+
+  it("gives each age's rates in whole percent and the rebate on the example ARF", () => {
+    expect(parf.exampleArf).toBe(40000);
+    expect(parf.ages[0]).toEqual({
+      age: "5 years or younger",
+      beforeRate: 75,
+      afterRate: 30,
+      beforeRebate: 30000,
+      afterRebate: 12000,
+    });
+    expect(parf.ages.at(-1)).toMatchObject({ beforeRate: 0, afterRate: 0 });
+    expect(parf.rateCut).toBe(45);
+    expect([parf.before.cap, parf.after.cap]).toEqual([60000, 30000]);
+  });
+
+  it("allows the brief's percentages and dollars in the caption", () => {
+    expect(
+      checkCaption(
+        reply(
+          "PARF fell from 75% to 30% of ARF: $30,000 to $12,000. Source: LTA.",
+        ),
+        parf,
+      ),
+    ).toEqual([]);
+  });
+
+  it("flags a percentage or figure that is not in the brief", () => {
+    expect(
+      checkCaption(reply("A 40% rebate on $25,000. Source: LTA."), parf),
+    ).toEqual([
+      '"40%" is derived; quote figures from the brief only.',
+      '"25,000" is not in the brief.',
+    ]);
   });
 });

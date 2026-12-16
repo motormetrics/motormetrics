@@ -91,6 +91,14 @@ export const config: VercelConfig = {
       path: "/api/workflows/social-generated",
       requestMethod: "GET",
     },
+    // Evergreen filler: Opus writes and Sandbox renders the PARF rebate post
+    // as a social draft, skipped while an earlier one is not archived.
+    "social-evergreen": {
+      schedule: "0 20 * * 1",
+      timezone: "Asia/Singapore",
+      path: "/api/workflows/social-evergreen",
+      requestMethod: "GET",
+    },
     // Publishes the oldest approved post to Instagram, one a day. A path
     // schedule sends POST with CRON_SECRET; Hobby jitter puts it at
     // 20:00–20:15 SGT.

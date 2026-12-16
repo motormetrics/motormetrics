@@ -13,12 +13,13 @@ import {
 } from "@web/lib/social/render";
 import { loadRaceFrames } from "@web/lib/social/rolling-race";
 import {
+  type Brief,
   checkCaption,
   checkScene,
   houseModules,
+  parfBrief,
   parseReply,
   readHouseModule,
-  type SceneBrief,
   type SceneReply,
   sceneBrief,
   sceneFps,
@@ -31,21 +32,48 @@ import { musicTrack } from "@web/remotion/race";
 import type { ModelMessage } from "ai";
 import { createWebhook, FatalError } from "workflow";
 
-const template = "generated";
 // The first attempt plus two repairs.
 const attempts = 3;
 
+export type Topic = Brief["kind"];
+
+// How a topic's draft is filed. The race belongs to a month and comes once a
+// month; an evergreen topic has no month and one draft at a time.
+function filing(brief: Brief) {
+  if (brief.kind === "parf")
+    return {
+      template: "generated-parf",
+      month: null,
+      slug: "parf",
+      link: "/cars/parf",
+    };
+  return {
+    template: "generated",
+    month: brief.latestMonth,
+    slug: brief.latestMonth,
+    link: "/cars/makes",
+  };
+}
+
 /**
- * Opus writes a Remotion scene and caption from the latest cars release,
- * Sandbox bundles and renders it, and the result is saved as a draft for
- * review. Runs daily; a month that already has a generated draft that is
- * not archived is left alone, so only the first run after new data acts.
+ * Opus writes a Remotion scene and caption from a brief, Sandbox bundles and
+ * renders it, and the result is saved as a draft for review. The "race"
+ * topic is the latest cars release: it runs daily, and a month that already
+ * has a generated draft that is not archived is left alone, so only the
+ * first run after new data acts. "parf" is evergreen: LTA's PARF rebate
+ * schedule, skipped while an earlier draft of it is not archived.
  */
-export async function socialGeneratedWorkflow() {
+export async function socialGeneratedWorkflow(topic: Topic = "race") {
   "use workflow";
 
-  const brief = await prepareBrief();
-  if (!brief) return { message: "The latest month already has a draft." };
+  const brief = await prepareBrief(topic);
+  if (!brief)
+    return {
+      message:
+        topic === "race"
+          ? "The latest month already has a draft."
+          : "This topic already has a draft.",
+    };
   const messages: ModelMessage[] = [
     { role: "user", content: await promptFor(brief) },
   ];
@@ -83,13 +111,15 @@ export async function socialGeneratedWorkflow() {
   );
 }
 
-async function prepareBrief(): Promise<SceneBrief | null> {
+async function prepareBrief(topic: Topic): Promise<Brief | null> {
   "use step";
-  const brief = sceneBrief(await loadRaceFrames());
-  return (await hasTemplateDraft(brief.latestMonth, template)) ? null : brief;
+  const brief =
+    topic === "parf" ? parfBrief() : sceneBrief(await loadRaceFrames());
+  const { month, template } = filing(brief);
+  return (await hasTemplateDraft(month, template)) ? null : brief;
 }
 
-async function promptFor(brief: SceneBrief) {
+async function promptFor(brief: Brief) {
   "use step";
   return scenePrompt(brief);
 }
@@ -106,7 +136,7 @@ async function write(messages: ModelMessage[]) {
   }
 }
 
-async function check(text: string, brief: SceneBrief) {
+async function check(text: string, brief: Brief) {
   "use step";
   let reply: SceneReply;
   try {
@@ -118,11 +148,7 @@ async function check(text: string, brief: SceneBrief) {
   return { reply: problems.length ? null : reply, problems };
 }
 
-async function beginRender(
-  scene: string,
-  brief: SceneBrief,
-  callbackUrl: string,
-) {
+async function beginRender(scene: string, brief: Brief, callbackUrl: string) {
   "use step";
   const modules = Object.fromEntries(
     await Promise.all(
@@ -137,12 +163,14 @@ async function beginRender(
       ]),
     ),
   );
-  // Two tracks on from the race, so the month's two posts differ.
+  // Two tracks on from the race, so the month's two posts differ; an
+  // evergreen post takes this month's track four on.
+  const track =
+    brief.kind === "race"
+      ? musicTrack(brief.latestMonth, 2)
+      : musicTrack(new Date().toISOString().slice(0, 7), 4);
   const music = await readFile(
-    join(
-      process.cwd(),
-      `assets/music/track-${musicTrack(brief.latestMonth, 2)}.mp3`,
-    ),
+    join(process.cwd(), `assets/music/track-${track}.mp3`),
   );
   return startSceneRender(
     { scene, data: brief, modules },
@@ -155,7 +183,7 @@ async function beginRender(
 
 async function finishRender(
   sandbox: string,
-  brief: SceneBrief,
+  brief: Brief,
   reply: SceneReply,
 ): Promise<{ postId: string } | { error: string }> {
   "use step";
@@ -163,21 +191,21 @@ async function finishRender(
   if ("error" in outcome)
     return { error: `The render failed: ${outcome.error}` };
   const [video, story] = outcome.videos;
-  const month = brief.latestMonth;
+  const { template, month, slug, link } = filing(brief);
   const frames = Number(
     reply.scene.match(/durationInFrames\s*=\s*(\d+)/)?.[1] ?? 0,
   );
   const storyAssetId = await storeRenderedVideo(
     story,
-    `generated-${month}-story.mp4`,
+    `generated-${slug}-story.mp4`,
     { width: 1080, height: 1920, durationMs: 6000 },
   );
   const coverId = await storeRenderedImage(
     outcome.cover,
-    `generated-${month}-cover.jpg`,
+    `generated-${slug}-cover.jpg`,
     { width: 1080, height: 1920 },
   );
-  const assetId = await storeRenderedVideo(video, `generated-${month}.mp4`, {
+  const assetId = await storeRenderedVideo(video, `generated-${slug}.mp4`, {
     width: 1080,
     height: 1920,
     durationMs: Math.round((frames / sceneFps) * 1000),
@@ -189,7 +217,7 @@ async function finishRender(
       title: `${reply.title} · ${sceneModelName}`,
       format: "video",
       month,
-      link: "/cars/makes",
+      link,
       captions: {
         instagram: { body: reply.body, hashtags: reply.hashtags },
       },
