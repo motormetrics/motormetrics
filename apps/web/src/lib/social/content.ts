@@ -275,10 +275,33 @@ function replaceLinks(changed: Changed, input: DraftInput) {
   return [incoming, removed, attached];
 }
 
+// Whether a month already has a draft made by a template that is not
+// archived. Archiving one lets the next run make it again.
+export async function hasTemplateDraft(month: string, template: string) {
+  const [existing] = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .innerJoin(events, eq(events.postId, posts.id))
+    .where(
+      and(
+        eq(posts.month, month),
+        isNull(posts.archivedAt),
+        eq(events.type, "post.created"),
+        // Drizzle has no operator for a jsonb field.
+        sql`${events.metadata}->>'template' = ${template}`,
+      ),
+    )
+    .limit(1);
+  return Boolean(existing);
+}
+
 export async function createSocialDraft(
   actor: string | null,
   input: DraftInput,
   template?: string,
+  // Kept on the post.created event beside the template, such as the model
+  // and the code that made a generated post.
+  details?: Record<string, unknown>,
 ) {
   const draft = draftSchema.parse(input);
   await checkAssets(draft);
@@ -330,7 +353,7 @@ export async function createSocialDraft(
     actor,
     "post.created",
     undefined,
-    template ? { template } : undefined,
+    template ? { ...details, template } : undefined,
   );
 }
 

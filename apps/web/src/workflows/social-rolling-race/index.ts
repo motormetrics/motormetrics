@@ -1,6 +1,4 @@
-import { db } from "@motormetrics/database/client";
-import { socialEvents, socialPosts } from "@motormetrics/database/schema";
-import { createSocialDraft } from "@web/lib/social/content";
+import { createSocialDraft, hasTemplateDraft } from "@web/lib/social/content";
 import { storeRenderedVideo } from "@web/lib/social/media-server";
 import { renderResult, startRender, stopRender } from "@web/lib/social/render";
 import {
@@ -13,7 +11,6 @@ import {
   raceDuration,
   storyDuration,
 } from "@web/remotion/race";
-import { and, eq, isNull, sql } from "drizzle-orm";
 import { createWebhook, FatalError } from "workflow";
 
 const template = "rolling-race";
@@ -43,24 +40,8 @@ export async function socialRollingRaceWorkflow() {
 async function prepareRace(): Promise<RollingRaceProps | null> {
   "use step";
   const props = await loadRollingRace();
-  const month = props.months.at(-1)?.month;
-  const [existing] = await db
-    .select({ id: socialPosts.id })
-    .from(socialPosts)
-    .innerJoin(socialEvents, eq(socialEvents.postId, socialPosts.id))
-    .where(
-      and(
-        eq(socialPosts.month, month ?? ""),
-        // An archived race no longer holds the month, so archiving one
-        // lets the next run render it again.
-        isNull(socialPosts.archivedAt),
-        eq(socialEvents.type, "post.created"),
-        // Drizzle has no operator for a jsonb field.
-        sql`${socialEvents.metadata}->>'template' = ${template}`,
-      ),
-    )
-    .limit(1);
-  return existing ? null : props;
+  const month = props.months.at(-1)?.month ?? "";
+  return (await hasTemplateDraft(month, template)) ? null : props;
 }
 
 async function beginRender(props: RollingRaceProps, callbackUrl: string) {

@@ -50,6 +50,13 @@ export const config: VercelConfig = {
       schedule: "0 11 * * *",
     },
     {
+      // After the cars ingest: Opus writes and Sandbox renders a post for a
+      // new month as a social draft. Months that already have one are skipped.
+      path: "/api/workflows/social-generated",
+      // 20:00 SGT.
+      schedule: "0 12 * * *",
+    },
+    {
       // After every ingest above: reads what they wrote and publishes the
       // month's single update once all four datasets have the month.
       path: "/api/workflows/monthly-update",
