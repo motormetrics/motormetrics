@@ -1,4 +1,5 @@
 import {
+  DataMallUnavailableError,
   extractDownloadLink,
   fetchBatch,
 } from "@web/lib/ev-charging/fetch-batch";
@@ -56,5 +57,16 @@ describe("fetchBatch", () => {
     });
 
     await expect(fetchBatch("bad")).rejects.toThrow("401 Unauthorized");
+  });
+
+  it.each([
+    404, 503,
+  ])("should report DataMall as unavailable on %i", async (status) => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status, statusText: "" });
+
+    await expect(fetchBatch("key")).rejects.toBeInstanceOf(
+      DataMallUnavailableError,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

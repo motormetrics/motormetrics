@@ -36,6 +36,12 @@ export async function evChargingLiveWorkflow(): Promise<{ message: string }> {
         "[EV CHARGING LIVE] LTA_DATAMALL_ACCOUNT_KEY is not set. Skipped.",
     };
   }
+  if (result.skipped === "datamall-unavailable") {
+    return {
+      message:
+        "[EV CHARGING LIVE] DataMall is unavailable, likely for maintenance. Skipped.",
+    };
+  }
   if (result.skipped === "already-ingested") {
     return {
       message: `[EV CHARGING LIVE] Batch at ${result.observedAt} is already stored. Skipped.`,

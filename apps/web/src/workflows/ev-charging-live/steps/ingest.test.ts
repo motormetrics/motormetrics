@@ -24,7 +24,10 @@ vi.mock("drizzle-orm", async (importOriginal) => ({
   sql: Object.assign(vi.fn(), { raw: vi.fn() }),
 }));
 
-vi.mock("@web/lib/ev-charging", () => ({
+vi.mock("@web/lib/ev-charging", async (importOriginal) => ({
+  DataMallUnavailableError: (
+    await importOriginal<typeof import("@web/lib/ev-charging")>()
+  ).DataMallUnavailableError,
   extractLastUpdated: vi.fn(),
   fetchBatch: vi.fn(),
   parseBatch: vi.fn(),
@@ -32,6 +35,7 @@ vi.mock("@web/lib/ev-charging", () => ({
 
 import { db } from "@motormetrics/database/client";
 import {
+  DataMallUnavailableError,
   extractLastUpdated,
   fetchBatch,
   parseBatch,
@@ -76,6 +80,24 @@ describe("ingestLiveSnapshot", () => {
       connectors: 0,
     });
     expect(fetchBatch).not.toHaveBeenCalled();
+  });
+
+  it("should skip when DataMall is down for maintenance", async () => {
+    vi.stubEnv("LTA_DATAMALL_ACCOUNT_KEY", "key");
+    vi.mocked(fetchBatch).mockRejectedValue(new DataMallUnavailableError(404));
+
+    await expect(ingestLiveSnapshot()).resolves.toMatchObject({
+      skipped: "datamall-unavailable",
+      connectors: 0,
+    });
+    expect(db.insert).not.toHaveBeenCalled();
+  });
+
+  it("should still fail on other fetch errors", async () => {
+    vi.stubEnv("LTA_DATAMALL_ACCOUNT_KEY", "key");
+    vi.mocked(fetchBatch).mockRejectedValue(new Error("401 Unauthorized"));
+
+    await expect(ingestLiveSnapshot()).rejects.toThrow("401 Unauthorized");
   });
 
   it("should throw when the file parses to nothing", async () => {

@@ -27,6 +27,19 @@ export const extractDownloadLink = (payload: unknown): string | null => {
 };
 
 /**
+ * DataMall answers the link request with 404 during scheduled maintenance
+ * (00:00 to 05:00 SGT on 17 Dec 2026) and with 5xx when it is down. Both
+ * clear on their own, so callers skip the run rather than fail it. A wrong
+ * key gets 401, which stays an ordinary error.
+ */
+export class DataMallUnavailableError extends Error {
+  constructor(readonly status: number) {
+    super(`DataMall is unavailable: ${status}`);
+    this.name = "DataMallUnavailableError";
+  }
+}
+
+/**
  * The batch endpoint returns a presigned S3 link that expires after fifteen
  * minutes, so both requests happen back to back.
  */
@@ -34,6 +47,9 @@ export const fetchBatch = async (accountKey: string): Promise<unknown> => {
   const linkResponse = await fetch(EV_BATCH_URL, {
     headers: { AccountKey: accountKey, accept: "application/json" },
   });
+  if (linkResponse.status === 404 || linkResponse.status >= 500) {
+    throw new DataMallUnavailableError(linkResponse.status);
+  }
   if (!linkResponse.ok) {
     throw new Error(
       `EVCBatch link request failed: ${linkResponse.status} ${linkResponse.statusText}`,

@@ -7,6 +7,7 @@ import {
   type InsertEvConnectorStatus,
 } from "@motormetrics/database/schema";
 import {
+  DataMallUnavailableError,
   extractLastUpdated,
   fetchBatch,
   parseBatch,
@@ -22,10 +23,14 @@ import { max, sql } from "drizzle-orm";
 const BATCH_SIZE = 1500;
 
 /**
- * Why a run wrote nothing: no DataMall key is configured, or the feed has not
- * moved past the batch already stored. `null` means the batch was ingested.
+ * Why a run wrote nothing: no DataMall key is configured, DataMall is down for
+ * maintenance, or the feed has not moved past the batch already stored. `null`
+ * means the batch was ingested.
  */
-type SkipReason = "missing-account-key" | "already-ingested";
+type SkipReason =
+  | "missing-account-key"
+  | "datamall-unavailable"
+  | "already-ingested";
 
 export interface IngestResult {
   skipped: SkipReason | null;
@@ -57,7 +62,17 @@ export const ingestLiveSnapshot = async (): Promise<IngestResult> => {
     return skipped("missing-account-key", new Date());
   }
 
-  const payload = await fetchBatch(accountKey);
+  let payload: unknown;
+  try {
+    payload = await fetchBatch(accountKey);
+  } catch (error) {
+    // Retrying inside a maintenance window only fails again; the next
+    // scheduled run picks the feed back up.
+    if (error instanceof DataMallUnavailableError) {
+      return skipped("datamall-unavailable", new Date());
+    }
+    throw error;
+  }
   // Stamp rows with the feed's own time so hourly buckets follow the data,
   // not the cron.
   const observedAt = extractLastUpdated(payload) ?? new Date();
