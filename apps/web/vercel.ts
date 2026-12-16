@@ -44,19 +44,6 @@ export const config: VercelConfig = {
       schedule: "0 10 * * *",
     },
     {
-      // After the cars ingest: renders the rolling top 10 race for a new
-      // month as a social draft. Months that already have one are skipped.
-      path: "/api/workflows/social-rolling-race",
-      schedule: "0 11 * * *",
-    },
-    {
-      // After the cars ingest: Opus writes and Sandbox renders a post for a
-      // new month as a social draft. Months that already have one are skipped.
-      path: "/api/workflows/social-generated",
-      // 20:00 SGT.
-      schedule: "0 12 * * *",
-    },
-    {
       // After every ingest above: reads what they wrote and publishes the
       // month's single update once all four datasets have the month.
       path: "/api/workflows/monthly-update",
@@ -72,6 +59,27 @@ export const config: VercelConfig = {
   // vercel.json, and rejects the array that @vercel/config 0.9.0 types it
   // as, so the object is cast to that type.
   schedules: {
+    // The social jobs below are schedules, not crons, so each can be
+    // switched off while the pipeline is in development (`vercel schedules
+    // disable <name>`), run by hand (`vercel schedules invoke <name>`), and
+    // switched back on without a redeploy. A new schedule starts active in
+    // production, so disable it straight after the first deploy.
+    // After the cars ingest: renders the rolling top 10 race for a new
+    // month as a social draft. Months that already have one are skipped.
+    "social-rolling-race": {
+      schedule: "0 19 * * *",
+      timezone: "Asia/Singapore",
+      path: "/api/workflows/social-rolling-race",
+      requestMethod: "GET",
+    },
+    // After the cars ingest: Opus writes and Sandbox renders a post for a
+    // new month as a social draft. Months that already have one are skipped.
+    "social-generated": {
+      schedule: "0 20 * * *",
+      timezone: "Asia/Singapore",
+      path: "/api/workflows/social-generated",
+      requestMethod: "GET",
+    },
     // Publishes the oldest approved post to Instagram, one a day. A path
     // schedule sends POST with CRON_SECRET; Hobby jitter puts it at
     // 20:00–20:15 SGT.
