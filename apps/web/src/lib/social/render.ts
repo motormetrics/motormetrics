@@ -21,12 +21,30 @@ const report = `
 const body = JSON.stringify(result);
 await writeFile(${JSON.stringify(marker)}, body);
 const callbackUrl = (await readFile("callback-url", "utf8")).trim();
-await fetch(callbackUrl, {
+const bypass = (await readFile("callback-bypass", "utf8")).trim();
+// The webhook URL is the deployment's own, which Deployment Protection
+// covers; without the bypass header the POST lands on the login page.
+const response = await fetch(callbackUrl, {
   method: "POST",
-  headers: { "Content-Type": "application/json" },
+  headers: {
+    "Content-Type": "application/json",
+    ...(bypass && { "x-vercel-protection-bypass": bypass }),
+  },
   body,
+  redirect: "manual",
 });
+if (!response.ok) {
+  console.error(\`Callback failed: \${response.status}\`);
+  process.exitCode = 1;
+}
 `;
+
+// Written beside callback-url so the render script can reach a protected
+// deployment.
+const callbackBypass = () => ({
+  path: "callback-bypass",
+  content: Buffer.from(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ?? ""),
+});
 
 const script = `
 import { readFile, writeFile } from "node:fs/promises";
@@ -71,6 +89,7 @@ export async function startRender(
     { path: "props.json", content: Buffer.from(JSON.stringify(inputProps)) },
     { path: "render-motormetrics.mjs", content: Buffer.from(script) },
     { path: "callback-url", content: Buffer.from(callbackUrl) },
+    callbackBypass(),
   ]);
   await sandbox.runCommand({
     cmd: "node",
@@ -196,6 +215,7 @@ export async function startSceneRender(
     })),
     text("render.mjs", sceneScript),
     text("callback-url", callbackUrl),
+    { ...callbackBypass(), path: `${sceneDir}/callback-bypass` },
   ]);
   const install = await sandbox.runCommand({
     cmd: "bash",
