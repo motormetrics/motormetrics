@@ -127,10 +127,11 @@ export async function stopRender(name: string) {
 
 // A generated scene is bundled inside the Sandbox, so its project needs the
 // bundler too. Pinned to the versions in package.json; render.test.ts checks.
+// No @remotion/renderer: render.mjs resolves the one createSandbox() installs
+// in /vercel/sandbox, with its patched compositor.
 export const sceneDependencies = {
   "@remotion/bundler": "4.0.549",
   "@remotion/fonts": "4.0.549",
-  "@remotion/renderer": "4.0.549",
   react: "19.3.0",
   "react-dom": "19.3.0",
   remotion: "4.0.549",
@@ -186,6 +187,9 @@ ${report}`;
 // Bundles and renders a generated scene beside the house modules. Installs
 // first and waits for it, so a failed install throws here instead of leaving
 // the workflow waiting on a webhook that never comes.
+// Remotion looks for Chrome in node_modules/.remotion under the working
+// directory, so the link reuses the copy createSandbox() already downloaded
+// instead of fetching 100 MB again.
 export async function startSceneRender(
   files: { scene: string; data: unknown; modules: Record<string, string> },
   fonts: Record<string, Buffer>,
@@ -221,7 +225,7 @@ export async function startSceneRender(
     cmd: "bash",
     args: [
       "-lc",
-      `mkdir -p /tmp/bin && corepack enable --install-directory /tmp/bin pnpm && cd ${sceneDir} && /tmp/bin/pnpm install --reporter=silent --allow-build=esbuild`,
+      `mkdir -p /tmp/bin && corepack enable --install-directory /tmp/bin pnpm && cd ${sceneDir} && /tmp/bin/pnpm install --reporter=silent --allow-build=esbuild && ln -s ../../node_modules/.remotion node_modules/.remotion`,
     ],
     env: { COREPACK_ENABLE_DOWNLOAD_PROMPT: "0" },
   });
