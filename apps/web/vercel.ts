@@ -8,9 +8,6 @@ export const config: VercelConfig = {
     },
   },
   relatedProjects: ["prj_fyAvupEssH3LO4OQFDWplinVFlaI"],
-  // The live EV charging ingest (/api/workflows/ev-charging-live) is not
-  // here: Hobby caps crons at once a day, so it runs hourly from
-  // a QStash schedule (id `ev-charging-live`) that forwards CRON_SECRET.
   // Same-day COE results (/api/workflows/coe-interim-results) also run from
   // QStash (id `coe-interim-results`), at 16:05–16:45 SGT on weekdays
   // (`5-45/10 8 * * 1-5` UTC), forwarding CRON_SECRET.
@@ -59,6 +56,14 @@ export const config: VercelConfig = {
   // vercel.json, and rejects the array that @vercel/config 0.9.0 types it
   // as, so the object is cast to that type.
   schedules: {
+    // Live EV charger state from LTA DataMall, every three hours. 02:00 is the
+    // first slot so no run lands at 00:00, when DataMall maintenance starts.
+    "ev-charging-live": {
+      schedule: "0 2-23/3 * * *",
+      timezone: "Asia/Singapore",
+      path: "/api/workflows/ev-charging-live",
+      requestMethod: "GET",
+    },
     // The social jobs below are schedules, not crons, so each can be
     // switched off while the pipeline is in development (`vercel schedules
     // disable <name>`), run by hand (`vercel schedules invoke <name>`), and

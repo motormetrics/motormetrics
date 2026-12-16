@@ -9,7 +9,7 @@ import { revalidateTag } from "next/cache";
 /**
  * Live EV charger availability workflow using Vercel WDK.
  *
- * Runs hourly against LTA DataMall's EV Charging Points Batch
+ * Runs every three hours against LTA DataMall's EV Charging Points Batch
  * API and records the current state of every connector, the transitions
  * since the last run, and per-location hourly utilisation counters.
  *

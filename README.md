@@ -103,7 +103,7 @@ motormetrics/
 
 - **Web**: Next.js 16 with Cache Components, React 19, TypeScript, HeroUI v3, HeroUI Pro and Tailwind CSS v4.
 - **Data**: Neon PostgreSQL, Drizzle ORM, Upstash Redis and Vercel Blob.
-- **Workflows**: Vercel Workflow DevKit, Vercel Cron and Upstash QStash for hourly live charging ingestion.
+- **Workflows**: Vercel Workflow DevKit, Vercel Cron, Vercel Schedules and Upstash QStash for scheduled ingestion.
 - **AI**: Vercel AI SDK with Google Gemini through AI Gateway.
 - **Authentication and analytics**: Better Auth with Google OAuth, PostHog and Vercel Analytics.
 - **Tooling**: pnpm workspaces, Turborepo, Biome, Vitest Browser Mode and Playwright.
@@ -112,7 +112,7 @@ Shared dependency versions live in [pnpm-workspace.yaml](pnpm-workspace.yaml) an
 
 ## API and Workflows
 
-REST handlers and data workflows run within the web application. See [API routes](apps/web/src/app/api/v1/), [workflow implementations](apps/web/src/workflows/) and [cron configuration](apps/web/vercel.ts) for the current endpoints and schedules. Hourly live charging ingestion is scheduled separately through QStash.
+REST handlers and data workflows run within the web application. See [API routes](apps/web/src/app/api/v1/), [workflow implementations](apps/web/src/workflows/) and [cron configuration](apps/web/vercel.ts) for the current endpoints and schedules. Live charging ingestion runs every three hours as a Vercel schedule in the same file.
 
 The [MCP server README](apps/mcp/README.md) describes the blog and maintenance tools and client setup. [Architecture documentation](docs/architecture/) provides system diagrams.
 
