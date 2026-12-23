@@ -48,9 +48,7 @@ async function processVehiclePopulationData(): Promise<UpdaterResult> {
 async function revalidateVehiclePopulationCache(): Promise<void> {
   "use step";
   const tags = ["vehicle-population:years", "vehicle-population:totals"];
-  // Expire outright rather than "max": pages combine several shared entries,
-  // and stale-while-revalidate would mix the new month with older rows.
   for (const tag of tags) {
-    revalidateTag(tag, { expire: 0 });
+    revalidateTag(tag, "max");
   }
 }

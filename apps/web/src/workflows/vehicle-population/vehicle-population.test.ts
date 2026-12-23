@@ -75,12 +75,14 @@ describe("vehiclePopulationWorkflow", () => {
     const result = await vehiclePopulationWorkflow();
 
     expect(redis.set).toHaveBeenCalled();
-    expect(revalidateTag).toHaveBeenCalledWith("vehicle-population:years", {
-      expire: 0,
-    });
-    expect(revalidateTag).toHaveBeenCalledWith("vehicle-population:totals", {
-      expire: 0,
-    });
+    expect(revalidateTag).toHaveBeenCalledWith(
+      "vehicle-population:years",
+      "max",
+    );
+    expect(revalidateTag).toHaveBeenCalledWith(
+      "vehicle-population:totals",
+      "max",
+    );
     expect(result.message).toBe(
       "[VEHICLE POPULATION] Data processed and cache revalidated successfully",
     );

@@ -75,14 +75,14 @@ Cache until the next deployment or `revalidateTag()`.
 these without a reason; the cost is CPU, not staleness.
 
 **Revalidation gotcha**: in Next.js 16 `revalidateTag()` requires a second argument naming the cache profile. Omitting
-it does not give stale-while-revalidate semantics. `"max"` serves each stale entry once more, so where a page combines
-several remote entries (cars, COE, vehicle population, live EV charging) the workflow passes `{ expire: 0 }` instead; otherwise the new
-month mixes with older rows.
+it does not give stale-while-revalidate semantics. `"max"` serves each stale entry once more while it
+refreshes, so a page that combines several remote entries can briefly mix a new month with older rows. Only the interim
+COE workflow passes `{ expire: 0 }`, because open pages refresh straight after it runs.
 
 ```typescript
 import {revalidateTag} from "next/cache";
 
-revalidateTag("cars:month:2024-01", { expire: 0 });
+revalidateTag("cars:month:2024-01", "max");
 ```
 
 Trigger this when new monthly data arrives, so only affected caches regenerate.

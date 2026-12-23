@@ -77,9 +77,7 @@ async function revalidateCarsCache(month: string): Promise<void> {
   "use step";
 
   const tags = getCarsMonthlyRevalidationTags(month);
-  // Expire outright rather than "max": pages combine several shared entries,
-  // and stale-while-revalidate would mix the new month with older rows.
   for (const tag of tags) {
-    revalidateTag(tag, { expire: 0 });
+    revalidateTag(tag, "max");
   }
 }

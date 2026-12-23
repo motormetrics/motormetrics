@@ -103,7 +103,7 @@ describe("carsWorkflow", () => {
     );
   });
 
-  it("should expire the ingested month's tags outright", async () => {
+  it("should revalidate the ingested month's tags", async () => {
     vi.mocked(updateCars).mockResolvedValueOnce({
       recordsProcessed: 5,
       table: "cars",
@@ -114,9 +114,7 @@ describe("carsWorkflow", () => {
 
     await carsWorkflow({});
 
-    expect(revalidateTag).toHaveBeenCalledWith("cars:month:2024-02", {
-      expire: 0,
-    });
-    expect(revalidateTag).toHaveBeenCalledWith("cars:year:2024", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("cars:month:2024-02", "max");
+    expect(revalidateTag).toHaveBeenCalledWith("cars:year:2024", "max");
   });
 });
