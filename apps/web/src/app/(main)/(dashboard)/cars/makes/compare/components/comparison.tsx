@@ -64,7 +64,7 @@ interface ComparisonProps {
 
 /**
  * Both makes' figures for the latest month with car data. Each region calls
- * it for itself; the reads are `'use cache'`, so only the first one queries.
+ * it for itself; the reads are cached, so only the first one queries.
  */
 export async function loadComparison(
   names: Promise<ComparisonNames>,

@@ -67,7 +67,7 @@ function tally<T>(
 /**
  * Every figure the report draws for the selected period, month and fuel type.
  * `MakeReport` hands the promise to each section, which awaits it behind its
- * own boundary; the queries are `'use cache'`. Wrapped in React's `cache` so
+ * own boundary; the queries are cached. Wrapped in React's `cache` so
  * the filters and the key numbers, which sit outside the report, share the one
  * computation per request.
  */

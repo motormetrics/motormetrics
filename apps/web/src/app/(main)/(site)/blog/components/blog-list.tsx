@@ -2,9 +2,9 @@
 
 import { Button, Typography } from "@heroui/react";
 import { Segment } from "@heroui-pro/react";
-import type { SelectPost } from "@motormetrics/database/schema";
 import { POST_CATEGORIES } from "@web/app/(main)/(site)/blog/components/post/utils";
 import { PostCard } from "@web/app/(main)/(site)/blog/components/post-card";
+import type { PublishedPost } from "@web/queries/posts";
 import type { PostTrend } from "@web/queries/posts/trends";
 import Link from "next/link";
 import posthog from "posthog-js";
@@ -13,7 +13,7 @@ import { useState } from "react";
 interface BlogListProps {
   /** Every dataType with at least one published post, alphabetical. */
   categories: string[];
-  posts: SelectPost[];
+  posts: PublishedPost[];
   query: string;
   /** The chart for each post's card, keyed by post id. */
   trends: Record<string, PostTrend>;

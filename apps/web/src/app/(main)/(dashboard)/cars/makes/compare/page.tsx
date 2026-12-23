@@ -68,7 +68,7 @@ interface Selection {
  * The makes `?make=` selects. A curated pair in its canonical order redirects
  * to its own page. Called by the metadata and by every region rather than once
  * at the top of the page, so the page component never awaits `searchParams`
- * and the shell stays static; the reads are `'use cache'`.
+ * and the shell stays static; the reads are cached.
  */
 async function resolveSelection(
   searchParams: PageProps["searchParams"],

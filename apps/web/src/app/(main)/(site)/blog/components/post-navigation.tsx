@@ -1,12 +1,12 @@
-import type { SelectPost } from "@motormetrics/database/schema";
 import { FollowLinks } from "@web/app/(main)/(site)/blog/components/follow-links";
 import { PostCard } from "@web/app/(main)/(site)/blog/components/post-card";
 import { SectionHead } from "@web/components/shared/overview";
+import type { PublishedPost } from "@web/queries/posts";
 
 interface PostNavigationProps {
-  next?: SelectPost;
-  post: SelectPost;
-  previous?: SelectPost;
+  next?: PublishedPost;
+  post: PublishedPost;
+  previous?: PublishedPost;
 }
 
 /**
@@ -15,7 +15,7 @@ interface PostNavigationProps {
  */
 export function PostNavigation({ next, post, previous }: PostNavigationProps) {
   const neighbours = [previous, next].filter(
-    (entry): entry is SelectPost => entry !== undefined,
+    (entry): entry is PublishedPost => entry !== undefined,
   );
 
   return (

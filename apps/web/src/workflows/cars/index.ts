@@ -2,7 +2,7 @@ import { redis } from "@motormetrics/utils/redis";
 import { LAST_UPDATED_CARS_KEY } from "@web/config/workflow";
 import { getCarsMonthlyRevalidationTags } from "@web/lib/cache-tags";
 import type { UpdaterResult } from "@web/lib/updater";
-import { getCarsLatestMonth } from "@web/queries/cars/latest-month";
+import { getCarsLatestRecord } from "@web/queries/cars/latest-month";
 import { updateCars } from "@web/workflows/cars/steps/process-data";
 import { emitEvent } from "@web/workflows/shared";
 import { revalidateTag } from "next/cache";
@@ -68,7 +68,9 @@ async function processCarsData(): Promise<UpdaterResult> {
 
 async function getCarsLatestRegistrationMonth(): Promise<string | null> {
   "use step";
-  return getCarsLatestMonth();
+
+  const record = await getCarsLatestRecord();
+  return record?.month ?? null;
 }
 
 async function revalidateCarsCache(month: string): Promise<void> {

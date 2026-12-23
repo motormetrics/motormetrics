@@ -63,7 +63,7 @@ export function getTrendCutoff(latestMonth: string): string {
 export async function getMakeRegistrationStats(): Promise<
   MakeRegistrationStat[]
 > {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag("cars:makes");
 

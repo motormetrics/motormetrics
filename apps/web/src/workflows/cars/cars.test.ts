@@ -11,7 +11,7 @@ vi.mock("@web/workflows/cars/steps/process-data", () => ({
 }));
 
 vi.mock("@web/queries/cars/latest-month", () => ({
-  getCarsLatestMonth: vi.fn(),
+  getCarsLatestRecord: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -46,9 +46,10 @@ vi.mock("workflow", () => ({
 }));
 
 import { redis } from "@motormetrics/utils/redis";
-import { getCarsLatestMonth } from "@web/queries/cars/latest-month";
+import { getCarsLatestRecord } from "@web/queries/cars/latest-month";
 import { carsWorkflow } from "@web/workflows/cars";
 import { updateCars } from "@web/workflows/cars/steps/process-data";
+import { revalidateTag } from "next/cache";
 
 describe("carsWorkflow", () => {
   beforeEach(() => {
@@ -68,7 +69,7 @@ describe("carsWorkflow", () => {
     const result = await carsWorkflow({});
 
     expect(result.message).toBe("No car records processed.");
-    expect(getCarsLatestMonth).not.toHaveBeenCalled();
+    expect(getCarsLatestRecord).not.toHaveBeenCalled();
   });
 
   it("should return message when no car records found", async () => {
@@ -78,7 +79,7 @@ describe("carsWorkflow", () => {
       message: "",
       timestamp: "",
     });
-    vi.mocked(getCarsLatestMonth).mockResolvedValueOnce(null);
+    vi.mocked(getCarsLatestRecord).mockResolvedValueOnce(undefined);
 
     const result = await carsWorkflow({});
 
@@ -92,7 +93,7 @@ describe("carsWorkflow", () => {
       message: "",
       timestamp: "",
     });
-    vi.mocked(getCarsLatestMonth).mockResolvedValueOnce("2024-02");
+    vi.mocked(getCarsLatestRecord).mockResolvedValueOnce({ month: "2024-02" });
 
     await carsWorkflow({});
 
@@ -100,5 +101,20 @@ describe("carsWorkflow", () => {
       "last_updated:cars",
       expect.any(Number),
     );
+  });
+
+  it("should revalidate the ingested month's tags", async () => {
+    vi.mocked(updateCars).mockResolvedValueOnce({
+      recordsProcessed: 5,
+      table: "cars",
+      message: "",
+      timestamp: "",
+    });
+    vi.mocked(getCarsLatestRecord).mockResolvedValueOnce({ month: "2024-02" });
+
+    await carsWorkflow({});
+
+    expect(revalidateTag).toHaveBeenCalledWith("cars:month:2024-02", "max");
+    expect(revalidateTag).toHaveBeenCalledWith("cars:year:2024", "max");
   });
 });

@@ -1,4 +1,3 @@
-import type { SelectPost } from "@motormetrics/database/schema";
 import {
   getMonthlyRegistrationTotals,
   getMonthlyRegistrationTotalsByFuelType,
@@ -6,6 +5,7 @@ import {
 import { getCoeResults } from "@web/queries/coe/historical-results";
 import { getPqpRates } from "@web/queries/coe/pqp/rates";
 import { getDeregistrations } from "@web/queries/deregistrations/all";
+import type { PublishedPost } from "@web/queries/posts";
 import {
   formatMonthLabel,
   formatMonthName,
@@ -128,7 +128,7 @@ const SERIES: Record<string, Series> = {
  * data gets no chart.
  */
 export async function getPostTrends(
-  posts: SelectPost[],
+  posts: PublishedPost[],
 ): Promise<Record<string, PostTrend>> {
   const series = [
     ...new Set(

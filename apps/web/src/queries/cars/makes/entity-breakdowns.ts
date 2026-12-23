@@ -65,7 +65,7 @@ export async function getFuelTypeData(
   fuelType: string,
   month?: string,
 ): Promise<FuelTypeData> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag(`cars:fuel:${fuelType}`, "cars:annual");
   if (month) {

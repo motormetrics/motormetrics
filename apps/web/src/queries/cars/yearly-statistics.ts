@@ -30,7 +30,7 @@ const latestRegistrationYear = async (): Promise<number | null> => {
  * Get yearly registration totals aggregated from monthly data (ascending order for charts)
  */
 export async function getYearlyRegistrations(): Promise<YearlyTotal[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag("cars:annual");
 
@@ -65,7 +65,7 @@ export async function getTopMakesByYear(
   year?: number,
   limit = 8,
 ): Promise<MakeValue[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag("cars:top-makes");
   if (year) {

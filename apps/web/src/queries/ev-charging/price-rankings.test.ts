@@ -8,16 +8,14 @@ import { getEvChargingPriceRankings } from "@web/queries/ev-charging/price-ranki
 import { getEvChargingSnapshot } from "@web/queries/ev-charging/snapshot";
 
 const records = [
-  connector({ evCpId: "A", locationId: "L1", stationName: "Beta", price: 0.7 }),
-  connector({ evCpId: "B", locationId: "L1", price: 0.65 }),
+  connector({ locationId: "L1", stationName: "Beta", price: 0.7 }),
+  connector({ locationId: "L1", price: 0.65 }),
   connector({
-    evCpId: "C",
     locationId: "L2",
     stationName: "Alpha",
     price: 0.7,
   }),
   connector({
-    evCpId: "D",
     locationId: "L3",
     stationName: "Fast",
     powerRating: "DC",
@@ -25,27 +23,24 @@ const records = [
     price: 0.5,
   }),
   connector({
-    evCpId: "E",
     locationId: "L3",
     powerRating: "DC",
     chargingSpeedKw: 50,
     price: 0.55,
   }),
   connector({
-    evCpId: "F",
     locationId: "L4",
     stationName: "Hourly",
     price: 3,
     priceType: "$/h",
   }),
   connector({
-    evCpId: "G",
     locationId: "L5",
     stationName: "East",
     postalCode: "520618",
     price: 0.9,
   }),
-  connector({ evCpId: "H", locationId: "L6", price: null }),
+  connector({ locationId: "L6", price: null }),
 ];
 
 describe("getEvChargingPriceRankings", () => {
@@ -111,7 +106,7 @@ describe("getEvChargingPriceRankings", () => {
   it("should tolerate connectors without a speed", async () => {
     vi.mocked(getEvChargingSnapshot).mockResolvedValueOnce({
       observedAt: null,
-      records: [connector({ evCpId: "A", chargingSpeedKw: null })],
+      records: [connector({ chargingSpeedKw: null })],
     });
 
     const [row] = await getEvChargingPriceRankings({

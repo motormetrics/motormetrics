@@ -27,9 +27,9 @@ export async function getExercisePair(month?: string): Promise<{
   current: ExerciseRows | null;
   previous: ExerciseRows | null;
 }> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
-  cacheTag("coe:exercises", month ? `coe:month:${month}` : "coe:latest");
+  cacheTag("coe:results", month ? `coe:month:${month}` : "coe:latest");
 
   const recent = await db
     .selectDistinct({
@@ -99,7 +99,7 @@ export interface CategoryExercise {
 export async function getCategoryExercises(
   category: COECategory,
 ): Promise<CategoryExercise[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag(`coe:category:${category}`, "coe:results");
 

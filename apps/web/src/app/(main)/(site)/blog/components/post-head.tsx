@@ -1,5 +1,4 @@
 import { Typography } from "@heroui/react";
-import type { SelectPost } from "@motormetrics/database/schema";
 import {
   type Highlight,
   KeyHighlights,
@@ -8,6 +7,7 @@ import { getCategoryConfig } from "@web/app/(main)/(site)/blog/components/post/u
 import { ViewCounter } from "@web/app/(main)/(site)/blog/components/view-counter";
 import { HeadGrid } from "@web/components/shared/head-grid";
 import { SharePill } from "@web/components/shared/share-pill";
+import type { PublishedPost } from "@web/queries/posts";
 import { formatMonthLabel } from "@web/utils/dates/format-month";
 import Link from "next/link";
 
@@ -27,7 +27,7 @@ export function PostHead({
   initialViewCount: number;
   /** The excerpt, unless the body already opens with it. */
   lede: string | null;
-  post: SelectPost;
+  post: PublishedPost;
   publishedAt: Date;
   readingTimeText: string;
 }) {

@@ -1,5 +1,5 @@
-import type { SelectPost } from "@motormetrics/database/schema";
 import { BlogList } from "@web/app/(main)/(site)/blog/components/blog-list";
+import type { PublishedPost } from "@web/queries/posts";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 
@@ -23,11 +23,10 @@ vi.mock("posthog-js", () => ({
   default: { capture: vi.fn() },
 }));
 
-const makePost = (index: number, dataType: string): SelectPost => ({
+const makePost = (index: number, dataType: string): PublishedPost => ({
   content: "Body",
   createdAt: new Date(2026, 0, index + 1),
   dataType,
-  embedding: null,
   excerpt: null,
   heroImage: null,
   highlights: null,

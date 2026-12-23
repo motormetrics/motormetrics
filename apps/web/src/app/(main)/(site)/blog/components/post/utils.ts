@@ -1,4 +1,4 @@
-import type { SelectPost } from "@motormetrics/database/schema";
+import type { PublishedPost } from "@web/queries/posts";
 import readingTime from "reading-time";
 
 /**
@@ -70,11 +70,11 @@ const defaultCategory = {
  * schema.org articleSection. Was a cars-or-COE ternary, which labelled every
  * deregistrations and electric-vehicles post "COE Bidding" for Google.
  */
-export const getArticleSection = (post: SelectPost): string =>
+export const getArticleSection = (post: PublishedPost): string =>
   POST_CATEGORIES[post.dataType as PostCategoryKey]?.articleSection ??
   "Market Analysis";
 
-export const getCategoryConfig = (post: SelectPost) => {
+export const getCategoryConfig = (post: PublishedPost) => {
   // Use top-level dataType field (flattened schema)
   return categoryConfig[post.dataType ?? "default"] || defaultCategory;
 };
@@ -83,5 +83,5 @@ export const getCategoryConfig = (post: SelectPost) => {
  * Minutes to read, counted from the body — the same figure the post head
  * shows, so a card and the post it opens never disagree.
  */
-export const getReadingTime = (post: SelectPost): number =>
+export const getReadingTime = (post: PublishedPost): number =>
   Math.max(1, Math.ceil(readingTime(post.content).minutes));
