@@ -68,6 +68,8 @@ Cache until the next deployment or `revalidateTag()`.
   ingest. Use the uncached `getCarsLatestRecord()` and `getCOELatestRecord()`.
 - Do not cache a fallback for a failed read inside a remote entry, or every visitor gets the fallback until the tag is
   revalidated. `loadMakeRows` joins the logos outside its cached totals for this reason.
+- Check free text from the URL against known values before passing it to a remote query. Each distinct argument is a
+  lasting shared entry, so junk values would fill the cache.
 - `/cars/deregistrations` and `/blog` still make plain `"use cache"` reads at request time.
 
 **Why "max" (30-day stale/revalidate, 1-year expire)**: data updates monthly, so this yields ~2 regenerations/month

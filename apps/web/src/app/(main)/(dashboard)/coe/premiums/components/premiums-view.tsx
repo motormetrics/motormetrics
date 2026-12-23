@@ -1,6 +1,10 @@
 import { toCategory } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/coe/premiums/search-params";
-import { getCategoryExercises, getExercisePair } from "@web/queries/coe";
+import {
+  getCategoryExercises,
+  getCoeMonths,
+  getExercisePair,
+} from "@web/queries/coe";
 import type { COECategory } from "@web/types";
 import { cacheLife, cacheTag } from "next/cache";
 import type { SearchParams } from "nuqs/server";
@@ -29,6 +33,20 @@ async function getPremiumExercises(category: COECategory, month?: string) {
 }
 
 /**
+ * The latest month with results at or before the requested one, which is the
+ * month `getExercisePair` would read anyway. The URL can hold any text, and
+ * each distinct argument is a lasting entry in the shared cache.
+ */
+async function resolveMonth(requested: string | null) {
+  if (!requested) {
+    return undefined;
+  }
+
+  const months = await getCoeMonths();
+  return months.find(({ month }) => month <= requested)?.month;
+}
+
+/**
  * Everything the page's dynamic parts derive from: the selection in the URL,
  * the selected exercise, and the category's series truncated to it. Cached per
  * request so each part that awaits the URL shares one load.
@@ -37,14 +55,14 @@ export const loadPremiumsView = cache(
   async (searchParams: Promise<SearchParams>) => {
     const {
       category: categoryKey,
-      month,
+      month: requestedMonth,
       range,
     } = await loadSearchParams(searchParams);
     const category = toCategory(categoryKey);
 
     const { allExercises, current, previous } = await getPremiumExercises(
       category,
-      month ?? undefined,
+      await resolveMonth(requestedMonth),
     );
     if (!current) {
       return null;
