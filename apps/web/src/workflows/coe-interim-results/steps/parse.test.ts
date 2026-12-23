@@ -131,6 +131,24 @@ describe("parseClosingResults", () => {
     });
   });
 
+  it("should be finalising while LTA shows provisional prices", () => {
+    // The layout recorded after the 23 December 2026 close: no results
+    // heading, no successful bids.
+    const provisional = `<main>
+      <p>NOVEMBER 2026 2nd Open Bidding Exercise has ended on 18/11/2026 16:00:00 hrs<br/>Results are being finalised</p>
+      <h3>Bidding status as at 18/11/2026 16:33:50 hrs</h3>
+      <table><tbody>
+        <tr><th colspan="2">Category</th><th>Current COE Price ($)</th><th>Quota</th><th>Bids Received</th></tr>
+        ${quotaRows.map(([letter, quota, price]) => `<tr><td>${letter}</td><td>DESCRIPTION</td>${cells([price, quota, "1,464"])}</tr>`).join("")}
+      </tbody></table>
+    </main>`;
+
+    expect(parseClosingResults(provisional, TODAY)).toEqual({
+      status: "finalising",
+      endedOn: "2026-11-18",
+    });
+  });
+
   it("should not have ended when the page has no closing heading", () => {
     expect(parseClosingResults(page({ ended: null }), TODAY)).toEqual({
       status: "not-ended",
@@ -142,6 +160,12 @@ describe("parseClosingResults", () => {
     [
       "a results heading for another exercise",
       page({ results: "Results for NOVEMBER 2026 1st Open Bidding Exercise" }),
+      TODAY,
+      "results-heading",
+    ],
+    [
+      "a missing results heading",
+      page({ results: "" }),
       TODAY,
       "results-heading",
     ],

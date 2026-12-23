@@ -163,6 +163,28 @@ describe("CoeResultsLive", () => {
     await pollUntil(() => expect(refresh).toHaveBeenCalledOnce());
   });
 
+  it("should stop asking when the revalidation never comes", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json(PENDING, { status: 200 }));
+    await renderAndListen();
+
+    // The first answer, then 24 polls.
+    await vi.waitFor(
+      async () => {
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(fetchMock).toHaveBeenCalledTimes(25);
+      },
+      { interval: 5, timeout: 5_000 },
+    );
+    for (let poll = 0; poll < 5; poll += 1) {
+      await vi.advanceTimersByTimeAsync(5_000);
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(25);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("should listen on nested COE pages", async () => {
     state.pathname = "/coe/results";
     respondWith(LIVE);
@@ -214,7 +236,7 @@ describe("CoeResultsLive", () => {
     respondWith(LIVE);
     await renderAndSubscribe();
 
-    await vi.advanceTimersByTimeAsync(45 * 60 * 1000);
+    await vi.advanceTimersByTimeAsync(120 * 60 * 1000);
 
     expect(realtime.subscription.unsubscribe).toHaveBeenCalled();
     expect(realtime.client.close).toHaveBeenCalled();
@@ -245,7 +267,7 @@ describe("CoeResultsLive", () => {
   });
 
   it.each([
-    ["outside the window", "/coe", "16:45", "2026-11-18"],
+    ["outside the window", "/coe", "18:00", "2026-11-18"],
     ["at the weekend", "/coe", "16:00", "2026-11-21"],
     ["on a page without COE results", "/cars", "16:00", "2026-11-18"],
   ])("should do nothing %s", async (_, pathname, time, date) => {

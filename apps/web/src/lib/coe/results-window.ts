@@ -1,12 +1,12 @@
 /**
  * The weekday afternoon window in which COE pages listen for same-day results:
- * 15:55–16:45 SGT, around the 16:00 close and the five scheduled runs of
- * `coeInterimResultsWorkflow` (16:05–16:45). Singapore has no daylight saving,
- * so the window is a fixed 07:55–08:45 UTC, on the same calendar date in both
- * zones.
+ * 15:55–18:00 SGT, around the 16:00 close and the scheduled runs of
+ * `coeInterimResultsWorkflow` (16:05–17:55), with time for the last run to
+ * finish. Singapore has no daylight saving, so the window is a fixed
+ * 07:55–10:00 UTC, on the same calendar date in both zones.
  */
 const START_UTC = { hours: 7, minutes: 55 };
-const END_UTC = { hours: 8, minutes: 45 };
+const END_UTC = { hours: 10, minutes: 0 };
 
 export interface ResultsWindow {
   /** Window start, as Unix milliseconds. */

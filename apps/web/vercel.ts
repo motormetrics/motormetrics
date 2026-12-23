@@ -53,11 +53,12 @@ export const config: VercelConfig = {
   // vercel.json, and rejects the array that @vercel/config 0.9.0 types it
   // as, so the object is cast to that type.
   schedules: {
-    // Same-day COE results, every 10 minutes from 16:05 to 16:45 on
-    // weekdays, after the 16:00 bidding close. On other days the run is a
-    // no-op. Keep the window in step with lib/coe/results-window.ts.
+    // Same-day COE results, every 10 minutes from 16:05 to 17:55 on
+    // weekdays, after the 16:00 bidding close: LTA can take more than 45
+    // minutes to finalise. On other days the run is a no-op. Keep the window
+    // in step with lib/coe/results-window.ts.
     "coe-interim-results": {
-      schedule: "5-45/10 16 * * 1-5",
+      schedule: "5-55/10 16-17 * * 1-5",
       timezone: "Asia/Singapore",
       path: "/api/workflows/coe-interim-results",
       requestMethod: "GET",

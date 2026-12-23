@@ -9,11 +9,14 @@ import type { COEResult } from "@web/types";
  *   layout change that drops the heading also lands here.
  * - `stale`: the latest exercise ended before `today`, which is the page on
  *   every weekday that is not a results day.
+ * - `finalising`: the exercise ended today, but LTA has not confirmed the
+ *   results. The page shows provisional prices without successful bids.
  * - `closed`: the exercise ended today, with its results.
  */
 export type ClosingResults =
   | { status: "not-ended" }
   | { status: "stale"; endedOn: string }
+  | { status: "finalising"; endedOn: string }
   | {
       status: "closed";
       endedOn: string;
@@ -55,6 +58,7 @@ const CATEGORIES = ["A", "B", "C", "D", "E"] as const;
 
 const ENDED_HEADING =
   /([A-Z]+) (\d{4}) (1st|2nd) Open Bidding Exercise has ended on (\d{2})\/(\d{2})\/(\d{4})/i;
+const FINALISING_NOTICE = /Results are being finalised/i;
 const RESULTS_HEADING =
   /Results for ([A-Z]+) (\d{4}) (1st|2nd) Open Bidding Exercise/i;
 
@@ -149,9 +153,9 @@ const readCategoryTable = (
  * Reads the closing results of the latest COE open bidding exercise from the
  * OneMotoring page. `today` is the SGT date as `YYYY-MM-DD`.
  *
- * Fails closed: once the page says an exercise has ended today, any heading,
- * table or number that does not check out throws `ClosingResultsParseError`
- * rather than returning partial results.
+ * Fails closed: once the page says an exercise has ended today and is not
+ * still being finalised, any heading, table or number that does not check out
+ * throws `ClosingResultsParseError` rather than returning partial results.
  */
 export const parseClosingResults = (
   html: string,
@@ -186,6 +190,9 @@ export const parseClosingResults = (
   }
 
   const resultsHeading = RESULTS_HEADING.exec(text);
+  if (!resultsHeading && FINALISING_NOTICE.test(text)) {
+    return { status: "finalising", endedOn };
+  }
   if (
     !resultsHeading ||
     resultsHeading[1].toUpperCase() !== endedMonthName.toUpperCase() ||

@@ -6,15 +6,15 @@ const sgt = (time: string, date = "2026-11-18") =>
   new Date(`${date}T${time}:00+08:00`);
 
 describe("getResultsWindow", () => {
-  it("should return 15:55–16:45 SGT on a weekday", () => {
+  it("should return 15:55–18:00 SGT on a weekday", () => {
     expect(getResultsWindow(sgt("09:00"))).toEqual({
       start: sgt("15:55").getTime(),
-      end: sgt("16:45").getTime(),
+      end: sgt("18:00").getTime(),
     });
   });
 
   it("should return nothing once the window has ended", () => {
-    expect(getResultsWindow(sgt("16:45"))).toBeNull();
+    expect(getResultsWindow(sgt("18:00"))).toBeNull();
     expect(getResultsWindow(sgt("23:00"))).toBeNull();
   });
 

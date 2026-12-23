@@ -12,6 +12,13 @@ const COE_RESULTS_ROUTE_PATTERN = /^\/$|^\/coe(?:\/|$)/;
 /** How often to ask again while the stored results wait for revalidation. */
 const PENDING_POLL_MS = 5_000;
 
+/**
+ * How many times to ask before giving up (two minutes). Revalidation takes
+ * seconds; longer means it failed, or the rows are yesterday's and still wait
+ * for the CSV to replace them.
+ */
+const MAX_PENDING_POLLS = 24;
+
 /** The route's answer, or `null` when there is nothing to watch. */
 const fetchLiveState = async (): Promise<CoeLiveState | null> => {
   const response = await fetch("/api/coe/live", { cache: "no-store" });
@@ -21,7 +28,7 @@ const fetchLiveState = async (): Promise<CoeLiveState | null> => {
 /**
  * Refreshes a COE page once when the day's results are servable.
  *
- * Only during the weekday results window (15:55–16:45 SGT) does it ask
+ * Only during the weekday results window (15:55–18:00 SGT) does it ask
  * `/api/coe/live` what to do. Before the results land it opens a Neon Realtime
  * subscription on `coe_interim_results`; once rows arrive, it waits until the
  * route reports the COE cache revalidated, then refreshes so server components
@@ -42,6 +49,7 @@ export function CoeResultsLive() {
 
     let closed = false;
     let pollTimer: ReturnType<typeof setTimeout> | undefined;
+    let pendingPolls = 0;
     let closeSubscription = () => {};
     const close = () => {
       closed = true;
@@ -70,7 +78,8 @@ export function CoeResultsLive() {
         }
         return;
       }
-      if (state?.status === "pending") {
+      if (state?.status === "pending" && pendingPolls < MAX_PENDING_POLLS) {
+        pendingPolls += 1;
         pollTimer = setTimeout(() => {
           fetchLiveState()
             .then((next) => awaitReady(next, stale))
@@ -79,7 +88,8 @@ export function CoeResultsLive() {
         return;
       }
       // A fresh sealed query or a 204 here means the rows vanished or the
-      // window closed; there is nothing left to refresh for.
+      // window closed, and running out of polls means no revalidation is
+      // coming; there is nothing left to refresh for.
       close();
     };
 

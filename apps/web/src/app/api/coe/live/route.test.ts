@@ -66,7 +66,7 @@ describe("GET /api/coe/live", () => {
 
   it.each([
     ["before the window", "15:50", "2026-11-18"],
-    ["after the window", "16:45", "2026-11-18"],
+    ["after the window", "18:00", "2026-11-18"],
     ["at the weekend", "16:00", "2026-11-21"],
   ])("should return 204 %s", async (_, time, date) => {
     at(time, date);

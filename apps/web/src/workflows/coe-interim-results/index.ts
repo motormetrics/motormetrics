@@ -26,8 +26,9 @@ interface CoeInterimResultsWorkflowResult {
  * Runs from a Vercel schedule on weekday afternoons. When the OneMotoring page
  * shows an exercise that closed today, it stores the results in
  * `coe_interim_results` until `coeWorkflow` loads the DataMall CSV the next
- * day and evicts them. On any other day the page shows an older exercise and
- * the run is a no-op.
+ * day and evicts them. While LTA is still finalising, the run is a no-op and
+ * the next one tries again. On any other day the page shows an older exercise
+ * and the run is a no-op too.
  */
 export async function coeInterimResultsWorkflow(): Promise<CoeInterimResultsWorkflowResult> {
   "use workflow";
@@ -41,6 +42,11 @@ export async function coeInterimResultsWorkflow(): Promise<CoeInterimResultsWork
   if (closing.status === "stale") {
     return {
       message: `[COE INTERIM] Latest exercise closed on ${closing.endedOn}, not today. Skipped.`,
+    };
+  }
+  if (closing.status === "finalising") {
+    return {
+      message: "[COE INTERIM] LTA is still finalising the results. Skipped.",
     };
   }
 

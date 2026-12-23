@@ -115,6 +115,18 @@ describe("coeInterimResultsWorkflow", () => {
     expect(reportParseFailure).not.toHaveBeenCalled();
   });
 
+  it("should skip without reporting while LTA is finalising", async () => {
+    servePage(
+      "<p>NOVEMBER 2026 2nd Open Bidding Exercise has ended on 18/11/2026 16:00:00 hrs</p><p>Results are being finalised</p>",
+    );
+
+    const result = await coeInterimResultsWorkflow();
+
+    expect(result.message).toContain("still finalising");
+    expect(storeInterimResults).not.toHaveBeenCalled();
+    expect(reportParseFailure).not.toHaveBeenCalled();
+  });
+
   it("should report and fail fatally when the page cannot be read", async () => {
     servePage(page("18/11/2026", letters.slice(0, 4).map(row).join("")));
 
