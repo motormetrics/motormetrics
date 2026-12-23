@@ -128,7 +128,14 @@ export async function getMakeRegistrationStats(
     {},
   );
 
-  return annualRows.map((row) => {
+  // Makes registered in the rolling 12 months but not yet this year keep a row
+  // with a zero count, so a 12-month total built from `trend` includes them.
+  const annualMakes = new Set(annualRows.map((row) => row.make));
+  const trendOnlyRows = Object.keys(trendByMake)
+    .filter((make) => !annualMakes.has(make))
+    .map((make) => ({ make, count: 0 }));
+
+  return [...annualRows, ...trendOnlyRows].map((row) => {
     const prev = prevYearByMake[row.make];
     const yoyChange =
       prev !== undefined && prev > 0 ? ((row.count - prev) / prev) * 100 : null;
