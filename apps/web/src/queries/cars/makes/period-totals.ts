@@ -45,7 +45,9 @@ async function getRegistrationLines(
 ): Promise<RegistrationLine[]> {
   "use cache: remote";
   cacheLife("max");
-  cacheTag("cars:makes");
+  // Every tag a slice below carries for all makes, so revalidating one of them
+  // rebuilds this entry too and not just the slice.
+  cacheTag("cars:makes", "cars:monthly-totals", "cars:annual");
 
   const rows = await db
     .select({

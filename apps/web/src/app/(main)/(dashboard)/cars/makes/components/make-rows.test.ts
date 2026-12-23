@@ -193,7 +193,7 @@ describe("buildTotalsFromFuelRows", () => {
     { count: 7, fuelType: "Electric", make: "BYD", month: "2024-11" },
     { count: 20, fuelType: "Electric", make: "BYD", month: "2025-01" },
     { count: 30, fuelType: "Electric", make: "BYD", month: "2025-02" },
-    // Returned by the same wildcard query but a different fuel type.
+    // A different fuel type, which arrives in the same rows.
     {
       count: 99,
       fuelType: "Electric (Plug-In)",
@@ -203,7 +203,7 @@ describe("buildTotalsFromFuelRows", () => {
     { count: 5, fuelType: "Electric", make: "TESLA", month: "2025-02" },
   ];
 
-  it("should ignore rows whose fuel type only matched the sql wildcard", () => {
+  it("should ignore rows of other fuel types", () => {
     const totals = buildTotalsFromFuelRows(rows, isElectric, "2025-02", "ytd");
     const byd = totals.find((item) => item.make === "BYD");
 

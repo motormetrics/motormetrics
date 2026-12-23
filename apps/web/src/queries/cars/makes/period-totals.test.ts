@@ -42,7 +42,11 @@ describe("make period totals", () => {
       expect(result).toEqual(expect.arrayContaining(rows));
       expect(monthLimits()).toEqual([["2024-03"]]);
       expect(cacheLifeMock).toHaveBeenCalledWith("max");
-      expect(cacheTagMock).toHaveBeenCalledWith("cars:makes");
+      expect(cacheTagMock).toHaveBeenCalledWith(
+        "cars:makes",
+        "cars:monthly-totals",
+        "cars:annual",
+      );
     });
 
     it("should drop cells with no registrations", async () => {

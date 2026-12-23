@@ -20,7 +20,9 @@ const revalidateBodySchema = z.object({
  * - cars:fuel:{fuelType}   - Fuel type data (e.g., cars:fuel:electric)
  * - cars:vehicle:{type}    - Vehicle type data (e.g., cars:vehicle:saloon)
  * - cars:category:{cat}    - Category data (e.g., cars:category:saloon)
- * - cars:makes             - All makes list
+ * - cars:makes             - All makes list, and the shared entry the makes
+ *                            pages cut their figures from. Send it along with
+ *                            cars:make or cars:fuel, which only reach a slice
  * - cars:months            - Available months list
  * - cars:annual            - Yearly registration totals
  *
