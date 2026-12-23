@@ -33,6 +33,9 @@ export const updateEvChargingPoints = () =>
       columnMapping: {
         "EV Charger Registration Code": "registrationCode",
         "No. of Charging Outlets": "outlets",
+        // LTA's Nov 2026 file misspells `evCpId` with a lowercase L. The correct
+        // spelling needs no entry, so both versions of the header work.
+        evCpld: "evCpId",
         "charging Speed": "chargingSpeedKw",
         PostalCode: "postalCode",
         "Block/House No": "blockHouseNo",
