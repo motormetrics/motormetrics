@@ -1,6 +1,6 @@
 "use client";
 
-import { SearchField, Typography } from "@heroui/react";
+import { Button, SearchField, Typography } from "@heroui/react";
 import { serializeCompareSearchParams } from "@web/app/(main)/(dashboard)/cars/makes/compare/search-params";
 import {
   BarHeader,
@@ -12,6 +12,10 @@ import { makesSearchParams } from "@web/app/(main)/(dashboard)/cars/makes/search
 import { MakeAvatar } from "@web/components/shared/make-avatar";
 import Link from "next/link";
 import { useQueryState } from "nuqs";
+import { useRef, useState } from "react";
+
+/** Rows shown before the reader asks for the rest. */
+const COLLAPSED_ROWS = 10;
 
 export interface MakeListRow {
   /** "+12.3%", or a dash when the change is withheld. */
@@ -61,9 +65,10 @@ export function MakeSearchField({
 }
 
 /**
- * The ranked list of makes with its search. The search filters what is
- * already in the page as the reader types, so it stays a shallow `?q=` update
- * with no round trip.
+ * The ranked list of makes with its search, cut to its first ten rows with a
+ * button to show the rest. The search filters what is already in the page as
+ * the reader types, so it stays a shallow `?q=` update with no round trip. It
+ * looks through every make and always shows all its matches.
  *
  * Every make's name is a plain link to that make's own page, one cached page
  * per make, or a button into the comparison while a second make is being
@@ -78,17 +83,31 @@ export function MakeList({
   rows: readonly MakeListRow[];
 }) {
   const [query, setQuery] = useQueryState("q", makesSearchParams.q);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
   const needle = query.trim().toLowerCase();
-  const shown = needle
+  const matches = needle
     ? rows.filter(
         (row) =>
           row.make.toLowerCase().includes(needle) || row.slug.includes(needle),
       )
     : rows;
+  const canCollapse = !needle && rows.length > COLLAPSED_ROWS;
+  const shown =
+    canCollapse && !isExpanded ? matches.slice(0, COLLAPSED_ROWS) : matches;
   const leader = Math.max(...rows.map((row) => row.count), 1);
 
+  const toggleRows = () => {
+    // The rows that go are above the button, so without this the reader would
+    // be left far down the page.
+    if (isExpanded) {
+      listRef.current?.scrollIntoView();
+    }
+    setIsExpanded(!isExpanded);
+  };
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex scroll-mt-4 flex-col gap-4" ref={listRef}>
       <div className="flex flex-wrap items-center gap-4">
         <MakeSearchField
           onChange={(value) => setQuery(value || null)}
@@ -96,7 +115,7 @@ export function MakeList({
         />
         <span className="text-muted text-sm tabular-nums" role="status">
           {needle
-            ? `${shown.length} of ${rows.length} makes shown`
+            ? `${matches.length} of ${rows.length} makes shown`
             : `${rows.length} ${rows.length === 1 ? "make" : "makes"}`}
         </span>
         <div className="flex items-center gap-2 md:ml-auto">
@@ -150,6 +169,18 @@ export function MakeList({
           No make matches “{query}”. Try part of the name, such as “Merc”.
         </Typography.Paragraph>
       )}
+
+      {canCollapse ? (
+        <Button
+          aria-expanded={isExpanded}
+          className="self-start"
+          onPress={toggleRows}
+          size="sm"
+          variant="outline"
+        >
+          {isExpanded ? "Show fewer" : `Show all ${rows.length} makes`}
+        </Button>
+      ) : null}
     </div>
   );
 }

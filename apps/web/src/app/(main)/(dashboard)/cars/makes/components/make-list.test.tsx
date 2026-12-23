@@ -44,10 +44,16 @@ const row = (make: string, slug: string, compareWith?: string) =>
     slug,
   }) satisfies MakeListRow;
 
-const renderList = (rows: MakeListRow[]) =>
+const renderList = (rows: MakeListRow[], searchParams = "") =>
   render(<MakeList changeHeading="On 2025" rows={rows} />, {
-    wrapper: withNuqsTestingAdapter({ rateLimitFactor: 0 }),
+    wrapper: withNuqsTestingAdapter({ rateLimitFactor: 0, searchParams }),
   });
+
+/** "Make 1" to "Make n", in rank order. */
+const manyRows = (count: number) =>
+  Array.from({ length: count }, (_, index) =>
+    row(`Make ${index + 1}`, `make-${index + 1}`),
+  );
 
 /** The URL a GET form submission opens, captured instead of navigating. */
 function captureSubmit() {
@@ -117,5 +123,55 @@ describe("MakeList", () => {
         "/cars/makes/compare?make=bmw&make=toyota",
       ]),
     );
+  });
+
+  it("should show the first ten makes until the rest are asked for", async () => {
+    const screen = await renderList(manyRows(12));
+
+    await expect
+      .element(screen.getByRole("status"))
+      .toHaveTextContent("12 makes");
+    expect(screen.getByRole("link").all()).toHaveLength(10);
+
+    await screen.getByRole("button", { name: "Show all 12 makes" }).click();
+    await expect
+      .element(screen.getByRole("link", { name: "Make 12" }))
+      .toBeVisible();
+    expect(screen.getByRole("link").all()).toHaveLength(12);
+
+    await screen.getByRole("button", { name: "Show fewer" }).click();
+    await vi.waitFor(() =>
+      expect(screen.getByRole("link").all()).toHaveLength(10),
+    );
+  });
+
+  it("should return to the top of the list when it is folded", async () => {
+    const screen = await renderList(manyRows(80));
+
+    await screen.getByRole("button", { name: "Show all 80 makes" }).click();
+    await screen.getByRole("button", { name: "Show fewer" }).click();
+
+    await expect
+      .element(screen.getByRole("link", { name: "Make 1", exact: true }))
+      .toBeInViewport();
+  });
+
+  it("should offer no button when ten makes or fewer are listed", async () => {
+    const screen = await renderList(manyRows(10));
+
+    await expect
+      .element(screen.getByRole("link", { name: "Make 10" }))
+      .toBeVisible();
+    expect(screen.getByRole("button", { name: /Show/ }).all()).toEqual([]);
+  });
+
+  it("should search every make and never cut the matches", async () => {
+    const screen = await renderList(manyRows(12), "?q=make");
+
+    await expect
+      .element(screen.getByText("12 of 12 makes shown"))
+      .toBeVisible();
+    expect(screen.getByRole("link").all()).toHaveLength(12);
+    expect(screen.getByRole("button", { name: /Show/ }).all()).toEqual([]);
   });
 });
