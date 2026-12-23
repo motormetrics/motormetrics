@@ -54,10 +54,17 @@ export interface ReportProps {
 export const loadRegistrationsReport = cache(
   async (searchParams: Promise<SearchParams>) => {
     const {
-      fuelType,
+      fuelType: requestedFuelType,
       month: parsedMonth,
       range,
     } = await loadSearchParams(searchParams);
+    // The URL can hold any text, and each distinct fuel type queried is a
+    // lasting entry in the shared cache, so only LTA's own values count.
+    const fuelType = requestedFuelType
+      ? ((await getDistinctFuelTypes()).find(
+          (row) => row.fuelType === requestedFuelType,
+        )?.fuelType ?? null)
+      : null;
     const [{ month }, yearlyTotals, history] = await Promise.all([
       getMonthOrLatest(parsedMonth, "cars"),
       getYearlyRegistrations(),

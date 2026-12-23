@@ -1,11 +1,29 @@
 import { toCategory } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/coe/premiums/search-params";
-import { getCategoryExercises, getExercisePair } from "@web/queries/coe";
+import {
+  getCategoryExercises,
+  getCoeMonths,
+  getExercisePair,
+} from "@web/queries/coe";
 import type { SearchParams } from "nuqs/server";
 import { cache, Suspense } from "react";
 
 export interface PremiumsPageProps {
   searchParams: Promise<SearchParams>;
+}
+
+/**
+ * The latest month with results at or before the requested one, which is the
+ * month `getExercisePair` would read anyway. The URL can hold any text, and
+ * each distinct argument is a lasting entry in the shared cache.
+ */
+async function resolveMonth(requested: string | null) {
+  if (!requested) {
+    return undefined;
+  }
+
+  const months = await getCoeMonths();
+  return months.find(({ month }) => month <= requested)?.month;
 }
 
 /**
@@ -17,13 +35,13 @@ export const loadPremiumsView = cache(
   async (searchParams: Promise<SearchParams>) => {
     const {
       category: categoryKey,
-      month,
+      month: requestedMonth,
       range,
     } = await loadSearchParams(searchParams);
     const category = toCategory(categoryKey);
 
     const [{ current, previous }, allExercises] = await Promise.all([
-      getExercisePair(month ?? undefined),
+      resolveMonth(requestedMonth).then(getExercisePair),
       getCategoryExercises(category),
     ]);
     if (!current) {
