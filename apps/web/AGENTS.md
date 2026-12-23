@@ -76,7 +76,7 @@ these without a reason; the cost is CPU, not staleness.
 
 **Revalidation gotcha**: in Next.js 16 `revalidateTag()` requires a second argument naming the cache profile. Omitting
 it does not give stale-while-revalidate semantics. `"max"` serves each stale entry once more, so where a page combines
-several remote entries (cars, COE, vehicle population) the workflow passes `{ expire: 0 }` instead; otherwise the new
+several remote entries (cars, COE, vehicle population, live EV charging) the workflow passes `{ expire: 0 }` instead; otherwise the new
 month mixes with older rows.
 
 ```typescript

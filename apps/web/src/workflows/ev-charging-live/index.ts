@@ -65,7 +65,9 @@ export async function evChargingLiveWorkflow(): Promise<{ message: string }> {
 
 async function revalidateEvChargingLiveCache(): Promise<void> {
   "use step";
-  revalidateTag(EV_CHARGING_LIVE_CACHE_TAG, "max");
+  // Expire outright rather than "max": each district is its own entry, and
+  // stale-while-revalidate would serve a quiet one from its last visit.
+  revalidateTag(EV_CHARGING_LIVE_CACHE_TAG, { expire: 0 });
 }
 
 async function ingestSnapshot(): Promise<IngestResult> {
