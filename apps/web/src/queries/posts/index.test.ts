@@ -1,4 +1,4 @@
-import { dbMock, queueSelect, resetDbMocks } from "@web/queries/test-utils";
+import { queueSelect, resetDbMocks } from "@web/queries/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { generateQueryEmbeddingMock } = vi.hoisted(() => ({
@@ -9,49 +9,28 @@ vi.mock("@motormetrics/ai/embedding", () => ({
   generateQueryEmbedding: generateQueryEmbeddingMock,
 }));
 
-import { searchPosts } from ".";
+import { getSimilarPostIds } from ".";
 
-describe("searchPosts", () => {
+describe("getSimilarPostIds", () => {
   beforeEach(() => {
     resetDbMocks();
     generateQueryEmbeddingMock.mockReset();
     generateQueryEmbeddingMock.mockResolvedValue([0.1, 0.2, 0.3]);
   });
 
-  it("should return keyword matches without generating an embedding", async () => {
-    queueSelect([{ id: "keyword-post", title: "Electric cars" }]);
+  it("should return the ids in the order the database ranks them", async () => {
+    queueSelect([{ id: "closest" }, { id: "next" }]);
 
-    await expect(searchPosts("electric")).resolves.toEqual([
-      { id: "keyword-post", title: "Electric cars" },
-    ]);
-    expect(generateQueryEmbeddingMock).not.toHaveBeenCalled();
-  });
-
-  it("should not select the embedding column", async () => {
-    queueSelect([], []);
-
-    await searchPosts("battery vehicle trends");
-
-    expect(dbMock.select).toHaveBeenCalledTimes(2);
-    expect(dbMock.select).not.toHaveBeenCalledWith();
-    expect(dbMock.select).not.toHaveBeenCalledWith(
-      expect.objectContaining({ embedding: expect.anything() }),
-    );
-  });
-
-  it("should use the Gemini 2 query embedding for semantic fallback", async () => {
-    queueSelect([], [{ id: "semantic-post", title: "EV market share" }]);
-
-    await expect(searchPosts("battery vehicle trends")).resolves.toEqual([
-      { id: "semantic-post", title: "EV market share" },
+    await expect(getSimilarPostIds("battery vehicle trends")).resolves.toEqual([
+      "closest",
+      "next",
     ]);
     expect(generateQueryEmbeddingMock).toHaveBeenCalledWith(
       "battery vehicle trends",
     );
   });
 
-  it("should degrade gracefully when query embedding generation fails", async () => {
-    queueSelect([]);
+  it("should return nothing when the embedding fails", async () => {
     generateQueryEmbeddingMock.mockRejectedValue(
       new Error("Gateway unavailable"),
     );
@@ -59,7 +38,9 @@ describe("searchPosts", () => {
       .spyOn(console, "error")
       .mockImplementation(() => {});
 
-    await expect(searchPosts("battery vehicle trends")).resolves.toEqual([]);
+    await expect(getSimilarPostIds("battery vehicle trends")).resolves.toEqual(
+      [],
+    );
     expect(consoleError).toHaveBeenCalledWith(
       "[POST_SEARCH] Semantic search unavailable:",
       "Gateway unavailable",

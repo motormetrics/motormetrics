@@ -1,3 +1,4 @@
+import { toPostSummary } from "@web/app/(main)/(site)/blog/components/post/utils";
 import { PostCard } from "@web/app/(main)/(site)/blog/components/post-card";
 import { Hairline, SectionHead } from "@web/components/shared/overview";
 import { getRelatedPosts } from "@web/queries/posts/popularity";
@@ -32,7 +33,11 @@ export async function RelatedPosts({
         <div className="@container">
           <div className="grid @3xl:grid-cols-2 @6xl:grid-cols-3 grid-cols-1 gap-4">
             {relatedPosts.map((post) => (
-              <PostCard key={post.id} post={post} showExcerpt={false} />
+              <PostCard
+                key={post.id}
+                post={toPostSummary(post)}
+                showExcerpt={false}
+              />
             ))}
           </div>
         </div>

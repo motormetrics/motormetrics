@@ -11,7 +11,6 @@ import { SharePill } from "@web/components/shared/share-pill";
 import { StructuredData } from "@web/components/structured-data";
 import { baseOpenGraph, baseTwitter } from "@web/lib/metadata/social";
 import type { Metadata } from "next";
-import type { SearchParams } from "nuqs/server";
 import { Suspense } from "react";
 import type { Blog, WithContext } from "schema-dts";
 
@@ -47,26 +46,7 @@ export const metadata: Metadata = {
   },
 };
 
-interface BlogPageProps {
-  searchParams: Promise<SearchParams>;
-}
-
-/** Stands in for the archive while `?q` is read: tabs and two rows of cards. */
-function ArchiveSkeleton() {
-  return (
-    <div className="flex flex-col gap-4">
-      <Skeleton className="h-8 w-full max-w-xl" />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 6 }, (_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: skeleton items are static placeholders
-          <Skeleton className="h-48 w-full" key={index} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export default function BlogPage({ searchParams }: BlogPageProps) {
+export default function BlogPage() {
   return (
     <>
       <StructuredData data={structuredData} />
@@ -95,9 +75,7 @@ export default function BlogPage({ searchParams }: BlogPageProps) {
               </Suspense>
             }
           />
-          <Suspense fallback={<ArchiveSkeleton />}>
-            <BlogArchive searchParams={searchParams} />
-          </Suspense>
+          <BlogArchive />
         </section>
       </OverviewPage>
     </>

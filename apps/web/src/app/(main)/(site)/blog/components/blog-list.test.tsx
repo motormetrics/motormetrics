@@ -1,5 +1,5 @@
 import { BlogList } from "@web/app/(main)/(site)/blog/components/blog-list";
-import type { PublishedPost } from "@web/queries/posts";
+import type { PostSummary } from "@web/app/(main)/(site)/blog/components/post/utils";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 
@@ -14,7 +14,6 @@ vi.mock("@web/app/(main)/(site)/blog/components/post/utils", () => {
   return {
     getCategoryConfig: (post: { dataType: keyof typeof POST_CATEGORIES }) =>
       POST_CATEGORIES[post.dataType],
-    getReadingTime: () => 2,
     POST_CATEGORIES,
   };
 });
@@ -23,8 +22,7 @@ vi.mock("posthog-js", () => ({
   default: { capture: vi.fn() },
 }));
 
-const makePost = (index: number, dataType: string): PublishedPost => ({
-  content: "Body",
+const makePost = (index: number, dataType: string): PostSummary => ({
   createdAt: new Date(2026, 0, index + 1),
   dataType,
   excerpt: null,
@@ -36,6 +34,7 @@ const makePost = (index: number, dataType: string): PublishedPost => ({
   modifiedAt: new Date(2026, 0, index + 1),
   month: null,
   publishedAt: new Date(2026, 0, index + 1),
+  readingMinutes: 2,
   slug: `post-${index}`,
   status: "published",
   tags: null,

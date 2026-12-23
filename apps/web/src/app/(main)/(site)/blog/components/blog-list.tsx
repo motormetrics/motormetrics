@@ -2,18 +2,22 @@
 
 import { Button, Typography } from "@heroui/react";
 import { Segment } from "@heroui-pro/react";
-import { POST_CATEGORIES } from "@web/app/(main)/(site)/blog/components/post/utils";
+import {
+  POST_CATEGORIES,
+  type PostSummary,
+} from "@web/app/(main)/(site)/blog/components/post/utils";
 import { PostCard } from "@web/app/(main)/(site)/blog/components/post-card";
-import type { PublishedPost } from "@web/queries/posts";
 import type { PostTrend } from "@web/queries/posts/trends";
 import Link from "next/link";
 import posthog from "posthog-js";
 import { useState } from "react";
 
-interface BlogListProps {
+export interface BlogListProps {
   /** Every dataType with at least one published post, alphabetical. */
   categories: string[];
-  posts: PublishedPost[];
+  /** Whether results for `query` are still on their way. */
+  isSearching?: boolean;
+  posts: PostSummary[];
   query: string;
   /** The chart for each post's card, keyed by post id. */
   trends: Record<string, PostTrend>;
@@ -48,10 +52,18 @@ const GUIDE_HINTS: Record<string, string> = {
  * there are dozens of posts, not thousands, and a tab that responds on the
  * next frame reads better than one that suspends.
  */
-export function BlogList({ categories, posts, query, trends }: BlogListProps) {
-  const [topic, setTopic] = useState(ALL);
+export function BlogList({
+  categories,
+  isSearching = false,
+  posts,
+  query,
+  trends,
+}: BlogListProps) {
+  const [selectedTopic, setSelectedTopic] = useState(ALL);
   const [showAll, setShowAll] = useState(false);
 
+  // A search hides the topic tabs, so it looks through every topic.
+  const topic = query ? ALL : selectedTopic;
   const filtered =
     topic === ALL ? posts : posts.filter((post) => post.dataType === topic);
 
@@ -61,7 +73,7 @@ export function BlogList({ categories, posts, query, trends }: BlogListProps) {
 
   const selectTopic = (key: string) => {
     posthog.capture("blog_category_tab_changed", { category: key });
-    setTopic(key);
+    setSelectedTopic(key);
     setShowAll(false);
   };
 
@@ -96,7 +108,7 @@ export function BlogList({ categories, posts, query, trends }: BlogListProps) {
           role="status"
           size="sm"
         >
-          {countLabel}
+          {isSearching ? "Searching…" : countLabel}
         </Typography.Paragraph>
       </div>
 
@@ -112,7 +124,7 @@ export function BlogList({ categories, posts, query, trends }: BlogListProps) {
         </Typography.Paragraph>
       ) : null}
 
-      {count === 0 ? (
+      {isSearching ? null : count === 0 ? (
         <Typography.Paragraph className="py-4" color="muted">
           {query
             ? `No posts match “${query}”.`
