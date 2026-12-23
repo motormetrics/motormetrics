@@ -132,6 +132,7 @@ export default defineConfig({
             "@upstash/redis/cloudflare",
             "@vercel/blob",
             "@vercel/blob/client",
+            "better-auth/crypto",
             "better-auth/minimal",
             "better-auth/next-js",
             "better-auth/plugins",
