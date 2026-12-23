@@ -2,6 +2,7 @@ import {
   getMakeCrossTab,
   getMakeTotalsInRange,
   getMarketMonthlyTotals,
+  getRegistrationCells,
 } from "@web/queries/cars/makes/period-totals";
 import {
   cacheLifeMock,
@@ -12,116 +13,125 @@ import {
 } from "@web/queries/test-utils";
 import { describe, expect, it } from "vitest";
 
+const row = (
+  make: string,
+  month: string,
+  count: number,
+  fuelType = "Petrol",
+  vehicleType = "Hatchback",
+) => ({ count, fuelType, make, month, vehicleType });
+
 describe("make period totals", () => {
   beforeEach(() => {
     resetDbMocks();
   });
 
-  describe("getMakeCrossTab", () => {
-    it("should return every month, fuel type and vehicle type cell", async () => {
-      queueSelect([
-        {
-          count: 120,
-          fuelType: "Petrol",
-          month: "2024-03",
-          vehicleType: "Sports Utility Vehicle",
-        },
-        {
-          count: 40,
-          fuelType: "Electric",
-          month: "2024-03",
-          vehicleType: "Hatchback",
-        },
-      ]);
+  describe("getRegistrationCells", () => {
+    it("should return every make's cells up to the latest month", async () => {
+      const rows = [
+        row("BMW", "2024-02", 30),
+        row("BMW", "2024-03", 40),
+        row("BMW", "2024-03", 12, "Electric", "Sports Utility Vehicle"),
+        row("TOYOTA", "2024-03", 120),
+      ];
+      queueSelect(rows);
 
-      const result = await getMakeCrossTab("Toyota", "2024-03");
+      const result = await getRegistrationCells("2024-03");
 
-      expect(result).toHaveLength(2);
-      expect(cacheLifeMock).toHaveBeenCalledWith("max");
-      expect(cacheTagMock).toHaveBeenCalledWith(
-        "cars:make:Toyota",
-        "cars:makes",
-      );
-    });
-
-    it("should stop at the latest month", async () => {
-      await getMakeCrossTab("Toyota", "2024-03");
-
+      expect(result).toHaveLength(rows.length);
+      expect(result).toEqual(expect.arrayContaining(rows));
       expect(monthLimits()).toEqual([["2024-03"]]);
-    });
-
-    it("should drop cells with no registrations", async () => {
-      queueSelect([
-        {
-          count: 0,
-          fuelType: "Diesel",
-          month: "2024-03",
-          vehicleType: "Hatchback",
-        },
-        {
-          count: 12,
-          fuelType: "Petrol",
-          month: "2024-03",
-          vehicleType: "Hatchback",
-        },
-      ]);
-
-      const result = await getMakeCrossTab("Toyota", "2024-03");
-
-      expect(result).toEqual([
-        {
-          count: 12,
-          fuelType: "Petrol",
-          month: "2024-03",
-          vehicleType: "Hatchback",
-        },
-      ]);
-    });
-  });
-
-  describe("getMakeTotalsInRange", () => {
-    it("should return every make's total over the window", async () => {
-      queueSelect([
-        { count: 900, make: "TOYOTA" },
-        { count: 400, make: "BMW" },
-      ]);
-
-      const result = await getMakeTotalsInRange("2024-01", "2024-12");
-
-      expect(result).toEqual([
-        { count: 900, make: "TOYOTA" },
-        { count: 400, make: "BMW" },
-      ]);
       expect(cacheLifeMock).toHaveBeenCalledWith("max");
       expect(cacheTagMock).toHaveBeenCalledWith("cars:makes");
     });
 
-    it("should drop makes with no registrations in the window", async () => {
+    it("should drop cells with no registrations", async () => {
       queueSelect([
-        { count: 900, make: "TOYOTA" },
-        { count: 0, make: "LOTUS" },
+        row("BMW", "2024-03", 0, "Diesel"),
+        row("BMW", "2024-03", 12),
       ]);
 
-      const result = await getMakeTotalsInRange("2024-01", "2024-12");
+      await expect(getRegistrationCells("2024-03")).resolves.toEqual([
+        row("BMW", "2024-03", 12),
+      ]);
+    });
+  });
 
-      expect(result).toEqual([{ count: 900, make: "TOYOTA" }]);
+  describe("getMakeCrossTab", () => {
+    it("should return only the make's cells, newest month first", async () => {
+      queueSelect([
+        row("BMW", "2024-02", 30),
+        row("BMW", "2024-03", 40),
+        row("TOYOTA", "2024-03", 120),
+      ]);
+
+      await expect(getMakeCrossTab("BMW", "2024-03")).resolves.toEqual([
+        {
+          count: 40,
+          fuelType: "Petrol",
+          month: "2024-03",
+          vehicleType: "Hatchback",
+        },
+        {
+          count: 30,
+          fuelType: "Petrol",
+          month: "2024-02",
+          vehicleType: "Hatchback",
+        },
+      ]);
+      expect(cacheTagMock).toHaveBeenCalledWith("cars:make:BMW", "cars:makes");
+    });
+
+    it("should match the make whatever its case", async () => {
+      queueSelect([row("TOYOTA", "2024-03", 120)]);
+
+      await expect(getMakeCrossTab("Toyota", "2024-03")).resolves.toHaveLength(
+        1,
+      );
+    });
+  });
+
+  describe("getMakeTotalsInRange", () => {
+    it("should total each make over the window, highest first", async () => {
+      queueSelect([
+        row("BMW", "2023-12", 999),
+        row("BMW", "2024-01", 100),
+        row("BMW", "2024-02", 50, "Electric"),
+        row("LOTUS", "2024-04", 5),
+        row("TOYOTA", "2024-02", 400),
+      ]);
+
+      await expect(
+        getMakeTotalsInRange("2024-01", "2024-03", "2024-04"),
+      ).resolves.toEqual([
+        { count: 400, make: "TOYOTA" },
+        { count: 150, make: "BMW" },
+      ]);
+    });
+
+    it("should read up to the latest month, not the window's end", async () => {
+      await getMakeTotalsInRange("2023-01", "2023-12", "2024-04");
+
+      expect(monthLimits()).toEqual([["2024-04"]]);
     });
   });
 
   describe("getMarketMonthlyTotals", () => {
-    it("should return all-cars totals per month", async () => {
+    it("should total all cars per month in the window, oldest first", async () => {
       queueSelect([
+        row("BMW", "2024-02", 200),
+        row("BMW", "2024-03", 1),
+        row("TOYOTA", "2024-01", 3000),
+        row("TOYOTA", "2024-02", 3000),
+      ]);
+
+      await expect(
+        getMarketMonthlyTotals("2024-01", "2024-02", "2024-03"),
+      ).resolves.toEqual([
         { month: "2024-01", total: 3000 },
         { month: "2024-02", total: 3200 },
       ]);
-
-      const result = await getMarketMonthlyTotals("2024-01", "2024-02");
-
-      expect(result).toEqual([
-        { month: "2024-01", total: 3000 },
-        { month: "2024-02", total: 3200 },
-      ]);
-      expect(cacheLifeMock).toHaveBeenCalledWith("max");
+      expect(monthLimits()).toEqual([["2024-03"]]);
       expect(cacheTagMock).toHaveBeenCalledWith("cars:monthly-totals");
     });
   });

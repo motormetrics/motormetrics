@@ -15,7 +15,7 @@ export interface CoeMarketShareData {
 }
 
 export async function getCoeResults(): Promise<COEResult[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag("coe:results");
 

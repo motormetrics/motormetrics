@@ -228,7 +228,11 @@ async function CompareLead({ names }: ComparisonProps) {
     await Promise.all([
       loadComparison(names),
       getLatestMonth("cars").then((latestMonth) =>
-        getMarketMonthlyTotals(`${latestMonth.slice(0, 4)}-01`, latestMonth),
+        getMarketMonthlyTotals(
+          `${latestMonth.slice(0, 4)}-01`,
+          latestMonth,
+          latestMonth,
+        ),
       ),
       getCarLogoMap(),
     ]);

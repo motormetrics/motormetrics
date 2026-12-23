@@ -71,7 +71,7 @@ export async function searchPosts(query: string): Promise<PublishedPost[]> {
 }
 
 export async function getAllPosts() {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag("posts:list");
 

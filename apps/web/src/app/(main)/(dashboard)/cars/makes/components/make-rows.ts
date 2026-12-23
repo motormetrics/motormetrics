@@ -11,7 +11,10 @@ import {
   getFuelTypeData,
   getMakeRegistrationStats,
 } from "@web/queries/cars";
-import { getMakeTotalsInRange } from "@web/queries/cars/makes/period-totals";
+import {
+  getMakeTotalsInRange,
+  getRegistrationCells,
+} from "@web/queries/cars/makes/period-totals";
 import { getCarLogoMap } from "@web/queries/logos";
 import {
   formatMonthLabel,
@@ -226,12 +229,9 @@ export function buildTotalsFromStats(
 }
 
 /**
- * Aggregate the raw `{ month, make, fuelType, count }` rows of one powertrain
- * tab into the same shape.
- *
- * Rows are re-filtered through `isMatch` because `getFuelTypeData` turns
- * hyphens into SQL wildcards, so asking for "Petrol-Electric" also returns the
- * plug-in variant, which the tab must leave out.
+ * Aggregate the `{ month, make, fuelType, count }` rows one powertrain tab
+ * covers into the same shape. The rows arrive for every fuel type, and
+ * `isMatch` picks the tab's.
  *
  * The change compares the active range against `priorWindow()`, as the
  * all-fuels path does. Both paths feed the same delta chips and the same
@@ -326,9 +326,8 @@ async function loadMakeTotals(
   }
 
   if (fuel) {
-    const breakdown = await getFuelTypeData(fuel, { latestMonth });
     return buildTotalsFromFuelRows(
-      breakdown.data,
+      await getRegistrationCells(latestMonth),
       (fuelType) => matchesFuelFilter(fuel, fuelType),
       latestMonth,
       range,
@@ -341,7 +340,7 @@ async function loadMakeTotals(
     range === "month" ? loadMonthCounts(latestMonth) : Promise.resolve({}),
     range === "ytd"
       ? Promise.resolve([])
-      : getMakeTotalsInRange(prior.start, prior.end),
+      : getMakeTotalsInRange(prior.start, prior.end, latestMonth),
   ]);
   const priorCountByMake = Object.fromEntries(
     priorTotals.map((item) => [item.make, item.count]),
