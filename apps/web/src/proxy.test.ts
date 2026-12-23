@@ -6,10 +6,12 @@ vi.mock("@upstash/redis", () => ({
   Redis: { fromEnv: vi.fn() },
 }));
 
+const { limitMock } = vi.hoisted(() => ({ limitMock: vi.fn() }));
+
 vi.mock("@upstash/ratelimit", () => ({
   Ratelimit: class {
     static slidingWindow = vi.fn();
-    limit = vi.fn();
+    limit = limitMock;
   },
 }));
 
@@ -207,6 +209,46 @@ describe("proxy", () => {
     });
   });
 
+  describe("rate limit", () => {
+    const request = (path: string) =>
+      new NextRequest(`http://localhost${path}`, {
+        headers: { "x-forwarded-for": "203.0.113.7" },
+      });
+
+    it.each([
+      "/api/v1/cars",
+      "/api/posts/similar?q=scrap+value",
+    ])("should turn away %s over the limit", async (path) => {
+      limitMock.mockResolvedValueOnce({
+        limit: 60,
+        remaining: 0,
+        reset: 1,
+        success: false,
+      });
+      const { proxy } = await import("@web/proxy");
+
+      const response = await proxy(request(path));
+
+      expect(limitMock).toHaveBeenCalledWith("203.0.113.7");
+      expect(response.status).toBe(429);
+    });
+
+    it("should let a search through under the limit", async () => {
+      limitMock.mockResolvedValueOnce({
+        limit: 60,
+        remaining: 59,
+        reset: 1,
+        success: true,
+      });
+      const { proxy } = await import("@web/proxy");
+
+      const response = await proxy(request("/api/posts/similar?q=scrap+value"));
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("X-RateLimit-Remaining")).toBe("59");
+    });
+  });
+
   describe("matcher", () => {
     async function matches(url: string, headers?: Record<string, string>) {
       const { config } = await import("@web/proxy");
@@ -215,6 +257,7 @@ describe("proxy", () => {
 
     it.each([
       "/api/v1/cars",
+      "/api/posts/similar?q=scrap+value",
       "/admin",
       "/admin/login",
       "/admin/posts",

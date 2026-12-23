@@ -8,7 +8,8 @@ import { comparePath } from "@web/app/(main)/(dashboard)/cars/makes/compare/comp
 import { auth } from "@web/lib/auth";
 import { type NextRequest, NextResponse } from "next/server";
 
-// Rate limiter for Developer API (60 requests per minute)
+// Rate limiter for the Developer API and the blog's similar-posts search, where
+// each request pays for an embedding (60 requests per minute)
 const ratelimit = new Ratelimit({
   redis: Redis.fromEnv(),
   limiter: Ratelimit.slidingWindow(60, "1 m"),
@@ -17,7 +18,7 @@ const ratelimit = new Ratelimit({
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname.startsWith("/api/v1")) {
+  if (pathname.startsWith("/api/v1") || pathname === "/api/posts/similar") {
     const ip = request.headers.get("x-forwarded-for") ?? "127.0.0.1";
     const { success, limit, remaining, reset } = await ratelimit.limit(ip);
 
@@ -140,6 +141,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/api/v1/:path*",
+    "/api/posts/similar",
     "/admin/:path*",
     "/api/auth/:path*",
     // Only selector submissions, for the curated-pair redirect.
