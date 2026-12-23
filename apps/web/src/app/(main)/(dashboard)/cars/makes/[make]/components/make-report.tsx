@@ -96,8 +96,8 @@ export const loadMakeReport = cache(async function loadMakeReport(
   const [crossTab, makeTotals, marketMonthly, logoUrlBySlug] =
     await Promise.all([
       getMakeCrossTab(make, latestMonth),
-      getMakeTotalsInRange(start, end),
-      getMarketMonthlyTotals(seriesStart, end),
+      getMakeTotalsInRange(start, end, latestMonth),
+      getMarketMonthlyTotals(seriesStart, end, latestMonth),
       getCarLogoMap(),
     ]);
 

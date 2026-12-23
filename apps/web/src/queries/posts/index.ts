@@ -1,17 +1,6 @@
 import { db } from "@motormetrics/database/client";
 import { posts, type SelectPost } from "@motormetrics/database/schema";
-import {
-  and,
-  cosineDistance,
-  desc,
-  eq,
-  getColumns,
-  gt,
-  ilike,
-  isNotNull,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, cosineDistance, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
 /**
@@ -20,27 +9,19 @@ import { cacheLife, cacheTag } from "next/cache";
  */
 export type PublishedPost = Omit<SelectPost, "embedding">;
 
-const { embedding: _embedding, ...postColumns } = getColumns(posts);
+/**
+ * How close a post has to be to count as similar. `gemini-embedding-2` scores
+ * every post above 0.45 for any text at all. Measured on 45 searches in
+ * December 2026: 0.6 answered 23 of 25 about cars and 1 of 20 about other
+ * things.
+ */
+const MIN_SIMILARITY = 0.6;
 
-export async function searchPosts(query: string): Promise<PublishedPost[]> {
-  const pattern = `%${query}%`;
-
-  const keywordResults = await db
-    .select(postColumns)
-    .from(posts)
-    .where(
-      and(
-        isNotNull(posts.publishedAt),
-        or(ilike(posts.title, pattern), ilike(posts.excerpt, pattern)),
-      ),
-    )
-    .orderBy(desc(posts.publishedAt))
-    .limit(20);
-
-  if (keywordResults.length > 0) {
-    return keywordResults;
-  }
-
+/**
+ * Ids of the published posts closest in meaning to `query`, best match first.
+ * Empty when the embedding service is unavailable.
+ */
+export async function getSimilarPostIds(query: string): Promise<string[]> {
   try {
     const { generateQueryEmbedding } = await import(
       "@motormetrics/ai/embedding"
@@ -49,24 +30,26 @@ export async function searchPosts(query: string): Promise<PublishedPost[]> {
 
     const similarity = sql<number>`1 - (${cosineDistance(posts.embedding, embedding)})`;
 
-    return db
-      .select(postColumns)
+    const rows = await db
+      .select({ id: posts.id })
       .from(posts)
       .where(
         and(
           isNotNull(posts.publishedAt),
           isNotNull(posts.embedding),
-          gt(similarity, 0.3),
+          gt(similarity, MIN_SIMILARITY),
         ),
       )
       .orderBy(desc(similarity))
       .limit(20);
+
+    return rows.map(({ id }) => id);
   } catch (error) {
     console.error(
       "[POST_SEARCH] Semantic search unavailable:",
       error instanceof Error ? error.message : String(error),
     );
-    return keywordResults;
+    return [];
   }
 }
 

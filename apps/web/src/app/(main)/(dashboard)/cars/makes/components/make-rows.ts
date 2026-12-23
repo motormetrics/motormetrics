@@ -7,11 +7,14 @@ import { LOGOS_CACHE_TAG } from "@web/lib/cache-tags/logos";
 import type { MakeRegistrationStat } from "@web/queries/cars";
 import {
   getCarsLatestMonth,
-  getDistinctFuelTypes,
   getFuelTypeData,
   getMakeRegistrationStats,
 } from "@web/queries/cars";
-import { getMakeTotalsInRange } from "@web/queries/cars/makes/period-totals";
+import {
+  getMakeTotalsInRange,
+  getRegistrationCells,
+  type MakePeriodTotal,
+} from "@web/queries/cars/makes/period-totals";
 import { getCarLogoMap } from "@web/queries/logos";
 import {
   formatMonthLabel,
@@ -226,12 +229,9 @@ export function buildTotalsFromStats(
 }
 
 /**
- * Aggregate the raw `{ month, make, fuelType, count }` rows of one powertrain
- * tab into the same shape.
- *
- * Rows are re-filtered through `isMatch` because `getFuelTypeData` turns
- * hyphens into SQL wildcards, so asking for "Petrol-Electric" also returns the
- * plug-in variant, which the tab must leave out.
+ * Aggregate the `{ month, make, fuelType, count }` rows one powertrain tab
+ * covers into the same shape. The rows arrive for every fuel type, and
+ * `isMatch` picks the tab's.
  *
  * The change compares the active range against `priorWindow()`, as the
  * all-fuels path does. Both paths feed the same delta chips and the same
@@ -282,29 +282,6 @@ export function buildTotalsFromFuelRows(
 }
 
 /**
- * Per-make totals for a single month, assembled from the per-fuel breakdowns.
- * There is no single-query equivalent that covers every make.
- */
-async function loadMonthCounts(month: string): Promise<Record<string, number>> {
-  const fuelTypeRows = await getDistinctFuelTypes();
-  const fuelTypes = fuelTypeRows.map((row) => row.fuelType);
-  const breakdowns = await Promise.all(
-    fuelTypes.map((fuelType) => getFuelTypeData(fuelType, { month })),
-  );
-
-  return breakdowns.reduce<Record<string, number>>((acc, breakdown, index) => {
-    const fuelType = fuelTypes[index];
-    for (const row of breakdown.data) {
-      if (row.fuelType !== fuelType || row.month !== month) {
-        continue;
-      }
-      acc[row.make] = (acc[row.make] ?? 0) + row.count;
-    }
-    return acc;
-  }, {});
-}
-
-/**
  * Every make's totals for the active range and fuel filter.
  *
  * Cached per range and fuel filter so the four sections that read the same
@@ -326,9 +303,8 @@ async function loadMakeTotals(
   }
 
   if (fuel) {
-    const breakdown = await getFuelTypeData(fuel, { latestMonth });
     return buildTotalsFromFuelRows(
-      breakdown.data,
+      await getRegistrationCells(latestMonth),
       (fuelType) => matchesFuelFilter(fuel, fuelType),
       latestMonth,
       range,
@@ -336,18 +312,24 @@ async function loadMakeTotals(
   }
 
   const prior = priorWindow(latestMonth, range);
-  const [stats, monthCountByMake, priorTotals] = await Promise.all([
+  const [stats, monthTotals, priorTotals] = await Promise.all([
     getMakeRegistrationStats(latestMonth),
-    range === "month" ? loadMonthCounts(latestMonth) : Promise.resolve({}),
+    range === "month"
+      ? getMakeTotalsInRange(latestMonth, latestMonth, latestMonth)
+      : Promise.resolve([]),
     range === "ytd"
       ? Promise.resolve([])
-      : getMakeTotalsInRange(prior.start, prior.end),
+      : getMakeTotalsInRange(prior.start, prior.end, latestMonth),
   ]);
-  const priorCountByMake = Object.fromEntries(
-    priorTotals.map((item) => [item.make, item.count]),
-  );
+  const countByMake = (totals: MakePeriodTotal[]) =>
+    Object.fromEntries(totals.map(({ count, make }) => [make, count]));
 
-  return buildTotalsFromStats(stats, range, monthCountByMake, priorCountByMake);
+  return buildTotalsFromStats(
+    stats,
+    range,
+    countByMake(monthTotals),
+    countByMake(priorTotals),
+  );
 }
 
 /**

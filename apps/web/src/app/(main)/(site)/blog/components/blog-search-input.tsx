@@ -1,15 +1,11 @@
 "use client";
 
 import { SearchField } from "@heroui/react";
-import { parseAsString, useQueryState } from "nuqs";
+import { blogSearchParams } from "@web/app/(main)/(site)/blog/search-params";
+import { useQueryState } from "nuqs";
 
 export function BlogSearchInput() {
-  const [query, setQuery] = useQueryState(
-    "q",
-    parseAsString
-      .withDefault("")
-      .withOptions({ shallow: false, throttleMs: 300 }),
-  );
+  const [query, setQuery] = useQueryState("q", blogSearchParams.q);
 
   return (
     <SearchField

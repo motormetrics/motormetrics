@@ -70,7 +70,10 @@ Cache until the next deployment or `revalidateTag()`.
   revalidated. `loadMakeRows` joins the logos outside its cached totals for this reason.
 - Check free text from the URL against known values before passing it to a remote query. Each distinct argument is a
   lasting shared entry, so junk values would fill the cache.
-- `/cars/deregistrations` and `/blog` still make plain `"use cache"` reads at request time.
+- When URL values pick slices of one table, cache the table once and cut the slices from it, as
+  `queries/cars/makes/period-totals.ts` does. Entries keyed only by the URL value cost one Neon query each after every
+  deployment.
+- `/cars/deregistrations` and `/coe/pqp` still make plain `"use cache"` reads at request time.
 
 **Why "max" (30-day stale/revalidate, 1-year expire)**: data updates monthly, so this yields ~2 regenerations/month
 (1 automatic + 1 on-demand) versus ~30 with daily checks — roughly **15x less** Vercel Fluid Compute. Do not shorten

@@ -1,10 +1,9 @@
 import { Typography } from "@heroui/react";
 import {
   getCategoryConfig,
-  getReadingTime,
+  type PostSummary,
 } from "@web/app/(main)/(site)/blog/components/post/utils";
 import { PostTrend } from "@web/app/(main)/(site)/blog/components/post-trend";
-import type { PublishedPost } from "@web/queries/posts";
 import type { PostTrend as Trend } from "@web/queries/posts/trends";
 import { formatDate } from "@web/utils/dates/format-date";
 import Link from "next/link";
@@ -22,7 +21,7 @@ export function PostCard({
 }: {
   /** Kept in the HTML but not shown, for rows past the archive's first page. */
   hidden?: boolean;
-  post: PublishedPost;
+  post: PostSummary;
   /** The rows at the foot of a post run without excerpts. */
   showExcerpt?: boolean;
   /** The series the post is about, over the months up to its own. */
@@ -58,7 +57,7 @@ export function PostCard({
       ) : null}
       <div className="mt-auto flex flex-wrap justify-between gap-x-4 gap-y-1 border-separator border-t pt-2 text-muted text-xs tabular-nums">
         <span>{formatDate(publishedDate)}</span>
-        <span>{getReadingTime(post)} min read</span>
+        <span>{post.readingMinutes} min read</span>
       </div>
     </Link>
   );

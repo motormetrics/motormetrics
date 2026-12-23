@@ -74,7 +74,7 @@ export const getArticleSection = (post: PublishedPost): string =>
   POST_CATEGORIES[post.dataType as PostCategoryKey]?.articleSection ??
   "Market Analysis";
 
-export const getCategoryConfig = (post: PublishedPost) => {
+export const getCategoryConfig = (post: Pick<PublishedPost, "dataType">) => {
   // Use top-level dataType field (flattened schema)
   return categoryConfig[post.dataType ?? "default"] || defaultCategory;
 };
@@ -85,3 +85,17 @@ export const getCategoryConfig = (post: PublishedPost) => {
  */
 export const getReadingTime = (post: PublishedPost): number =>
   Math.max(1, Math.ceil(readingTime(post.content).minutes));
+
+/** What a post's card shows. */
+export type PostSummary = Omit<PublishedPost, "content"> & {
+  readingMinutes: number;
+};
+
+/**
+ * A post without its body. The archive hands every post to the browser, and
+ * the bodies are about three quarters of the bytes.
+ */
+export const toPostSummary = (post: PublishedPost): PostSummary => {
+  const { content: _content, ...summary } = post;
+  return { ...summary, readingMinutes: getReadingTime(post) };
+};

@@ -1,4 +1,5 @@
 import { FollowLinks } from "@web/app/(main)/(site)/blog/components/follow-links";
+import { toPostSummary } from "@web/app/(main)/(site)/blog/components/post/utils";
 import { PostCard } from "@web/app/(main)/(site)/blog/components/post-card";
 import { SectionHead } from "@web/components/shared/overview";
 import type { PublishedPost } from "@web/queries/posts";
@@ -34,7 +35,11 @@ export function PostNavigation({ next, post, previous }: PostNavigationProps) {
         <div className="@container">
           <div className="grid @3xl:grid-cols-2 @6xl:grid-cols-3 grid-cols-1 gap-4">
             {neighbours.map((entry) => (
-              <PostCard key={entry.id} post={entry} showExcerpt={false} />
+              <PostCard
+                key={entry.id}
+                post={toPostSummary(entry)}
+                showExcerpt={false}
+              />
             ))}
           </div>
         </div>
