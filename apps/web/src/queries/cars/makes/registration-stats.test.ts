@@ -2,7 +2,11 @@ import {
   getComparisonWindows,
   getMakeRegistrationStats,
 } from "@web/queries/cars/makes/registration-stats";
-import { queueSelect, resetDbMocks } from "@web/queries/test-utils";
+import {
+  monthLimits,
+  queueSelect,
+  resetDbMocks,
+} from "@web/queries/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 
 describe("getComparisonWindows", () => {
@@ -135,5 +139,11 @@ describe("getMakeRegistrationStats", () => {
 
     const honda = result.find((r) => r.make === "HONDA");
     expect(honda?.trend).toHaveLength(1);
+  });
+
+  it("should stop every window at the latest month or a year before it", async () => {
+    await getMakeRegistrationStats("2025-08");
+
+    expect(monthLimits()).toEqual([["2025-08"], ["2025-08"], ["2024-08"]]);
   });
 });

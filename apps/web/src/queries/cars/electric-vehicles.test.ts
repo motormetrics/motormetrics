@@ -4,6 +4,7 @@ import {
 } from "@web/queries/cars/electric-vehicles";
 import {
   cacheLifeMock,
+  monthLimits,
   queueSelect,
   resetDbMocks,
 } from "@web/queries/test-utils";
@@ -49,5 +50,12 @@ describe("electric vehicle queries", () => {
     const result = await getEvMarketShare("2024-02");
 
     expect(result.map((entry) => entry.month)).toEqual(["2024-01"]);
+  });
+
+  it("should stop both series at the latest month", async () => {
+    await getEvMonthlyTrend("2024-02");
+    await getEvMarketShare("2024-02");
+
+    expect(monthLimits()).toEqual([["2024-02"], ["2024-02"]]);
   });
 });

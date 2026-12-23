@@ -8,6 +8,7 @@ import {
 import {
   cacheLifeMock,
   cacheTagMock,
+  monthLimits,
   queueBatch,
   queueSelect,
   resetDbMocks,
@@ -171,5 +172,20 @@ describe("monthly registration queries", () => {
     const result = await getMonthlyRegistrationTotals();
 
     expect(result).toEqual([{ month: "2024-02", total: 0 }]);
+  });
+
+  it("should stop each series at the month it is given", async () => {
+    await getMonthlyRegistrationTotals(12, "2024-02");
+    await getMonthlyRegistrationTotalsByFuelType("Electric", 12, "2024-02");
+    await getYearToDateByFuelType("2024-02");
+
+    expect(monthLimits()).toEqual([["2024-02"], ["2024-02"], ["2024-02"]]);
+  });
+
+  it("should run to the end of the data without a latest month", async () => {
+    await getMonthlyRegistrationTotals();
+    await getMonthlyRegistrationTotalsByFuelType("Electric");
+
+    expect(monthLimits()).toEqual([[], []]);
   });
 });
