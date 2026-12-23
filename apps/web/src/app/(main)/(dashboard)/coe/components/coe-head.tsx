@@ -35,7 +35,7 @@ export async function CoeSource() {
     <SourceNote>
       Source: LTA via DataMall.
       {next
-        ? ` Next exercise: ${biddingOrdinal(next.biddingNo)} bidding, ${formatMonth(next.month)}, closes 16:00.`
+        ? ` Next exercise: ${biddingOrdinal(next.biddingNo)} bidding, ${formatMonth(next.month)}. Results appear here once LTA confirms them after the 16:00 close.`
         : null}{" "}
       The bar under each premium runs from the low to the high of the exercises
       shown.
