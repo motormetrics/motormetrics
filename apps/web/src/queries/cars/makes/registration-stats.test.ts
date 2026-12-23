@@ -141,6 +141,35 @@ describe("getMakeRegistrationStats", () => {
     expect(honda?.trend).toHaveLength(1);
   });
 
+  it("should keep a make registered in the rolling months but not yet this year", async () => {
+    queueSelect([{ make: "TOYOTA", count: 100 }]);
+    queueSelect([
+      { make: "TOYOTA", month: "2024-12", count: 90 },
+      { make: "SAAB", month: "2024-12", count: 7 },
+      { make: "TOYOTA", month: "2025-01", count: 100 },
+    ]);
+    queueSelect([{ make: "TOYOTA", count: 80 }]);
+
+    const result = await getMakeRegistrationStats("2025-01");
+
+    expect(result).toEqual([
+      {
+        make: "TOYOTA",
+        count: 100,
+        share: 100,
+        trend: [{ value: 90 }, { value: 100 }],
+        yoyChange: 25,
+      },
+      {
+        make: "SAAB",
+        count: 0,
+        share: 0,
+        trend: [{ value: 7 }],
+        yoyChange: null,
+      },
+    ]);
+  });
+
   it("should stop every window at the latest month or a year before it", async () => {
     await getMakeRegistrationStats("2025-08");
 

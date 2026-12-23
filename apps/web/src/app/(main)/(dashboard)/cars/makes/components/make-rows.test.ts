@@ -127,6 +127,51 @@ describe("buildTotalsFromStats", () => {
   });
 });
 
+describe("a make registered in the last 12 months but not this year", () => {
+  const withTrendOnlyMake = [
+    ...stats,
+    {
+      make: "LOTUS",
+      count: 0,
+      share: 0,
+      trend: [{ value: 7 }],
+      yoyChange: null,
+    },
+  ];
+
+  it("should count towards the twelve-month range", () => {
+    const rows = finaliseRows(
+      buildTotalsFromStats(withTrendOnlyMake, "12m", {}),
+    );
+
+    expect(rows.map(({ count, make }) => [make, count])).toEqual([
+      ["TOYOTA", 100],
+      ["BYD", 50],
+      ["LOTUS", 7],
+    ]);
+  });
+
+  it("should leave the year-to-date and month ranges unchanged", () => {
+    const monthCounts = { BYD: 30, TOYOTA: 40 };
+
+    for (const range of ["ytd", "month"] as const) {
+      expect(
+        finaliseRows(
+          buildTotalsFromStats(withTrendOnlyMake, range, monthCounts),
+        ),
+      ).toEqual(finaliseRows(buildTotalsFromStats(stats, range, monthCounts)));
+    }
+  });
+
+  it("should leave the electric-only makes unchanged", () => {
+    const electricByMake = new Map([["BYD", 600]]);
+
+    expect(selectElectricOnlyMakes(withTrendOnlyMake, electricByMake)).toEqual(
+      selectElectricOnlyMakes(stats, electricByMake),
+    );
+  });
+});
+
 describe("matchesFuelFilter", () => {
   it("should match only the exact LTA fuel type", () => {
     expect(matchesFuelFilter("Petrol", "Petrol")).toBe(true);
