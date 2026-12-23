@@ -172,9 +172,9 @@ export async function NewCarsKeyNumbers() {
   const [monthlyTotals, yearToDate, evTrend, evMarketShare] = await Promise.all(
     [
       getMonthlyRegistrationTotals(HISTORY_LIMIT),
-      getYearToDateByFuelType(Number(month.slice(0, 4))),
-      getEvMonthlyTrend(),
-      getEvMarketShare(),
+      getYearToDateByFuelType(month),
+      getEvMonthlyTrend(month),
+      getEvMarketShare(month),
     ],
   );
 

@@ -21,7 +21,7 @@ describe("electric vehicle queries", () => {
       { month: "2024-01", fuelType: "Petrol-Electric (Plug-In)", count: 2 },
     ]);
 
-    const result = await getEvMonthlyTrend();
+    const result = await getEvMonthlyTrend("2024-02");
 
     expect(result).toEqual([{ month: "2024-01", BEV: 10, PHEV: 2, Hybrid: 4 }]);
     expect(cacheLifeMock).toHaveBeenCalledWith("max");
@@ -33,7 +33,7 @@ describe("electric vehicle queries", () => {
       { month: "2024-01", fuelType: "Petrol", count: 80 },
     ]);
 
-    const result = await getEvMarketShare();
+    const result = await getEvMarketShare("2024-02");
 
     expect(result).toEqual([
       { month: "2024-01", evCount: 20, totalCount: 100, evShare: 20 },
@@ -46,7 +46,7 @@ describe("electric vehicle queries", () => {
       { month: "2024-02", fuelType: "Petrol", count: 50 },
     ]);
 
-    const result = await getEvMarketShare();
+    const result = await getEvMarketShare("2024-02");
 
     expect(result.map((entry) => entry.month)).toEqual(["2024-01"]);
   });

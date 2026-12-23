@@ -2,8 +2,8 @@ import { getPopularMakes } from "@web/queries/cars/makes/current-year-popular-ma
 import {
   cacheLifeMock,
   cacheTagMock,
-  dbMock,
   queueSelect,
+  queueSelectDistinct,
   resetDbMocks,
 } from "@web/queries/test-utils";
 import { describe, expect, it, vi } from "vitest";
@@ -14,7 +14,7 @@ describe("popular makes queries", () => {
   });
 
   it("should load the latest year with registration data", async () => {
-    dbMock.query.cars.findFirst.mockResolvedValue({ month: "2024-05" });
+    queueSelectDistinct([{ month: "2024-05" }]);
     queueSelect([{ make: "Honda" }]);
 
     const result = await getPopularMakes();
@@ -32,7 +32,7 @@ describe("popular makes queries", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2022-08-15"));
 
-    dbMock.query.cars.findFirst.mockResolvedValue({ month: "2022-01" });
+    queueSelectDistinct([{ month: "2022-01" }]);
     queueSelect([{ make: "Mazda" }]);
 
     try {

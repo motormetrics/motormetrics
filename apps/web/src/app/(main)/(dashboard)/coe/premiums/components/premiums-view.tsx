@@ -1,11 +1,31 @@
 import { toCategory } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/coe/premiums/search-params";
 import { getCategoryExercises, getExercisePair } from "@web/queries/coe";
+import type { COECategory } from "@web/types";
+import { cacheLife, cacheTag } from "next/cache";
 import type { SearchParams } from "nuqs/server";
 import { cache, Suspense } from "react";
 
 export interface PremiumsPageProps {
   searchParams: Promise<SearchParams>;
+}
+
+/**
+ * The selected exercise with the one before it, and the category's whole
+ * series. One entry, so a new exercise reaches both at once: apart, the page
+ * could name the new exercise above the old one's premium.
+ */
+async function getPremiumExercises(category: COECategory, month?: string) {
+  "use cache: remote";
+  cacheLife("max");
+  cacheTag("coe:results");
+
+  const [pair, allExercises] = await Promise.all([
+    getExercisePair(month),
+    getCategoryExercises(category),
+  ]);
+
+  return { ...pair, allExercises };
 }
 
 /**
@@ -22,10 +42,10 @@ export const loadPremiumsView = cache(
     } = await loadSearchParams(searchParams);
     const category = toCategory(categoryKey);
 
-    const [{ current, previous }, allExercises] = await Promise.all([
-      getExercisePair(month ?? undefined),
-      getCategoryExercises(category),
-    ]);
+    const { allExercises, current, previous } = await getPremiumExercises(
+      category,
+      month ?? undefined,
+    );
     if (!current) {
       return null;
     }

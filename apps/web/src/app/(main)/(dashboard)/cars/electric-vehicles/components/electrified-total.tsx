@@ -6,8 +6,7 @@ import {
 import { mixCaption } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-summary";
 
 export async function MixCaption({ selection }: SelectionProps) {
-  const { month } = await selection;
-  const data = await loadEvMonth(month);
+  const data = await loadEvMonth(await selection);
 
   return data ? mixCaption(data.split, data.point.month, data.total) : null;
 }
@@ -17,8 +16,7 @@ export async function MixCaption({ selection }: SelectionProps) {
  * share, the bars on one scale set by the largest group.
  */
 export async function ElectrifiedMix({ selection }: SelectionProps) {
-  const { month } = await selection;
-  const data = await loadEvMonth(month);
+  const data = await loadEvMonth(await selection);
   if (!data) {
     return null;
   }

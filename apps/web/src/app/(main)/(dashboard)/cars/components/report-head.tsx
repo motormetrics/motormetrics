@@ -58,23 +58,37 @@ export const loadRegistrationsReport = cache(
       month: parsedMonth,
       range,
     } = await loadSearchParams(searchParams);
-    const [{ month }, yearlyTotals, history] = await Promise.all([
-      getMonthOrLatest(parsedMonth, "cars"),
+    const { latestMonth: newestMonth, month } = await getMonthOrLatest(
+      parsedMonth,
+      "cars",
+    );
+    const year = Number(month.slice(0, 4));
+    // The whole of an earlier year, or the latest year so far.
+    const yearEnd = newestMonth.startsWith(`${year}-`)
+      ? newestMonth
+      : `${year}-12`;
+
+    const [
+      yearlyTotals,
+      history,
+      registrations,
+      comparison,
+      yearToDate,
+      topMakes,
+    ] = await Promise.all([
       getYearlyRegistrations(),
       fuelType
-        ? getMonthlyRegistrationTotalsByFuelType(fuelType, RANGE_MONTHS.All)
-        : getMonthlyRegistrationTotals(RANGE_MONTHS.All),
+        ? getMonthlyRegistrationTotalsByFuelType(
+            fuelType,
+            RANGE_MONTHS.All,
+            newestMonth,
+          )
+        : getMonthlyRegistrationTotals(RANGE_MONTHS.All, newestMonth),
+      getCarsData(month),
+      getCarsComparison(month),
+      getYearToDateByFuelType(yearEnd),
+      getTopMakesByYear(year, 10),
     ]);
-    const year = Number(month.slice(0, 4));
-
-    const [registrations, comparison, yearToDate, topMakes] = await Promise.all(
-      [
-        getCarsData(month),
-        getCarsComparison(month),
-        getYearToDateByFuelType(year),
-        getTopMakesByYear(year, 10),
-      ],
-    );
 
     const series = history.slice(-RANGE_MONTHS[range]);
     const latestMonth = history.at(-1)?.month ?? month;

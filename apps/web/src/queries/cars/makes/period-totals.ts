@@ -29,9 +29,13 @@ export interface MakeCrossTabRow {
  * single make's rows are a few hundred at most and every figure the page needs
  * — the headline, the mix table, the monthly series, the year-earlier
  * comparison — is a sum over a subset of them.
+ *
+ * `latestMonth` is the newest month to include. Being part of the cache key,
+ * it keeps the rows in step with the month the caller labels them with.
  */
 export async function getMakeCrossTab(
   make: string,
+  latestMonth: string,
 ): Promise<MakeCrossTabRow[]> {
   "use cache: remote";
   cacheLife("max");
@@ -45,7 +49,7 @@ export async function getMakeCrossTab(
       vehicleType: cars.vehicleType,
     })
     .from(cars)
-    .where(ilike(cars.make, make))
+    .where(and(ilike(cars.make, make), lte(cars.month, latestMonth)))
     .groupBy(cars.month, cars.fuelType, cars.vehicleType)
     .orderBy(desc(cars.month));
 

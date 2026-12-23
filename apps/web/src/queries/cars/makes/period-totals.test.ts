@@ -33,7 +33,7 @@ describe("make period totals", () => {
         },
       ]);
 
-      const result = await getMakeCrossTab("Toyota");
+      const result = await getMakeCrossTab("Toyota", "2024-03");
 
       expect(result).toHaveLength(2);
       expect(cacheLifeMock).toHaveBeenCalledWith("max");
@@ -59,7 +59,7 @@ describe("make period totals", () => {
         },
       ]);
 
-      const result = await getMakeCrossTab("Toyota");
+      const result = await getMakeCrossTab("Toyota", "2024-03");
 
       expect(result).toEqual([
         {

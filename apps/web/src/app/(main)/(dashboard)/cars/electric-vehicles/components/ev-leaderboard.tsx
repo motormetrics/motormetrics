@@ -1,7 +1,10 @@
 import { Skeleton } from "@heroui/react";
 import { NumberValue } from "@heroui-pro/react";
 import { slugify } from "@motormetrics/utils/slugify";
-import type { SelectionProps } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-report";
+import type {
+  EvSelection,
+  SelectionProps,
+} from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-report";
 import { yearToDateMakes } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-series";
 import { MakeAvatar } from "@web/components/shared/make-avatar";
 import { EV_FUEL_TYPES } from "@web/config";
@@ -12,17 +15,19 @@ import { Suspense } from "react";
 
 const LEADERBOARD_SIZE = 6;
 
-/** Electric car registrations by make, year to date at `month`. */
-export async function loadEvMakes(month: string) {
-  const electric = await getFuelTypeData(EV_FUEL_TYPES.BEV[0]);
+/** Electric car registrations by make, year to date at the selected month. */
+export async function loadEvMakes({
+  latestMonth,
+  month,
+}: Pick<EvSelection, "latestMonth" | "month">) {
+  const electric = await getFuelTypeData(EV_FUEL_TYPES.BEV[0], { latestMonth });
 
   return yearToDateMakes(electric.data, EV_FUEL_TYPES.BEV, month);
 }
 
 async function Leaderboard({ selection }: SelectionProps) {
-  const { month } = await selection;
   const [ranking, logoUrlBySlug] = await Promise.all([
-    loadEvMakes(month),
+    selection.then(loadEvMakes),
     getCarLogoMap(),
   ]);
   const makes = ranking.slice(0, LEADERBOARD_SIZE);

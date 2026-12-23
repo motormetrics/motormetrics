@@ -11,6 +11,8 @@ import type { Month } from "@web/types";
 type DataType = "cars" | "coe" | "deregistrations";
 
 export interface MonthResult {
+  /** The newest month on record, whichever month is selected. */
+  latestMonth: string;
   month: string;
   wasAdjusted: boolean;
 }
@@ -61,7 +63,7 @@ export async function getMonthOrLatest(
 ): Promise<MonthResult> {
   if (!month) {
     const latestMonth = await getLatestMonth(type);
-    return { month: latestMonth, wasAdjusted: false };
+    return { latestMonth, month: latestMonth, wasAdjusted: false };
   }
 
   // Validate month exists in available list
@@ -70,9 +72,9 @@ export async function getMonthOrLatest(
     getMonthsForType(type),
   ]);
   if (months.includes(month)) {
-    return { month, wasAdjusted: false };
+    return { latestMonth, month, wasAdjusted: false };
   }
 
   // Month not available for this data source
-  return { month: latestMonth, wasAdjusted: true };
+  return { latestMonth, month: latestMonth, wasAdjusted: true };
 }

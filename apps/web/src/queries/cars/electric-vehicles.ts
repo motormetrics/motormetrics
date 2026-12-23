@@ -1,7 +1,7 @@
 import { db } from "@motormetrics/database/client";
 import { cars } from "@motormetrics/database/schema";
 import { ALL_EV_FUEL_TYPES, EV_FUEL_TYPES } from "@web/config";
-import { inArray, sum } from "drizzle-orm";
+import { and, inArray, lte, sum } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
 type EvPowertrain = keyof typeof EV_FUEL_TYPES;
@@ -30,7 +30,10 @@ export interface EvMarketShare {
   evShare: number;
 }
 
-export async function getEvMonthlyTrend(): Promise<EvMonthlyTrend[]> {
+/** Electrified registrations by powertrain for every month to `latestMonth`. */
+export async function getEvMonthlyTrend(
+  latestMonth: string,
+): Promise<EvMonthlyTrend[]> {
   "use cache: remote";
   cacheLife("max");
   cacheTag("cars:fuel:electric", "cars:fuel:hybrid", "cars:annual");
@@ -42,7 +45,12 @@ export async function getEvMonthlyTrend(): Promise<EvMonthlyTrend[]> {
       count: sum(cars.number).mapWith(Number),
     })
     .from(cars)
-    .where(inArray(cars.fuelType, ALL_EV_FUEL_TYPES))
+    .where(
+      and(
+        inArray(cars.fuelType, ALL_EV_FUEL_TYPES),
+        lte(cars.month, latestMonth),
+      ),
+    )
     .groupBy(cars.month, cars.fuelType)
     .orderBy(cars.month);
 
@@ -69,7 +77,10 @@ export async function getEvMonthlyTrend(): Promise<EvMonthlyTrend[]> {
   return Array.from(monthMap.values());
 }
 
-export async function getEvMarketShare(): Promise<EvMarketShare[]> {
+/** The electrified share of all registrations for every month to `latestMonth`. */
+export async function getEvMarketShare(
+  latestMonth: string,
+): Promise<EvMarketShare[]> {
   "use cache: remote";
   cacheLife("max");
   cacheTag("cars:fuel:electric", "cars:fuel:hybrid", "cars:annual");
@@ -83,6 +94,7 @@ export async function getEvMarketShare(): Promise<EvMarketShare[]> {
       count: sum(cars.number).mapWith(Number),
     })
     .from(cars)
+    .where(lte(cars.month, latestMonth))
     .groupBy(cars.month, cars.fuelType);
 
   const byMonth = new Map<string, EvMarketShare>();

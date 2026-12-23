@@ -138,7 +138,7 @@ describe("monthly registration queries", () => {
       { name: "Petrol", count: 10 },
     ]);
 
-    const result = await getYearToDateByFuelType(2024);
+    const result = await getYearToDateByFuelType("2024-12");
 
     expect(result).toEqual([
       { name: "Electric", count: 40 },

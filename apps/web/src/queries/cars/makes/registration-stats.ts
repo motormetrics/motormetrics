@@ -1,6 +1,5 @@
 import { db } from "@motormetrics/database/client";
 import { cars } from "@motormetrics/database/schema";
-import { getCarsLatestMonth } from "@web/queries/cars/latest-month";
 import { asc, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
@@ -58,19 +57,15 @@ export function getTrendCutoff(latestMonth: string): string {
 }
 
 /**
- * Get registration count, market share, and rolling 12-month trend per make.
+ * Get registration count, market share, and rolling 12-month trend per make,
+ * as of `latestMonth`.
  */
-export async function getMakeRegistrationStats(): Promise<
-  MakeRegistrationStat[]
-> {
+export async function getMakeRegistrationStats(
+  latestMonth: string,
+): Promise<MakeRegistrationStat[]> {
   "use cache: remote";
   cacheLife("max");
   cacheTag("cars:makes");
-
-  const latestMonth = await getCarsLatestMonth();
-  if (!latestMonth) {
-    return [];
-  }
 
   const { current, previous } = getComparisonWindows(latestMonth);
   const cutoffMonth = getTrendCutoff(latestMonth);

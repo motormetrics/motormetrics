@@ -53,10 +53,8 @@ const formatChange = (ratio: number): string =>
 
 /** The selected powertrain's months in range, ending at the selected month. */
 async function loadTrend({ selection }: SelectionProps) {
-  const [{ month, powertrain, range }, trend] = await Promise.all([
-    selection,
-    getEvMonthlyTrend(),
-  ]);
+  const { latestMonth, month, powertrain, range } = await selection;
+  const trend = await getEvMonthlyTrend(latestMonth);
   const index = resolveMonthIndex(
     trend.map((point) => point.month),
     month,

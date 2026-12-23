@@ -13,9 +13,10 @@ import { getMonthOrLatest } from "@web/utils/dates/months";
 import type { SearchParams } from "nuqs/server";
 
 /**
- * The selected month, powertrain and range. The page starts it once and hands
- * the promise to each part, which awaits it behind its own boundary, so the
- * headings and labels around the figures stay in the static shell.
+ * The selected month, powertrain and range, and the latest month the queries
+ * run to. The page starts it once and hands the promise to each part, which
+ * awaits it behind its own boundary, so the headings and labels around the
+ * figures stay in the static shell.
  */
 export async function loadEvSelection(searchParams: Promise<SearchParams>) {
   const {
@@ -23,9 +24,9 @@ export async function loadEvSelection(searchParams: Promise<SearchParams>) {
     powertrain,
     range,
   } = await loadSearchParams(searchParams);
-  const { month } = await getMonthOrLatest(requestedMonth, "cars");
+  const { latestMonth, month } = await getMonthOrLatest(requestedMonth, "cars");
 
-  return { month, powertrain, range };
+  return { latestMonth, month, powertrain, range };
 }
 
 export type EvSelection = Awaited<ReturnType<typeof loadEvSelection>>;
@@ -40,10 +41,13 @@ export interface SelectionProps {
  * figure. Null when the month has no registrations. The queries are
  * cached, so each part calling it reads the same entries.
  */
-export async function loadEvMonth(month: string) {
+export async function loadEvMonth({
+  latestMonth,
+  month,
+}: Pick<EvSelection, "latestMonth" | "month">) {
   const [trend, marketShare] = await Promise.all([
-    getEvMonthlyTrend(),
-    getEvMarketShare(),
+    getEvMonthlyTrend(latestMonth),
+    getEvMarketShare(latestMonth),
   ]);
 
   const index = resolveMonthIndex(

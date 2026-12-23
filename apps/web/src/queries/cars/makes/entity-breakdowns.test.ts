@@ -46,7 +46,9 @@ describe("car make breakdown queries", () => {
       [{ month: "2024-02", make: "Tesla", fuelType: "Electric", count: 12 }],
     ]);
 
-    const result = await getFuelTypeData("battery-electric", "2024-02");
+    const result = await getFuelTypeData("battery-electric", {
+      month: "2024-02",
+    });
 
     expect(result).toEqual({
       total: 12,

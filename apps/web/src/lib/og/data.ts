@@ -198,12 +198,11 @@ export async function loadRegistrations(): Promise<CardData<RegistrationsProps> 
     return null;
   }
 
-  const year = Number(month.slice(0, 4));
   const [registrations, comparison, totals, yearToDate] = await Promise.all([
     getCarsData(month),
     getCarsComparison(month),
     getMonthlyRegistrationTotals(TREND_POINTS),
-    getYearToDateByFuelType(year),
+    getYearToDateByFuelType(month),
   ]);
 
   return {
