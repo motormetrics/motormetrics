@@ -1,14 +1,10 @@
 import "@web/queries/test-utils";
 import { connector } from "@web/queries/ev-charging/fixtures";
-// import { getEvChargingLocationUtilisation } from "@web/queries/ev-charging/location-utilisation";
 import { getEvChargingMapSites } from "@web/queries/ev-charging/map-sites";
 import { getEvChargingSnapshot } from "@web/queries/ev-charging/snapshot";
 
 vi.mock("@web/queries/ev-charging/snapshot", () => ({
   getEvChargingSnapshot: vi.fn(),
-}));
-vi.mock("@web/queries/ev-charging/location-utilisation", () => ({
-  getEvChargingLocationUtilisation: vi.fn().mockResolvedValue([]),
 }));
 
 describe("getEvChargingMapSites", () => {
@@ -48,28 +44,9 @@ describe("getEvChargingMapSites", () => {
         available: 1,
         occupied: 2,
         unavailable: 1,
-        utilisationPercent: null,
       }),
     ]);
   });
-
-  // Paused with the hourly utilisation history the map no longer reads.
-  // it("should attach the weekly utilisation where a location has one", async () => {
-  //   vi.mocked(getEvChargingSnapshot).mockResolvedValue({
-  //     observedAt: null,
-  //     records: [connector({ latitude: 1.3, longitude: 103.8 })],
-  //   });
-  //   vi.mocked(getEvChargingLocationUtilisation).mockResolvedValueOnce([
-  //     {
-  //       ...connector(),
-  //       utilisationPercent: 42.5,
-  //       samples: 300,
-  //     } as never,
-  //   ]);
-  //
-  //   const [site] = await getEvChargingMapSites();
-  //   expect(site).toMatchObject({ utilisationPercent: 42.5 });
-  // });
 
   it("should use the first connector that carries coordinates", async () => {
     vi.mocked(getEvChargingSnapshot).mockResolvedValue({

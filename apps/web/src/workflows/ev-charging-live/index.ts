@@ -10,8 +10,7 @@ import { revalidateTag } from "next/cache";
  * Live EV charger availability workflow using Vercel WDK.
  *
  * Runs every three hours against LTA DataMall's EV Charging Points Batch
- * API and records the current state of every connector, the transitions
- * since the last run, and per-location hourly utilisation counters.
+ * API and records the current state of every connector.
  *
  * Reads served from this data are cached under `EV_CHARGING_LIVE_CACHE_TAG`
  * on the built-in `max` profile, whose timer is only a backstop: this
@@ -59,7 +58,7 @@ export async function evChargingLiveWorkflow(): Promise<{ message: string }> {
   });
 
   return {
-    message: `[EV CHARGING LIVE] ${result.connectors} connectors across ${result.locations} locations, ${result.events} changes at ${result.observedAt}`,
+    message: `[EV CHARGING LIVE] ${result.connectors} connectors across ${result.locations} locations at ${result.observedAt}`,
   };
 }
 

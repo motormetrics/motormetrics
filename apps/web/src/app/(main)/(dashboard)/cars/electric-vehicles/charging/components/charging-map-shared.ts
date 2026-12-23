@@ -29,7 +29,6 @@ export const readTokens = () => {
     cluster: read("--accent", "#0961bb"),
     clusterStrong: read("--chart-2", "#0a4c92"),
     clusterDeep: read("--chart-1", "#062f5c"),
-    busy: read("--danger", "#e96e6e"),
   };
 };
 

@@ -4,7 +4,6 @@ import {
   doublePrecision,
   index,
   integer,
-  primaryKey,
   snakeCase,
   text,
   timestamp,
@@ -95,58 +94,5 @@ export const evConnectorStatus = snakeCase.table(
   ],
 );
 
-/**
- * Append-only log of connector transitions between batch snapshots.
- *
- * `status` events give plug-in and unplug times, so sessions, dwell time and
- * busy hours derive from here. `price` events record advertised-rate moves
- * for the "what changed this week" surfaces.
- */
-export const evChargingEvents = snakeCase.table(
-  "ev_charging_events",
-  {
-    id: uuid().defaultRandom().primaryKey(),
-    evCpId: text().notNull(),
-    locationId: text().notNull(),
-    /** "status" or "price". */
-    kind: text().notNull(),
-    previousValue: text(),
-    value: text().notNull(),
-    observedAt: timestamp({ withTimezone: true }).notNull(),
-  },
-  (table) => [
-    index().on(table.evCpId, table.observedAt),
-    index().on(table.locationId, table.observedAt),
-    index().on(table.kind, table.observedAt),
-  ],
-);
-
-/**
- * Per-location utilisation rolled up by hour.
- *
- * Every batch run adds one sample per location: the connector count and how
- * many were occupied or unavailable at that moment. Averages over the past
- * seven days fall out of these counters without scanning the event log.
- */
-export const evLocationHourly = snakeCase.table(
-  "ev_location_hourly",
-  {
-    locationId: text().notNull(),
-    hour: timestamp({ withTimezone: true }).notNull(),
-    samples: integer().notNull().default(0),
-    connectorSamples: integer().notNull().default(0),
-    occupiedSamples: integer().notNull().default(0),
-    unavailableSamples: integer().notNull().default(0),
-  },
-  (table) => [
-    primaryKey({ columns: [table.locationId, table.hour] }),
-    index().on(table.hour),
-  ],
-);
-
 export type InsertEvConnectorStatus = typeof evConnectorStatus.$inferInsert;
 export type SelectEvConnectorStatus = typeof evConnectorStatus.$inferSelect;
-export type InsertEvChargingEvent = typeof evChargingEvents.$inferInsert;
-export type SelectEvChargingEvent = typeof evChargingEvents.$inferSelect;
-export type InsertEvLocationHourly = typeof evLocationHourly.$inferInsert;
-export type SelectEvLocationHourly = typeof evLocationHourly.$inferSelect;
