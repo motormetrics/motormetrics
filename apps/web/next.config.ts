@@ -46,8 +46,10 @@ const LEGACY_PATH_REDIRECTS = [
 // The Neon integration sets NEON_REALTIME_URL with no NEXT_PUBLIC_ twin, so
 // `env` below inlines it into the client bundle under its own name.
 const NEON_REALTIME_URL = process.env.NEON_REALTIME_URL ?? "";
+// Always wss: the client opens a socket even when the URL is https, and an
+// https source in connect-src does not allow it.
 const NEON_REALTIME_ORIGIN = NEON_REALTIME_URL
-  ? new URL(NEON_REALTIME_URL).origin
+  ? `wss://${new URL(NEON_REALTIME_URL).host}`
   : "";
 
 // Static CSP, not nonce-based: a nonce needs a per-request render, which
