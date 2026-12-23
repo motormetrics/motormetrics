@@ -13,9 +13,7 @@ vi.mock("@motormetrics/database/client", () => ({
 }));
 
 vi.mock("@motormetrics/database/schema", () => ({
-  evChargingEvents: {},
   evConnectorStatus: { evCpId: "ev_cp_id", observedAt: "observed_at" },
-  evLocationHourly: { locationId: "location_id", hour: "hour" },
 }));
 
 vi.mock("drizzle-orm", async (importOriginal) => ({
@@ -123,7 +121,7 @@ describe("ingestLiveSnapshot", () => {
     expect(db.insert).not.toHaveBeenCalled();
   });
 
-  it("should write only the status rows for a new batch", async () => {
+  it("should write the status rows for a new batch", async () => {
     vi.stubEnv("LTA_DATAMALL_ACCOUNT_KEY", "key");
     vi.mocked(fetchBatch).mockResolvedValueOnce({});
     vi.mocked(parseBatch).mockReturnValueOnce([record("A"), record("B", "L2")]);
@@ -138,10 +136,7 @@ describe("ingestLiveSnapshot", () => {
       skipped: null,
       connectors: 2,
       locations: 2,
-      events: 2,
     });
-    // Status upsert only: the events insert and hourly upsert are paused.
-    // expect(db.insert).toHaveBeenCalledTimes(3);
     expect(db.insert).toHaveBeenCalledTimes(1);
   });
 });

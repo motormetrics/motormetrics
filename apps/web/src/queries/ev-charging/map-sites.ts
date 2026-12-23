@@ -1,5 +1,4 @@
 import { EV_CHARGING_LIVE_CACHE_TAG } from "@web/lib/cache-tags";
-// import { getEvChargingLocationUtilisation } from "@web/queries/ev-charging/location-utilisation";
 import {
   type EvChargingLocation,
   groupLocations,
@@ -13,8 +12,6 @@ export interface EvChargingMapSite extends EvChargingLocation {
   available: number;
   occupied: number;
   unavailable: number;
-  /** Average occupancy over the past week, or null without enough samples. */
-  utilisationPercent: number | null;
 }
 
 interface SiteExtras {
@@ -36,14 +33,6 @@ export async function getEvChargingMapSites(): Promise<EvChargingMapSite[]> {
   cacheLife("max");
   cacheTag(EV_CHARGING_LIVE_CACHE_TAG);
 
-  // Utilisation is paused along with the hourly history it reads from.
-  // const [{ records }, utilisation] = await Promise.all([
-  //   getEvChargingSnapshot(),
-  //   getEvChargingLocationUtilisation({ order: "busiest", limit: 10_000 }),
-  // ]);
-  // const utilisationByLocation = new Map(
-  //   utilisation.map((row) => [row.locationId, row.utilisationPercent]),
-  // );
   const { records } = await getEvChargingSnapshot();
 
   const extrasByLocation = new Map<string, SiteExtras>();
@@ -80,9 +69,6 @@ export async function getEvChargingMapSites(): Promise<EvChargingMapSite[]> {
       available: extras.available,
       occupied: extras.occupied,
       unavailable: extras.unavailable,
-      // utilisationPercent:
-      //   utilisationByLocation.get(location.locationId) ?? null,
-      utilisationPercent: null,
     });
   }
   return sites;

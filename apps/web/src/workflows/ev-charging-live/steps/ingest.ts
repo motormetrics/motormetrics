@@ -1,9 +1,6 @@
 import { db } from "@motormetrics/database/client";
 import {
-  // Paused: see the history writes below.
-  // evChargingEvents,
   evConnectorStatus,
-  // evLocationHourly,
   type InsertEvConnectorStatus,
 } from "@motormetrics/database/schema";
 import {
@@ -13,9 +10,9 @@ import {
   parseBatch,
 } from "@web/lib/ev-charging";
 import {
-  diffSnapshot,
   type PreviousConnectorState,
-} from "@web/workflows/ev-charging-live/steps/diff-snapshot";
+  resolveStatusChangedAt,
+} from "@web/workflows/ev-charging-live/steps/status-changed-at";
 import { max, sql } from "drizzle-orm";
 
 // Neon's HTTP endpoint caps a statement at 32,767 bound parameters. The status
@@ -36,7 +33,6 @@ export interface IngestResult {
   skipped: SkipReason | null;
   connectors: number;
   locations: number;
-  events: number;
   observedAt: string;
 }
 
@@ -52,7 +48,6 @@ const skipped = (reason: SkipReason, observedAt: Date): IngestResult => ({
   skipped: reason,
   connectors: 0,
   locations: 0,
-  events: 0,
   observedAt: observedAt.toISOString(),
 });
 
@@ -73,8 +68,8 @@ export const ingestLiveSnapshot = async (): Promise<IngestResult> => {
     }
     throw error;
   }
-  // Stamp rows with the feed's own time so hourly buckets follow the data,
-  // not the cron.
+  // Stamp rows with the feed's own time, so they follow the data and not the
+  // cron.
   const observedAt = extractLastUpdated(payload) ?? new Date();
   const records = parseBatch(payload);
   if (records.length === 0) {
@@ -82,7 +77,7 @@ export const ingestLiveSnapshot = async (): Promise<IngestResult> => {
   }
 
   // The file is regenerated every five minutes but the cron may land on the
-  // same one twice; counting it again would inflate the hourly samples.
+  // same one twice; there is nothing new to write the second time.
   const [latest] = await db
     .select({ observedAt: max(evConnectorStatus.observedAt) })
     .from(evConnectorStatus);
@@ -98,19 +93,17 @@ export const ingestLiveSnapshot = async (): Promise<IngestResult> => {
       evCpId: evConnectorStatus.evCpId,
       status: evConnectorStatus.status,
       statusChangedAt: evConnectorStatus.statusChangedAt,
-      price: evConnectorStatus.price,
-      priceType: evConnectorStatus.priceType,
     })
     .from(evConnectorStatus);
   const previous = new Map<string, PreviousConnectorState>(
     previousRows.map((row) => [row.evCpId, row]),
   );
 
-  const diff = diffSnapshot(records, previous, observedAt);
+  const statusChangedAt = resolveStatusChangedAt(records, previous, observedAt);
 
   const statusRows: InsertEvConnectorStatus[] = records.map((record) => ({
     ...record,
-    statusChangedAt: diff.statusChangedAt.get(record.evCpId) ?? observedAt,
+    statusChangedAt: statusChangedAt.get(record.evCpId) ?? observedAt,
     observedAt,
   }));
 
@@ -143,35 +136,10 @@ export const ingestLiveSnapshot = async (): Promise<IngestResult> => {
       });
   }
 
-  // History writes are paused. The events log and hourly counters were ~96%
-  // of the database and grew ~450 MB a month, while the sections reading them
-  // (busy hours, busiest/quietest sites, recent changes) drew ~10 views a week.
-  // Only the current connector state above is kept, for prices and the map.
-  //
-  // for (const rows of chunk(diff.events, BATCH_SIZE)) {
-  //   await db.insert(evChargingEvents).values(rows);
-  // }
-  //
-  // for (const rows of chunk(diff.hourly, BATCH_SIZE)) {
-  //   await db
-  //     .insert(evLocationHourly)
-  //     .values(rows)
-  //     .onConflictDoUpdate({
-  //       target: [evLocationHourly.locationId, evLocationHourly.hour],
-  //       set: {
-  //         samples: sql`${evLocationHourly.samples} + excluded.samples`,
-  //         connectorSamples: sql`${evLocationHourly.connectorSamples} + excluded.connector_samples`,
-  //         occupiedSamples: sql`${evLocationHourly.occupiedSamples} + excluded.occupied_samples`,
-  //         unavailableSamples: sql`${evLocationHourly.unavailableSamples} + excluded.unavailable_samples`,
-  //       },
-  //     });
-  // }
-
   return {
     skipped: null,
     connectors: records.length,
-    locations: diff.hourly.length,
-    events: diff.events.length,
+    locations: new Set(records.map((record) => record.locationId)).size,
     observedAt: observedAt.toISOString(),
   };
 };

@@ -102,7 +102,7 @@ export const navLinks: NavLinks = {
       title: "EV charging",
       url: "/cars/electric-vehicles/charging",
       icon: PlugZap,
-      description: "Live charger availability, prices and busy hours",
+      description: "Live charger availability and prices",
       badge: "new",
     },
   ],

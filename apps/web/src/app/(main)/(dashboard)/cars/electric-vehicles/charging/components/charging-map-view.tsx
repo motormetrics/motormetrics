@@ -1,7 +1,6 @@
 "use client";
 
 import { Typography } from "@heroui/react";
-// import { Segment } from "@heroui-pro/react";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: HeroUI Pro Map component
 import { Map, type MapClusterLayerProps, useMap } from "@heroui-pro/react/map";
 import {
@@ -14,7 +13,6 @@ import { DistrictFocus } from "@web/app/(main)/(dashboard)/cars/electric-vehicle
 import { SiteFocus } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/site-focus";
 import { SiteLocator } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/site-locator";
 import { SitePopup } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/site-popup";
-// import { UtilisationHeatmap } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/utilisation-heatmap";
 import { siteParam } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/search-params";
 // import { getPostalDistrict } from "@web/config/postal-districts";
 import type { EvChargingMapSite } from "@web/queries/ev-charging/map-sites";
@@ -29,22 +27,6 @@ const MAP_STYLES = {
   light: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
   dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
 };
-
-// The "Busiest sites" mode is paused with the hourly utilisation history.
-const MAP_MODES = [
-  { key: "availability", label: "Live availability" },
-  // { key: "utilisation", label: "Busiest sites" },
-] as const;
-
-type MapMode = (typeof MAP_MODES)[number]["key"];
-
-// The legend lives in the live chip on the map now (see `LiveChip`).
-// const MODE_LEGENDS: Record<MapMode, string> = {
-//   availability:
-//     "Green has free connectors · amber is full · grey is out of service",
-//   // utilisation:
-//   //   "Warmer areas were occupied more often over the past week · sites under a day old are left out",
-// };
 
 /** Serves the same array that used to arrive as props. */
 const MAP_SITES_ENDPOINT = "/api/ev-charging/map-sites";
@@ -86,7 +68,6 @@ export function ChargingMapView({
   );
   const sites = loadedSites ?? NO_SITES;
   const [tokens, setTokens] = useState<MapTokens | null>(null);
-  const [mode, setMode] = useState<MapMode>("availability");
   const [selected, setSelected] = useState<SelectedSite | null>(null);
   const [siteId, setSiteId] = useQueryState("site", siteParam);
   const collection = useMemo(() => toFeatureCollection(sites), [sites]);
@@ -96,7 +77,6 @@ export function ChargingMapView({
     [siteId, sites],
   );
   const focusSite = (site: EvChargingMapSite) => {
-    setMode("availability");
     setSelected({
       site,
       coordinates: [site.longitude, site.latitude],
@@ -161,24 +141,6 @@ export function ChargingMapView({
       </div>
       */}
 
-      {/* One mode is left, so the switcher is hidden until utilisation returns.
-      <Segment
-        aria-label="Map view"
-        className="w-fit"
-        onSelectionChange={(key) => {
-          setMode(key as MapMode);
-          closePopup();
-        }}
-        selectedKey={mode}
-      >
-        {MAP_MODES.map((option) => (
-          <Segment.Item id={option.key} key={option.key}>
-            {option.label}
-          </Segment.Item>
-        ))}
-      </Segment>
-      */}
-
       {/*
         Heights: 640px on wider screens is off Tailwind's spacing scale (it
         stops at h-96), and no preset gives a map tall enough to leave its top
@@ -203,11 +165,7 @@ export function ChargingMapView({
           <DistrictFocus district={district} sites={sites} />
           <SiteFocus onFocus={focusSite} site={focusedSite} />
 
-          {/* {tokens && mode === "utilisation" ? (
-            <UtilisationHeatmap collection={collection} tokens={tokens} />
-          ) : null} */}
-
-          {tokens && mode === "availability" ? (
+          {tokens ? (
             <Map.ClusterLayer<EvChargingMapSite>
               clusterColors={[
                 tokens.cluster,
@@ -272,13 +230,6 @@ export function ChargingMapView({
           </div>
         ) : null}
       </div>
-
-      {/* The legend moved into the live chip on the map; this line would sit
-          under the overlapping price cards.
-      <Typography.Paragraph color="muted" size="xs">
-        {MODE_LEGENDS[mode]}
-      </Typography.Paragraph>
-      */}
     </>
   );
 }

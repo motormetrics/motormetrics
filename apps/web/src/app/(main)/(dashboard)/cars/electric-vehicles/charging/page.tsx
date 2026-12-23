@@ -3,7 +3,6 @@ import { EmptyState } from "@heroui-pro/react";
 // import { AnimatedGrid } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/animated-grid";
 import { AnimatedSection } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/animated-section";
 // import { Bento } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/bento";
-// import { BusyHours } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/busy-hours";
 import { ChargingMap } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/charging-map";
 import {
   // ChargingIntro,
@@ -16,8 +15,6 @@ import { PriceList } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/ch
 // import { LiveStatus } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/live-status";
 import { getChargingStats } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/price-stats";
 import { PriceSummary } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/price-summary";
-// import { RecentChanges } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/recent-changes";
-// import { UtilisationList } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/utilisation-list";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/search-params";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
 import { Hairline, OverviewPage } from "@web/components/shared/overview";
@@ -280,37 +277,6 @@ function ChargingBento({ searchParams }: PageProps) {
             <Suspense fallback={<CardSkeleton className="h-80" />}>
               <LiveStatusCard searchParams={searchParams} />
             </Suspense>
-          </SectionErrorBoundary>
-        </AnimatedSection>
-      */}
-      {/* Paused with the charging history tables (events and hourly).
-        <AnimatedSection>
-          <SectionErrorBoundary title="Busy hours unavailable">
-            <Suspense fallback={<CardSkeleton className="h-72" />}>
-              <BusyHours />
-            </Suspense>
-          </SectionErrorBoundary>
-        </AnimatedSection>
-        <AnimatedSection>
-          <SectionErrorBoundary title="Recent changes unavailable">
-            <Suspense fallback={<CardSkeleton className="h-72" />}>
-              <RecentChanges />
-            </Suspense>
-          </SectionErrorBoundary>
-        </AnimatedSection>
-        */}
-      {/* </AnimatedGrid> */}
-
-      {/* Paused with the hourly utilisation history.
-      <AnimatedGrid className="flex flex-col gap-6">
-        <AnimatedSection>
-          <SectionErrorBoundary title="Busiest locations unavailable">
-            <UtilisationList order="busiest" searchParams={searchParams} />
-          </SectionErrorBoundary>
-        </AnimatedSection>
-        <AnimatedSection>
-          <SectionErrorBoundary title="Quietest locations unavailable">
-            <UtilisationList order="quietest" searchParams={searchParams} />
           </SectionErrorBoundary>
         </AnimatedSection>
       </AnimatedGrid>
