@@ -5,6 +5,7 @@ import {
   cosineDistance,
   desc,
   eq,
+  getColumns,
   gt,
   ilike,
   isNotNull,
@@ -13,11 +14,19 @@ import {
 } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
-export async function searchPosts(query: string): Promise<SelectPost[]> {
+/**
+ * A post as the site reads it. The embedding is more than half of a row's
+ * bytes, and only similarity searches use it.
+ */
+export type PublishedPost = Omit<SelectPost, "embedding">;
+
+const { embedding: _embedding, ...postColumns } = getColumns(posts);
+
+export async function searchPosts(query: string): Promise<PublishedPost[]> {
   const pattern = `%${query}%`;
 
   const keywordResults = await db
-    .select()
+    .select(postColumns)
     .from(posts)
     .where(
       and(
@@ -41,7 +50,7 @@ export async function searchPosts(query: string): Promise<SelectPost[]> {
     const similarity = sql<number>`1 - (${cosineDistance(posts.embedding, embedding)})`;
 
     return db
-      .select()
+      .select(postColumns)
       .from(posts)
       .where(
         and(
@@ -67,6 +76,7 @@ export async function getAllPosts() {
   cacheTag("posts:list");
 
   return db.query.posts.findMany({
+    columns: { embedding: false },
     where: { publishedAt: { isNotNull: true } },
     orderBy: { publishedAt: "desc" },
   });
@@ -78,6 +88,7 @@ export async function getPostBySlug(slug: string) {
   cacheTag(`posts:slug:${slug}`);
 
   return db.query.posts.findFirst({
+    columns: { embedding: false },
     where: { slug, publishedAt: { isNotNull: true } },
   });
 }
@@ -92,6 +103,7 @@ export async function getPostsByIds(postIds: string[]) {
   }
 
   return db.query.posts.findMany({
+    columns: { embedding: false },
     where: { id: { in: postIds }, publishedAt: { isNotNull: true } },
     orderBy: { publishedAt: "desc" },
   });
@@ -103,6 +115,7 @@ export async function getPreviousPost(publishedAt: Date) {
   cacheTag("posts:list");
 
   return db.query.posts.findFirst({
+    columns: { embedding: false },
     where: {
       kind: "monthly",
       publishedAt: { isNotNull: true, lt: publishedAt },
@@ -117,6 +130,7 @@ export async function getNextPost(publishedAt: Date) {
   cacheTag("posts:list");
 
   return db.query.posts.findFirst({
+    columns: { embedding: false },
     where: {
       kind: "monthly",
       publishedAt: { isNotNull: true, gt: publishedAt },

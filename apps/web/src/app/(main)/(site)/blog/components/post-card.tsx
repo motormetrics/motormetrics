@@ -1,10 +1,10 @@
 import { Typography } from "@heroui/react";
-import type { SelectPost } from "@motormetrics/database/schema";
 import {
   getCategoryConfig,
   getReadingTime,
 } from "@web/app/(main)/(site)/blog/components/post/utils";
 import { PostTrend } from "@web/app/(main)/(site)/blog/components/post-trend";
+import type { PublishedPost } from "@web/queries/posts";
 import type { PostTrend as Trend } from "@web/queries/posts/trends";
 import { formatDate } from "@web/utils/dates/format-date";
 import Link from "next/link";
@@ -22,7 +22,7 @@ export function PostCard({
 }: {
   /** Kept in the HTML but not shown, for rows past the archive's first page. */
   hidden?: boolean;
-  post: SelectPost;
+  post: PublishedPost;
   /** The rows at the foot of a post run without excerpts. */
   showExcerpt?: boolean;
   /** The series the post is about, over the months up to its own. */

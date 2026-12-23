@@ -1,5 +1,5 @@
-import type { SelectPost } from "@motormetrics/database/schema";
 import type { PostCategoryKey } from "@web/app/(main)/(site)/blog/components/post/utils";
+import type { PublishedPost } from "@web/queries/posts";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -56,7 +56,7 @@ const LINKS_BY_CATEGORY: Record<PostCategoryKey, FollowLink[]> = {
 };
 
 /** "Follow the figures": the live pages behind the post, as a row of links. */
-export function FollowLinks({ post }: { post: SelectPost }) {
+export function FollowLinks({ post }: { post: PublishedPost }) {
   const links =
     LINKS_BY_CATEGORY[post.dataType as PostCategoryKey] ?? DEFAULT_LINKS;
 

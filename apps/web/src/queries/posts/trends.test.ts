@@ -1,5 +1,5 @@
-import type { SelectPost } from "@motormetrics/database/schema";
 import { getPqpRates } from "@web/queries/coe/pqp/rates";
+import type { PublishedPost } from "@web/queries/posts";
 import { getPostTrends } from "@web/queries/posts/trends";
 import type { Pqp } from "@web/types/coe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,7 +16,11 @@ vi.mock("@web/queries/deregistrations/all", () => ({
   getDeregistrations: vi.fn(),
 }));
 
-const post = { dataType: "pqp", id: "post-1", month: "2026-03" } as SelectPost;
+const post = {
+  dataType: "pqp",
+  id: "post-1",
+  month: "2026-03",
+} as PublishedPost;
 
 const rates = (categoryA: number, categoryB?: number) =>
   ({

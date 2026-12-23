@@ -1,4 +1,4 @@
-import { queueSelect, resetDbMocks } from "@web/queries/test-utils";
+import { dbMock, queueSelect, resetDbMocks } from "@web/queries/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { generateQueryEmbeddingMock } = vi.hoisted(() => ({
@@ -25,6 +25,18 @@ describe("searchPosts", () => {
       { id: "keyword-post", title: "Electric cars" },
     ]);
     expect(generateQueryEmbeddingMock).not.toHaveBeenCalled();
+  });
+
+  it("should not select the embedding column", async () => {
+    queueSelect([], []);
+
+    await searchPosts("battery vehicle trends");
+
+    expect(dbMock.select).toHaveBeenCalledTimes(2);
+    expect(dbMock.select).not.toHaveBeenCalledWith();
+    expect(dbMock.select).not.toHaveBeenCalledWith(
+      expect.objectContaining({ embedding: expect.anything() }),
+    );
   });
 
   it("should use the Gemini 2 query embedding for semantic fallback", async () => {
