@@ -25,10 +25,7 @@ import {
   getEvChargingNetworkSummary,
   getEvChargingRegistrationsByMonth,
 } from "@web/queries/ev-charging";
-import {
-  getVehiclePopulationByYearAndFuelType,
-  getVehiclePopulationYearlyTotals,
-} from "@web/queries/vehicle-population";
+import { getVehiclePopulationByYearAndFuelType } from "@web/queries/vehicle-population";
 import {
   formatMonthLabel,
   formatMonthName,
@@ -66,8 +63,8 @@ export async function SelectedMonthName({ selection }: SelectionProps) {
 }
 
 async function HeroFigures({ selection }: SelectionProps) {
-  const { month } = await selection;
-  const data = await loadEvMonth(month);
+  const { latestMonth, month } = await selection;
+  const data = await loadEvMonth({ latestMonth, month });
   if (!data) {
     return null;
   }
@@ -128,8 +125,7 @@ export function EvHero({ selection }: SelectionProps) {
 }
 
 export async function EvLead({ selection }: SelectionProps) {
-  const { month } = await selection;
-  const data = await loadEvMonth(month);
+  const data = await loadEvMonth(await selection);
   if (!data) {
     return null;
   }
@@ -145,12 +141,9 @@ export async function EvLead({ selection }: SelectionProps) {
 
 /** Electric vehicles of every type on the road at the latest year end. */
 async function loadElectricOnTheRoad() {
-  const [byFuelType, totals] = await Promise.all([
-    getVehiclePopulationByYearAndFuelType(),
-    getVehiclePopulationYearlyTotals(),
-  ]);
-  // Yearly totals come back newest year first.
-  const year = totals.at(0)?.year;
+  const byFuelType = await getVehiclePopulationByYearAndFuelType();
+  // Rows come back newest year first.
+  const year = byFuelType.at(0)?.year;
 
   const total = byFuelType
     .filter(
@@ -163,9 +156,8 @@ async function loadElectricOnTheRoad() {
 }
 
 async function EvKeyNumberItems({ selection }: SelectionProps) {
-  const { month } = await selection;
   const [data, onTheRoad, network, monthly] = await Promise.all([
-    loadEvMonth(month),
+    selection.then(loadEvMonth),
     loadElectricOnTheRoad(),
     getEvChargingNetworkSummary(),
     getEvChargingRegistrationsByMonth(),

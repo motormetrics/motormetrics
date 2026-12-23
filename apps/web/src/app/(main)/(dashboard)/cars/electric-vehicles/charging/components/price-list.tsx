@@ -1,6 +1,9 @@
 import { Card, Skeleton, Typography } from "@heroui/react";
 import { LocationRow } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/location-row";
-import { ZERO_RATE_DISCLAIMER } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/price-stats";
+import {
+  getChargingStats,
+  ZERO_RATE_DISCLAIMER,
+} from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/price-stats";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/search-params";
 import { QueryTabs } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/query-tabs";
 import { getPostalDistrict } from "@web/config/postal-districts";
@@ -97,11 +100,15 @@ async function PriceSwitches({ searchParams }: PriceListProps) {
 }
 
 async function PriceRows({ searchParams }: PriceListProps) {
-  const { district, order, power } = await loadSearchParams(searchParams);
+  const [{ district, order, power }, { observedAt }] = await Promise.all([
+    loadSearchParams(searchParams),
+    getChargingStats(),
+  ]);
   const locations = await getEvChargingPriceRankings({
     powerRating: power,
     order,
     district: district || undefined,
+    observedAt,
   });
   const scope = getPostalDistrict(district)?.name ?? "Singapore";
 

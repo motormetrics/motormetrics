@@ -92,20 +92,22 @@ export function PriceSummary({ searchParams }: PriceSummaryProps) {
 async function PriceTiles({ searchParams }: PriceSummaryProps) {
   const { district } = await loadSearchParams(searchParams);
   const scope = getPostalDistrict(district)?.name ?? "Singapore";
-  const [[cheapestDc], [cheapestAc], { stats }] = await Promise.all([
+  const { observedAt, stats } = await getChargingStats();
+  // The same arguments as the list below, so a tile and the list's first row
+  // come from one entry and always agree.
+  const [[cheapestDc], [cheapestAc]] = await Promise.all([
     getEvChargingPriceRankings({
       powerRating: "DC",
       order: "cheapest",
       district: district || undefined,
-      limit: 1,
+      observedAt,
     }),
     getEvChargingPriceRankings({
       powerRating: "AC",
       order: "cheapest",
       district: district || undefined,
-      limit: 1,
+      observedAt,
     }),
-    getChargingStats(),
   ]);
 
   return (

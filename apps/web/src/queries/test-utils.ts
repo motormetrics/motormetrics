@@ -1,3 +1,5 @@
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { vi } from "vitest";
 
 type ResultFactory<T> = T | (() => T | Promise<T>);
@@ -25,10 +27,15 @@ interface QueryBuilder<T> {
   ) => Promise<unknown>;
 }
 
+const whereMock = vi.fn();
+
 const createQueryBuilder = <T>(factory: ResultFactory<T>): QueryBuilder<T> => {
   const builder: QueryBuilder<T> = {
     from: () => builder,
-    where: () => builder,
+    where: (condition) => {
+      whereMock(condition);
+      return builder;
+    },
     groupBy: () => builder,
     orderBy: () => builder,
     limit: () => builder,
@@ -103,7 +110,23 @@ export const queueBatch = (...results: ResultFactory<unknown[]>[]) => {
   batchQueue.push(...results);
 };
 
+/**
+ * The newest month each query run so far allows, one list per `where`. The
+ * mocked rows ignore the condition, so this is how a test sees the limit.
+ */
+export const monthLimits = (): unknown[][] =>
+  whereMock.mock.calls.map(([condition]) => {
+    if (!condition) {
+      return [];
+    }
+    const { params, sql } = new PgDialect().sqlToQuery(condition as SQL);
+    return [...sql.matchAll(/"month" <= \$(\d+)/g)].map(
+      ([, position]) => params[Number(position) - 1],
+    );
+  });
+
 export const resetDbMocks = () => {
+  whereMock.mockClear();
   selectQueue.length = 0;
   selectDistinctQueue.length = 0;
   batchQueue.length = 0;

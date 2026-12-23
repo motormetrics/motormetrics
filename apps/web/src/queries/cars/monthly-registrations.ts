@@ -124,9 +124,13 @@ export interface MonthlyTotal {
  * Monthly registration totals, oldest first. Backs the Overview hero sparkline,
  * which needs a month-over-month series rather than the yearly totals used by
  * the annual chart.
+ *
+ * Pass `latestMonth` when the series is shown beside another query's figures,
+ * so both end on the same month.
  */
 export async function getMonthlyRegistrationTotals(
   limit = 12,
+  latestMonth?: string,
 ): Promise<MonthlyTotal[]> {
   "use cache: remote";
   cacheLife("max");
@@ -138,6 +142,7 @@ export async function getMonthlyRegistrationTotals(
       total: sum(cars.number).mapWith(Number),
     })
     .from(cars)
+    .where(latestMonth ? lte(cars.month, latestMonth) : undefined)
     .groupBy(cars.month)
     .orderBy(desc(cars.month))
     .limit(limit);
@@ -148,14 +153,15 @@ export async function getMonthlyRegistrationTotals(
 }
 
 /**
- * Year-to-date registrations per fuel type, for the year-to-date column the
- * registrations table carries beside each month's figure.
+ * Registrations per fuel type from January to `end`, for the year-to-date
+ * column the registrations table carries beside each month's figure.
  */
 export async function getYearToDateByFuelType(
-  year: number,
+  end: string,
 ): Promise<{ count: number; name: string }[]> {
   "use cache: remote";
   cacheLife("max");
+  const year = end.slice(0, 4);
   cacheTag(`cars:year:${year}`);
 
   // A range on the stored `YYYY-MM` text rather than `ilike '<year>-%'`, which
@@ -167,7 +173,7 @@ export async function getYearToDateByFuelType(
       count: sum(cars.number).mapWith(Number),
     })
     .from(cars)
-    .where(and(gte(cars.month, `${year}-01`), lte(cars.month, `${year}-12`)))
+    .where(and(gte(cars.month, `${year}-01`), lte(cars.month, end)))
     .groupBy(cars.fuelType)
     .having(gt(sum(cars.number), 0))
     .orderBy(desc(sum(cars.number)));
@@ -184,6 +190,7 @@ export async function getYearToDateByFuelType(
 export async function getMonthlyRegistrationTotalsByFuelType(
   fuelType: string,
   limit = 12,
+  latestMonth?: string,
 ): Promise<MonthlyTotal[]> {
   "use cache: remote";
   cacheLife("max");
@@ -195,7 +202,12 @@ export async function getMonthlyRegistrationTotalsByFuelType(
       total: sum(cars.number).mapWith(Number),
     })
     .from(cars)
-    .where(eq(cars.fuelType, fuelType))
+    .where(
+      and(
+        eq(cars.fuelType, fuelType),
+        latestMonth ? lte(cars.month, latestMonth) : undefined,
+      ),
+    )
     .groupBy(cars.month)
     .having(gt(sum(cars.number), 0))
     .orderBy(desc(cars.month))

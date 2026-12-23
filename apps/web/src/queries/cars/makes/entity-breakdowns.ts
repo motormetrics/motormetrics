@@ -1,6 +1,6 @@
 import { db } from "@motormetrics/database/client";
 import { cars, type SelectCar } from "@motormetrics/database/schema";
-import { and, desc, eq, ilike, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, lte, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
 export interface MakeDetails {
@@ -61,9 +61,13 @@ export async function getMakeDetails(
   };
 }
 
+/**
+ * One fuel type's registrations by month and make: for `month` alone, or for
+ * every month up to `latestMonth`.
+ */
 export async function getFuelTypeData(
   fuelType: string,
-  month?: string,
+  { latestMonth, month }: { latestMonth?: string; month?: string } = {},
 ): Promise<FuelTypeData> {
   "use cache: remote";
   cacheLife("max");
@@ -77,6 +81,9 @@ export async function getFuelTypeData(
 
   if (month) {
     whereConditions.push(eq(cars.month, month));
+  }
+  if (latestMonth) {
+    whereConditions.push(lte(cars.month, latestMonth));
   }
 
   const [totalResult, data] = await db.batch([

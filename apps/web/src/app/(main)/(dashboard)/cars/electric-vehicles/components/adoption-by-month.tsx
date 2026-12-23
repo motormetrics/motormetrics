@@ -1,5 +1,6 @@
 import { Skeleton } from "@heroui/react";
 import {
+  type EvSelection,
   loadEvMonth,
   type SelectionProps,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-report";
@@ -18,9 +19,9 @@ import { Suspense } from "react";
 /** Months of history the column chart shows, matching the comp's eight bars. */
 export const COLUMN_COUNT = 8;
 
-/** The electric shares of the `COLUMN_COUNT` months to `month`. */
-export async function loadShareWindow(month: string) {
-  const data = await loadEvMonth(month);
+/** The electric shares of the `COLUMN_COUNT` months to the selected month. */
+export async function loadShareWindow(selection: EvSelection) {
+  const data = await loadEvMonth(selection);
   if (!data) {
     return [];
   }
@@ -30,10 +31,10 @@ export async function loadShareWindow(month: string) {
 }
 
 async function Columns({ selection }: SelectionProps) {
-  const { month } = await selection;
+  const { latestMonth, month } = await selection;
   const [data, trend] = await Promise.all([
-    loadEvMonth(month),
-    getEvMonthlyTrend(),
+    loadEvMonth({ latestMonth, month }),
+    getEvMonthlyTrend(latestMonth),
   ]);
   if (!data) {
     return null;

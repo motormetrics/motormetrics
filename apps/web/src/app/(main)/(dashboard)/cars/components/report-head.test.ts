@@ -6,9 +6,11 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@web/utils/dates/months", () => ({
-  getMonthOrLatest: vi
-    .fn()
-    .mockResolvedValue({ month: "2026-11", wasAdjusted: false }),
+  getMonthOrLatest: vi.fn().mockResolvedValue({
+    latestMonth: "2026-11",
+    month: "2026-11",
+    wasAdjusted: false,
+  }),
 }));
 
 vi.mock("@web/queries/cars", () => ({
@@ -57,6 +59,7 @@ describe("loadRegistrationsReport", () => {
     expect(getMonthlyRegistrationTotalsByFuelType).toHaveBeenCalledWith(
       "Electric",
       expect.any(Number),
+      "2026-11",
     );
     expect(report).toMatchObject({ fuelType: "Electric", value: 4 });
   });

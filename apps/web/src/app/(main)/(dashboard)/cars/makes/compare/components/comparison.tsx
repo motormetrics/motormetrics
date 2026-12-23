@@ -45,7 +45,7 @@ import {
   formatMonthLabel,
 } from "@web/utils/dates/format-month";
 import { trailingMonths } from "@web/utils/dates/month-arithmetic";
-import { getMonthOrLatest } from "@web/utils/dates/months";
+import { getLatestMonth } from "@web/utils/dates/months";
 import { type ReactNode, Suspense } from "react";
 
 /** Both makes' DB names, in column order. */
@@ -66,15 +66,14 @@ interface ComparisonProps {
  * Both makes' figures for the latest month with car data. Each region calls
  * it for itself; the reads are cached, so only the first one queries.
  */
-export async function loadComparison(
-  names: Promise<ComparisonNames>,
-  latest: Promise<{ month: string }> = getMonthOrLatest(null, "cars"),
-) {
-  const { nameA, nameB } = await names;
-  const [{ month }, rowsA, rowsB] = await Promise.all([
-    latest,
-    getMakeCrossTab(nameA),
-    getMakeCrossTab(nameB),
+export async function loadComparison(names: Promise<ComparisonNames>) {
+  const [{ nameA, nameB }, month] = await Promise.all([
+    names,
+    getLatestMonth("cars"),
+  ]);
+  const [rowsA, rowsB] = await Promise.all([
+    getMakeCrossTab(nameA, month),
+    getMakeCrossTab(nameB, month),
   ]);
 
   return {
@@ -109,10 +108,10 @@ export async function ComparisonHead({
   controls,
   names,
 }: ComparisonProps & { controls: ReactNode }) {
-  const [{ nameA, nameB }, logoUrlBySlug, { month }] = await Promise.all([
+  const [{ nameA, nameB }, logoUrlBySlug, month] = await Promise.all([
     names,
     getCarLogoMap(),
-    getMonthOrLatest(null, "cars"),
+    getLatestMonth("cars"),
   ]);
 
   return (
@@ -225,11 +224,10 @@ export function ComparisonBody({
 async function CompareLead({ names }: ComparisonProps) {
   // The market total needs only the month, so it runs alongside the two
   // makes' reads rather than after them.
-  const latest = getMonthOrLatest(null, "cars");
   const [{ a, b, month, nameA, nameB }, marketTotals, logoUrlBySlug] =
     await Promise.all([
-      loadComparison(names, latest),
-      latest.then(({ month: latestMonth }) =>
+      loadComparison(names),
+      getLatestMonth("cars").then((latestMonth) =>
         getMarketMonthlyTotals(`${latestMonth.slice(0, 4)}-01`, latestMonth),
       ),
       getCarLogoMap(),

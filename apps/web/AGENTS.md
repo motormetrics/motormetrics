@@ -77,9 +77,20 @@ Cache until the next deployment or `revalidateTag()`.
 these without a reason; the cost is CPU, not staleness.
 
 **Revalidation gotcha**: in Next.js 16 `revalidateTag()` requires a second argument naming the cache profile. Omitting
-it does not give stale-while-revalidate semantics. `"max"` serves each stale entry once more while it
-refreshes, so a page that combines several remote entries can briefly mix a new month with older rows. Only the interim
-COE workflow passes `{ expire: 0 }`, because open pages refresh straight after it runs.
+it does not give stale-while-revalidate semantics. Only the interim COE workflow passes `{ expire: 0 }`, because open
+pages refresh straight after it runs.
+
+**Keep a page on one release**: `"max"` serves each stale entry once more while it refreshes, so two remote entries read
+by the same page can be a release apart and put a new month's label over older rows. Two ways to prevent it:
+
+- **Key by release** (the default): pass the latest month, which `getMonthOrLatest()` returns, to every query shown under
+  a month label, and limit the rows to it. A new month is then a new key, and an older key stays consistent. Pass the
+  latest month rather than the selected one, or every `?month=` gets its own entry. The charging prices use the batch
+  time the same way.
+- **One entry**: read both inside one `"use cache: remote"` function, as `getPremiumExercises` does; stale nested entries
+  are rebuilt with it. Use this only when nothing else in the request reads the nested queries directly. Otherwise
+  Next.js gives the nested read the stale copy the request already holds, and the new entry keeps it until the next
+  release.
 
 ```typescript
 import {revalidateTag} from "next/cache";

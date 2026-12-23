@@ -2,6 +2,8 @@ import { loadPremiumsView } from "@web/app/(main)/(dashboard)/coe/premiums/compo
 import { getExercisePair } from "@web/queries/coe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+
 vi.mock("@web/queries/coe", () => ({
   getCategoryExercises: vi.fn().mockResolvedValue([]),
   getCoeMonths: vi

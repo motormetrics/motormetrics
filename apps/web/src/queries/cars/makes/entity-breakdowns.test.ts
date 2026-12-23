@@ -2,7 +2,7 @@ import {
   getFuelTypeData,
   getMakeDetails,
 } from "@web/queries/cars/makes/entity-breakdowns";
-import { queueBatch, resetDbMocks } from "@web/queries/test-utils";
+import { monthLimits, queueBatch, resetDbMocks } from "@web/queries/test-utils";
 import { describe, expect, it } from "vitest";
 
 describe("car make breakdown queries", () => {
@@ -46,7 +46,9 @@ describe("car make breakdown queries", () => {
       [{ month: "2024-02", make: "Tesla", fuelType: "Electric", count: 12 }],
     ]);
 
-    const result = await getFuelTypeData("battery-electric", "2024-02");
+    const result = await getFuelTypeData("battery-electric", {
+      month: "2024-02",
+    });
 
     expect(result).toEqual({
       total: 12,
@@ -83,5 +85,11 @@ describe("car make breakdown queries", () => {
     const result = await getFuelTypeData("nonexistent");
 
     expect(result).toEqual({ total: 0, data: [] });
+  });
+
+  it("should stop both the total and the rows at the latest month", async () => {
+    await getFuelTypeData("Electric", { latestMonth: "2024-02" });
+
+    expect(monthLimits()).toEqual([["2024-02"], ["2024-02"]]);
   });
 });

@@ -33,10 +33,7 @@ import {
   loadEvSelection,
   type SelectionProps,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-report";
-import {
-  summariseLeaderboard,
-  yearToDateMakes,
-} from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-series";
+import { summariseLeaderboard } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-series";
 import {
   chargingCaption,
   makesCaption,
@@ -66,13 +63,12 @@ import {
   ScopeControl,
 } from "@web/components/shared/page-layout";
 import { StructuredData } from "@web/components/structured-data";
-import { EV_FUEL_TYPES, SITE_TITLE, SITE_URL } from "@web/config";
+import { SITE_TITLE, SITE_URL } from "@web/config";
 import {
   generateBreadcrumbSchema,
   generateFAQPageSchema,
 } from "@web/lib/metadata";
 import { baseOpenGraph, baseTwitter } from "@web/lib/metadata/social";
-import { getFuelTypeData } from "@web/queries/cars";
 import { getCarsLatestMonth } from "@web/queries/cars/latest-month";
 import { getEvChargingNetworkSummary } from "@web/queries/ev-charging";
 import { getVehiclePopulationByCategoryAndFuelType } from "@web/queries/vehicle-population";
@@ -127,14 +123,11 @@ interface PageProps {
  * date whatever month is selected, so it reads no search params.
  */
 async function ElectricVehiclesFaq() {
-  const [month, electric] = await Promise.all([
-    getCarsLatestMonth(),
-    getFuelTypeData(EV_FUEL_TYPES.BEV[0]),
-  ]);
+  const month = await getCarsLatestMonth();
   const faqs = buildElectricVehiclesFaqs(
     month
       ? summariseLeaderboard(
-          yearToDateMakes(electric.data, EV_FUEL_TYPES.BEV, month),
+          await loadEvMakes({ latestMonth: month, month }),
           month,
         )
       : undefined,
@@ -174,15 +167,15 @@ async function MonthControl({ searchParams }: PageProps) {
 }
 
 async function MakesCaption({ selection }: SelectionProps) {
-  const { month } = await selection;
+  const { latestMonth, month } = await selection;
 
-  return makesCaption(await loadEvMakes(month), month, []);
+  return makesCaption(await loadEvMakes({ latestMonth, month }), month, []);
 }
 
 async function ShareCaption({ selection }: SelectionProps) {
-  const { month } = await selection;
+  const resolved = await selection;
 
-  return makesCaption([], month, await loadShareWindow(month));
+  return makesCaption([], resolved.month, await loadShareWindow(resolved));
 }
 
 /**

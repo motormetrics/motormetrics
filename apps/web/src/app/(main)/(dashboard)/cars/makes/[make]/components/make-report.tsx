@@ -24,7 +24,7 @@ import {
 } from "@web/queries/cars/makes/period-totals";
 import { getCarLogoMap } from "@web/queries/logos";
 import { shiftMonth } from "@web/utils/dates/month-arithmetic";
-import { getMonthOrLatest } from "@web/utils/dates/months";
+import { getLatestMonth, getMonthOrLatest } from "@web/utils/dates/months";
 import { formatVehicleType } from "@web/utils/formatting/format-vehicle-type";
 import { FileQuestion, Home } from "lucide-react";
 import Link from "next/link";
@@ -80,11 +80,7 @@ export const loadMakeReport = cache(async function loadMakeReport(
     month: parsedMonth,
     range,
   } = await loadSearchParams(searchParams);
-  const [{ month }, crossTab, logoUrlBySlug] = await Promise.all([
-    getMonthOrLatest(parsedMonth, "cars"),
-    getMakeCrossTab(make),
-    getCarLogoMap(),
-  ]);
+  const { latestMonth, month } = await getMonthOrLatest(parsedMonth, "cars");
 
   const { end, start } = periodWindow(month, range);
   const previousStart = shiftMonth(start, -12);
@@ -95,10 +91,15 @@ export const loadMakeReport = cache(async function loadMakeReport(
   const seriesStart = start === end ? shiftMonth(end, -11) : start;
   const seriesMonths = monthsBetween(seriesStart, end);
 
-  const [makeTotals, marketMonthly] = await Promise.all([
-    getMakeTotalsInRange(start, end),
-    getMarketMonthlyTotals(seriesStart, end),
-  ]);
+  // The cross-tab runs to the latest month whichever month is selected, so a
+  // make has one entry rather than one per month.
+  const [crossTab, makeTotals, marketMonthly, logoUrlBySlug] =
+    await Promise.all([
+      getMakeCrossTab(make, latestMonth),
+      getMakeTotalsInRange(start, end),
+      getMarketMonthlyTotals(seriesStart, end),
+      getCarLogoMap(),
+    ]);
 
   const matchesFuel = (row: { fuelType: string }) =>
     !fuelType || row.fuelType === fuelType;
@@ -299,7 +300,7 @@ export async function MakeReport({
   part: "lead" | "more";
   searchParams: Promise<SearchParams>;
 }) {
-  const crossTab = await getMakeCrossTab(make);
+  const crossTab = await getMakeCrossTab(make, await getLatestMonth("cars"));
 
   if (crossTab.length === 0) {
     // The lead part says there is nothing; the rest has nothing to add.

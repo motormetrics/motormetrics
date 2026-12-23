@@ -1,17 +1,16 @@
 import { db } from "@motormetrics/database/client";
-import { cacheLife, cacheTag } from "next/cache";
+import { getCarsMonths } from "@web/queries/cars/filter-options";
 
 /**
- * Get the latest month with car registration data
+ * Get the latest month with car registration data.
+ *
+ * Read off the cached months list rather than cached on its own, so a month
+ * select and the figures beside it cannot be a release apart.
  */
 export async function getCarsLatestMonth(): Promise<string | null> {
-  "use cache: remote";
-  cacheLife("max");
-  cacheTag("cars:months");
+  const [latest] = await getCarsMonths();
 
-  const result = await getCarsLatestRecord();
-
-  return result?.month ?? null;
+  return latest?.month ?? null;
 }
 
 /**

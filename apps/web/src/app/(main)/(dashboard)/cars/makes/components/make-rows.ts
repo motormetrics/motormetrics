@@ -285,12 +285,11 @@ export function buildTotalsFromFuelRows(
  * Per-make totals for a single month, assembled from the per-fuel breakdowns.
  * There is no single-query equivalent that covers every make.
  */
-async function loadMonthCounts(
-  month: string,
-  fuelTypes: string[],
-): Promise<Record<string, number>> {
+async function loadMonthCounts(month: string): Promise<Record<string, number>> {
+  const fuelTypeRows = await getDistinctFuelTypes();
+  const fuelTypes = fuelTypeRows.map((row) => row.fuelType);
   const breakdowns = await Promise.all(
-    fuelTypes.map((fuelType) => getFuelTypeData(fuelType, month)),
+    fuelTypes.map((fuelType) => getFuelTypeData(fuelType, { month })),
   );
 
   return breakdowns.reduce<Record<string, number>>((acc, breakdown, index) => {
@@ -310,12 +309,15 @@ async function loadMonthCounts(
  *
  * Cached per range and fuel filter so the four sections that read the same
  * rows behind their own Suspense boundaries share one entry, and the reshaping
- * work is done once per data release rather than once per request.
+ * work is done once per data release rather than once per request. Cached per
+ * latest month too, so every range and fuel filter moves to a new month at
+ * once.
  */
 async function loadMakeTotals(
   range: Range,
   fuel: FuelFilter | null,
-): Promise<{ latestMonth: string | null; totals: MakeTotals[] }> {
+  latestMonth: string,
+): Promise<MakeTotals[]> {
   "use cache: remote";
   cacheLife("max");
   cacheTag("cars:months", "cars:makes");
@@ -323,49 +325,29 @@ async function loadMakeTotals(
     cacheTag(`cars:fuel:${fuel}`);
   }
 
-  const [latestMonth, fuelTypeRows] = await Promise.all([
-    getCarsLatestMonth(),
-    getDistinctFuelTypes(),
-  ]);
-
-  const fuelTypes = fuelTypeRows.map((row) => row.fuelType);
-
-  if (!latestMonth) {
-    return { latestMonth: null, totals: [] };
-  }
-
-  let totals: MakeTotals[];
   if (fuel) {
-    const breakdown = await getFuelTypeData(fuel);
-    totals = buildTotalsFromFuelRows(
+    const breakdown = await getFuelTypeData(fuel, { latestMonth });
+    return buildTotalsFromFuelRows(
       breakdown.data,
       (fuelType) => matchesFuelFilter(fuel, fuelType),
       latestMonth,
       range,
     );
-  } else {
-    const prior = priorWindow(latestMonth, range);
-    const [stats, monthCountByMake, priorTotals] = await Promise.all([
-      getMakeRegistrationStats(),
-      range === "month"
-        ? loadMonthCounts(latestMonth, fuelTypes)
-        : Promise.resolve({}),
-      range === "ytd"
-        ? Promise.resolve([])
-        : getMakeTotalsInRange(prior.start, prior.end),
-    ]);
-    const priorCountByMake = Object.fromEntries(
-      priorTotals.map((item) => [item.make, item.count]),
-    );
-    totals = buildTotalsFromStats(
-      stats,
-      range,
-      monthCountByMake,
-      priorCountByMake,
-    );
   }
 
-  return { latestMonth, totals };
+  const prior = priorWindow(latestMonth, range);
+  const [stats, monthCountByMake, priorTotals] = await Promise.all([
+    getMakeRegistrationStats(latestMonth),
+    range === "month" ? loadMonthCounts(latestMonth) : Promise.resolve({}),
+    range === "ytd"
+      ? Promise.resolve([])
+      : getMakeTotalsInRange(prior.start, prior.end),
+  ]);
+  const priorCountByMake = Object.fromEntries(
+    priorTotals.map((item) => [item.make, item.count]),
+  );
+
+  return buildTotalsFromStats(stats, range, monthCountByMake, priorCountByMake);
 }
 
 /**
@@ -378,8 +360,13 @@ export async function loadMakeRows(
   range: Range,
   fuel: FuelFilter | null,
 ): Promise<MakeRowsResult> {
-  const [{ latestMonth, totals }, logoUrlBySlug] = await Promise.all([
-    loadMakeTotals(range, fuel),
+  const latestMonth = await getCarsLatestMonth();
+  if (!latestMonth) {
+    return { latestMonth: null, rows: [], total: 0 };
+  }
+
+  const [totals, logoUrlBySlug] = await Promise.all([
+    loadMakeTotals(range, fuel, latestMonth),
     getCarLogoMap(),
   ]);
   const rows = finaliseRows(totals, logoUrlBySlug);
@@ -450,16 +437,16 @@ export async function loadElectricOnlyMakes(): Promise<ElectricOnlySummary | nul
     LOGOS_CACHE_TAG,
   );
 
-  const [latestMonth, stats, electric, logoUrlBySlug] = await Promise.all([
-    getCarsLatestMonth(),
-    getMakeRegistrationStats(),
-    getFuelTypeData(BEV_FUEL_TYPE),
-    getCarLogoMap(),
-  ]);
-
+  const latestMonth = await getCarsLatestMonth();
   if (!latestMonth) {
     return null;
   }
+
+  const [stats, electric, logoUrlBySlug] = await Promise.all([
+    getMakeRegistrationStats(latestMonth),
+    getFuelTypeData(BEV_FUEL_TYPE, { latestMonth }),
+    getCarLogoMap(),
+  ]);
 
   const latestYear = latestMonth.slice(0, 4);
   const electricByMake = new Map<string, number>();

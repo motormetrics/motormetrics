@@ -119,7 +119,7 @@ async function loadMakeSummary(make: string): Promise<string | undefined> {
 
   const previousMonth = shiftMonth(month, -1);
   const [crossTab, yearTotals, marketMonthly] = await Promise.all([
-    getMakeCrossTab(make),
+    getMakeCrossTab(make, month),
     getMakeTotalsInRange(`${month.slice(0, 4)}-01`, month),
     getMarketMonthlyTotals(month, month),
   ]);

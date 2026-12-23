@@ -164,7 +164,11 @@ describe("months utilities", () => {
 
       const result = await getMonthOrLatest("2024-05");
 
-      expect(result).toEqual({ month: "2024-05", wasAdjusted: false });
+      expect(result).toEqual({
+        latestMonth: "2024-03",
+        month: "2024-05",
+        wasAdjusted: false,
+      });
     });
 
     it("should return latest month with wasAdjusted true when month not in available list", async () => {
@@ -177,7 +181,11 @@ describe("months utilities", () => {
 
       const result = await getMonthOrLatest("2024-05", "cars");
 
-      expect(result).toEqual({ month: "2024-03", wasAdjusted: true });
+      expect(result).toEqual({
+        latestMonth: "2024-03",
+        month: "2024-03",
+        wasAdjusted: true,
+      });
     });
 
     it("should return latest cars month when month is null", async () => {
@@ -185,7 +193,11 @@ describe("months utilities", () => {
 
       const result = await getMonthOrLatest(null);
 
-      expect(result).toEqual({ month: "2024-03", wasAdjusted: false });
+      expect(result).toEqual({
+        latestMonth: "2024-03",
+        month: "2024-03",
+        wasAdjusted: false,
+      });
     });
 
     it("should return latest coe month when month is null and type is coe", async () => {
@@ -193,7 +205,11 @@ describe("months utilities", () => {
 
       const result = await getMonthOrLatest(null, "coe");
 
-      expect(result).toEqual({ month: "2024-02", wasAdjusted: false });
+      expect(result).toEqual({
+        latestMonth: "2024-02",
+        month: "2024-02",
+        wasAdjusted: false,
+      });
     });
 
     it("should return latest deregistrations month when month is null and type is deregistrations", async () => {
@@ -203,7 +219,11 @@ describe("months utilities", () => {
 
       const result = await getMonthOrLatest(null, "deregistrations");
 
-      expect(result).toEqual({ month: "2024-01", wasAdjusted: false });
+      expect(result).toEqual({
+        latestMonth: "2024-01",
+        month: "2024-01",
+        wasAdjusted: false,
+      });
     });
 
     it("should return latest coe month with wasAdjusted when month not available in coe data", async () => {
@@ -215,7 +235,11 @@ describe("months utilities", () => {
 
       const result = await getMonthOrLatest("2024-03", "coe");
 
-      expect(result).toEqual({ month: "2024-02", wasAdjusted: true });
+      expect(result).toEqual({
+        latestMonth: "2024-02",
+        month: "2024-02",
+        wasAdjusted: true,
+      });
     });
   });
 });

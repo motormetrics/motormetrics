@@ -241,7 +241,7 @@ export async function MakeDetail({
 }) {
   const [monthRows, crossTab] = await Promise.all([
     loadMakeRows("month", params.fuel),
-    getMakeCrossTab(row.make),
+    getMakeCrossTab(row.make, latestMonth),
   ]);
   const month = monthRows.rows.find((entry) => entry.slug === row.slug);
   const series = monthSeries(crossTab, latestMonth, params.fuel);

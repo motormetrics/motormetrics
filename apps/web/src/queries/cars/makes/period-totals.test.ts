@@ -6,6 +6,7 @@ import {
 import {
   cacheLifeMock,
   cacheTagMock,
+  monthLimits,
   queueSelect,
   resetDbMocks,
 } from "@web/queries/test-utils";
@@ -33,7 +34,7 @@ describe("make period totals", () => {
         },
       ]);
 
-      const result = await getMakeCrossTab("Toyota");
+      const result = await getMakeCrossTab("Toyota", "2024-03");
 
       expect(result).toHaveLength(2);
       expect(cacheLifeMock).toHaveBeenCalledWith("max");
@@ -41,6 +42,12 @@ describe("make period totals", () => {
         "cars:make:Toyota",
         "cars:makes",
       );
+    });
+
+    it("should stop at the latest month", async () => {
+      await getMakeCrossTab("Toyota", "2024-03");
+
+      expect(monthLimits()).toEqual([["2024-03"]]);
     });
 
     it("should drop cells with no registrations", async () => {
@@ -59,7 +66,7 @@ describe("make period totals", () => {
         },
       ]);
 
-      const result = await getMakeCrossTab("Toyota");
+      const result = await getMakeCrossTab("Toyota", "2024-03");
 
       expect(result).toEqual([
         {

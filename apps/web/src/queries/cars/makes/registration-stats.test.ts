@@ -2,7 +2,11 @@ import {
   getComparisonWindows,
   getMakeRegistrationStats,
 } from "@web/queries/cars/makes/registration-stats";
-import { dbMock, queueSelect, resetDbMocks } from "@web/queries/test-utils";
+import {
+  monthLimits,
+  queueSelect,
+  resetDbMocks,
+} from "@web/queries/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 
 describe("getComparisonWindows", () => {
@@ -33,24 +37,7 @@ describe("getMakeRegistrationStats", () => {
     resetDbMocks();
   });
 
-  it("should return empty array when latest month query returns empty", async () => {
-    dbMock.query.cars.findFirst.mockResolvedValue(undefined);
-
-    const result = await getMakeRegistrationStats();
-
-    expect(result).toEqual([]);
-  });
-
-  it("should return empty array when latest month is null", async () => {
-    dbMock.query.cars.findFirst.mockResolvedValue({ month: null });
-
-    const result = await getMakeRegistrationStats();
-
-    expect(result).toEqual([]);
-  });
-
   it("should return registration stats with YoY change and trend data", async () => {
-    dbMock.query.cars.findFirst.mockResolvedValue({ month: "2025-01" }); // latest month
     queueSelect([
       // annual rows for 2025
       { make: "TOYOTA", count: 1000 },
@@ -68,7 +55,7 @@ describe("getMakeRegistrationStats", () => {
       { make: "HONDA", count: 600 },
     ]);
 
-    const result = await getMakeRegistrationStats();
+    const result = await getMakeRegistrationStats("2025-01");
 
     expect(result).toHaveLength(2);
 
@@ -83,63 +70,57 @@ describe("getMakeRegistrationStats", () => {
   });
 
   it("should report no change for a make whose volume is flat across the two windows", async () => {
-    dbMock.query.cars.findFirst.mockResolvedValue({ month: "2025-08" });
     // January to August 2025, and the same eight months of 2024.
     queueSelect([{ make: "TOYOTA", count: 800 }]);
     queueSelect([]);
     queueSelect([{ make: "TOYOTA", count: 800 }]);
 
-    const result = await getMakeRegistrationStats();
+    const result = await getMakeRegistrationStats("2025-08");
 
     expect(result[0].yoyChange).toBeCloseTo(0, 5);
   });
 
   it("should return null yoyChange when make has no previous year data", async () => {
-    dbMock.query.cars.findFirst.mockResolvedValue({ month: "2025-01" });
     queueSelect([{ make: "NEWMAKE", count: 200 }]);
     queueSelect([]);
     queueSelect([]); // no prev year data
 
-    const result = await getMakeRegistrationStats();
+    const result = await getMakeRegistrationStats("2025-01");
 
     expect(result[0].yoyChange).toBeNull();
   });
 
   it("should return null yoyChange when previous year count is zero", async () => {
-    dbMock.query.cars.findFirst.mockResolvedValue({ month: "2025-01" });
     queueSelect([{ make: "TOYOTA", count: 500 }]);
     queueSelect([]);
     queueSelect([{ make: "TOYOTA", count: 0 }]);
 
-    const result = await getMakeRegistrationStats();
+    const result = await getMakeRegistrationStats("2025-01");
 
     expect(result[0].yoyChange).toBeNull();
   });
 
   it("should return zero share when grandTotal is zero", async () => {
-    dbMock.query.cars.findFirst.mockResolvedValue({ month: "2025-01" });
     queueSelect([{ make: "TOYOTA", count: 0 }]);
     queueSelect([]);
     queueSelect([]);
 
-    const result = await getMakeRegistrationStats();
+    const result = await getMakeRegistrationStats("2025-01");
 
     expect(result[0].share).toBe(0);
   });
 
   it("should return empty trend array when make has no rolling monthly data", async () => {
-    dbMock.query.cars.findFirst.mockResolvedValue({ month: "2025-01" });
     queueSelect([{ make: "TOYOTA", count: 100 }]);
     queueSelect([]); // no trend data
     queueSelect([{ make: "TOYOTA", count: 80 }]);
 
-    const result = await getMakeRegistrationStats();
+    const result = await getMakeRegistrationStats("2025-01");
 
     expect(result[0].trend).toEqual([]);
   });
 
   it("should accumulate multiple months per make in trend", async () => {
-    dbMock.query.cars.findFirst.mockResolvedValue({ month: "2025-01" });
     queueSelect([
       { make: "TOYOTA", count: 100 },
       { make: "HONDA", count: 50 },
@@ -151,12 +132,18 @@ describe("getMakeRegistrationStats", () => {
     ]);
     queueSelect([]);
 
-    const result = await getMakeRegistrationStats();
+    const result = await getMakeRegistrationStats("2025-01");
 
     const toyota = result.find((r) => r.make === "TOYOTA");
     expect(toyota?.trend).toHaveLength(2);
 
     const honda = result.find((r) => r.make === "HONDA");
     expect(honda?.trend).toHaveLength(1);
+  });
+
+  it("should stop every window at the latest month or a year before it", async () => {
+    await getMakeRegistrationStats("2025-08");
+
+    expect(monthLimits()).toEqual([["2025-08"], ["2025-08"], ["2024-08"]]);
   });
 });
