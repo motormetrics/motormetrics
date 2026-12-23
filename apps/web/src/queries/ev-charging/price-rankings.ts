@@ -16,6 +16,11 @@ export interface PriceRankingOptions {
   order: PriceOrder;
   district?: string;
   limit?: number;
+  /**
+   * The batch time the page shows, from `getChargingStats()`. Only part of the
+   * cache key: a new batch then never sits above an older batch's prices.
+   */
+  observedAt: string | null;
 }
 
 export interface EvChargingPricedLocation extends EvChargingLocation {

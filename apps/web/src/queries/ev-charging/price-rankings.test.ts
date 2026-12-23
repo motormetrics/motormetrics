@@ -55,6 +55,7 @@ describe("getEvChargingPriceRankings", () => {
     const rows = await getEvChargingPriceRankings({
       powerRating: "AC",
       order: "cheapest",
+      observedAt: null,
     });
 
     expect(rows.map((row) => [row.locationId, row.pricePerKwh])).toEqual([
@@ -70,6 +71,7 @@ describe("getEvChargingPriceRankings", () => {
       powerRating: "AC",
       order: "priciest",
       limit: 2,
+      observedAt: null,
     });
 
     expect(rows.map((row) => [row.locationId, row.pricePerKwh])).toEqual([
@@ -82,6 +84,7 @@ describe("getEvChargingPriceRankings", () => {
     const rows = await getEvChargingPriceRankings({
       powerRating: "DC",
       order: "cheapest",
+      observedAt: null,
     });
 
     expect(rows).toHaveLength(1);
@@ -98,6 +101,7 @@ describe("getEvChargingPriceRankings", () => {
       powerRating: "AC",
       order: "cheapest",
       district: "tampines-pasir-ris",
+      observedAt: null,
     });
 
     expect(rows.map((row) => row.locationId)).toEqual(["L5"]);
@@ -112,6 +116,7 @@ describe("getEvChargingPriceRankings", () => {
     const [row] = await getEvChargingPriceRankings({
       powerRating: "AC",
       order: "cheapest",
+      observedAt: null,
     });
 
     expect(row.speedKw).toBeNull();
