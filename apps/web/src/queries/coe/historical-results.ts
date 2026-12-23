@@ -34,7 +34,7 @@ export async function getCoeResults(): Promise<COEResult[]> {
 export async function getCoeResultsByPeriod(
   period: Period = "12m",
 ): Promise<COEResult[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag(`coe:period:${period}`);
 

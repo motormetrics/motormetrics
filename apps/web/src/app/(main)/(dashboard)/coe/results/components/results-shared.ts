@@ -32,7 +32,7 @@ export interface RegionProps {
  * Each region awaits this itself rather than taking the data as a prop, so the
  * regions sit behind their own Suspense boundaries and stream independently —
  * the page never waits on the slowest of them. It is not one query per region:
- * `getCoeResultsByPeriod` is `'use cache'`, so the first call populates and the
+ * `getCoeResultsByPeriod` is cached, so the first call populates and the
  * rest read it.
  */
 export async function loadExercises(searchParams: Promise<SearchParams>) {

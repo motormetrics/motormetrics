@@ -48,28 +48,41 @@ Blog actions are **mutations only** (view incrementing, tag updates); blog reads
 
 ### Data Architecture
 
-**Cache Components** (Next.js 16): data-fetching queries use plain `"use cache"` with `cacheLife("max")` and
-granular cache tags (e.g. `cars:month:2024-01`, `coe:period:12m`). The custom "max" profile is defined in
-`next.config.ts`.
+**Cache Components** (Next.js 16): data-fetching queries use `"use cache"` or `"use cache: remote"` with
+`cacheLife("max")` and granular cache tags (e.g. `cars:month:2024-01`, `coe:period:12m`). "max" is Next.js's
+built-in profile.
 
-**When to use `"use cache: remote"`**: only per function, and only when measurement shows a request-time query is
-slow or putting pressure on Neon. Plain `"use cache"` prerenders into the static shell, but at request time
-(anything reading `searchParams`) it is in-memory per instance, so it is not shared across serverless invocations.
-`"use cache: remote"` is shared through Vercel's Runtime Cache, which caps items at 2 MB. Today only the EV charging
-live summary, price rankings and location utilisation queries use it; queries keyed on month pairs or date ranges
-gain almost nothing from it.
+**When to use `"use cache: remote"`**: for every query a component calls after reading `searchParams`, and for the
+queries that one calls. Plain `"use cache"` prerenders into the static shell, but at request time it is in-memory per
+instance, so a fresh function instance queries Neon again. Neon sleeps only after five idle minutes, so one uncached
+query per request on a crawled route keeps it awake all day. `"use cache: remote"` is shared through Vercel's Runtime
+Cache until the next deployment or `revalidateTag()`.
+
+- Nested queries matter because a remote entry stores whatever they return, for every instance. The in-memory cache
+  tracks revalidated tags per process, so a nested in-memory query can put last month's figures into a fresh entry.
+- Queries that only the static shell reads, and functions that only reshape a remote query (`getMakeFromSlug`), stay on
+  plain `"use cache"`.
+- The Runtime Cache limit is 2 MB per item and a larger one is not stored. Keep entries well under it: group in SQL, or
+  split the query as `queries/ev-charging/snapshot.ts` does.
+- Workflows must not use a remotely cached query to pick the month they revalidate: it still holds the month before the
+  ingest. Use the uncached `getCarsLatestRecord()` and `getCOELatestRecord()`.
+- Do not cache a fallback for a failed read inside a remote entry, or every visitor gets the fallback until the tag is
+  revalidated. `loadMakeRows` joins the logos outside its cached totals for this reason.
+- `/cars/deregistrations` and `/blog` still make plain `"use cache"` reads at request time.
 
 **Why "max" (30-day stale/revalidate, 1-year expire)**: data updates monthly, so this yields ~2 regenerations/month
 (1 automatic + 1 on-demand) versus ~30 with daily checks — roughly **15x less** Vercel Fluid Compute. Do not shorten
 these without a reason; the cost is CPU, not staleness.
 
 **Revalidation gotcha**: in Next.js 16 `revalidateTag()` requires a second argument naming the cache profile. Omitting
-it does not give stale-while-revalidate semantics.
+it does not give stale-while-revalidate semantics. `"max"` serves each stale entry once more, so where a page combines
+several remote entries (cars, COE, vehicle population) the workflow passes `{ expire: 0 }` instead; otherwise the new
+month mixes with older rows.
 
 ```typescript
 import {revalidateTag} from "next/cache";
 
-revalidateTag("cars:month:2024-01", "max");
+revalidateTag("cars:month:2024-01", { expire: 0 });
 ```
 
 Trigger this when new monthly data arrives, so only affected caches regenerate.

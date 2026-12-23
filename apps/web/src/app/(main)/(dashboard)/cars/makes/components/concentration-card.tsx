@@ -23,7 +23,7 @@ interface ConcentrationProps {
 
 /**
  * The slices for the selected period and fuel type. Both the caption and the
- * figure call it; `loadMakeRows` is `'use cache'`, so the rows are read once.
+ * figure call it; its query is cached, so the rows are read once.
  */
 async function loadConcentration(searchParams: Promise<SearchParams>) {
   const { fuel, range } = await loadSearchParams(searchParams);

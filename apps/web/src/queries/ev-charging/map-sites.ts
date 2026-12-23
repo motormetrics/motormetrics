@@ -63,7 +63,7 @@ export async function getEvChargingMapSites(): Promise<EvChargingMapSite[]> {
       extras.latitude = record.latitude;
       extras.longitude = record.longitude;
     }
-    extras[record.status] += 1;
+    extras[record.status] += record.connectors;
     extrasByLocation.set(record.locationId, extras);
   }
 

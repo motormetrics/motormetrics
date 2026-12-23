@@ -8,10 +8,10 @@ import { getEvChargingLiveSummary } from "@web/queries/ev-charging/live-summary"
 import { getEvChargingSnapshot } from "@web/queries/ev-charging/snapshot";
 
 const records = [
-  connector({ evCpId: "A" }),
-  connector({ evCpId: "B", status: "occupied" }),
-  connector({ evCpId: "C", status: "unavailable", locationId: "L2" }),
-  connector({ evCpId: "D", locationId: "L3", postalCode: "520618" }),
+  connector(),
+  connector({ status: "occupied", connectors: 3 }),
+  connector({ status: "unavailable", locationId: "L2" }),
+  connector({ locationId: "L3", postalCode: "520618" }),
 ];
 
 describe("getEvChargingLiveSummary", () => {
@@ -24,10 +24,10 @@ describe("getEvChargingLiveSummary", () => {
 
   it("should count connectors by status and distinct locations", async () => {
     await expect(getEvChargingLiveSummary()).resolves.toEqual({
-      connectors: 4,
+      connectors: 6,
       locations: 3,
       available: 2,
-      occupied: 1,
+      occupied: 3,
       unavailable: 1,
       observedAt: "2026-09-03T12:55:00.000Z",
     });

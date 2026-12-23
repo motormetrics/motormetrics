@@ -31,7 +31,7 @@ export interface EvMarketShare {
 }
 
 export async function getEvMonthlyTrend(): Promise<EvMonthlyTrend[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag("cars:fuel:electric", "cars:fuel:hybrid", "cars:annual");
 
@@ -70,7 +70,7 @@ export async function getEvMonthlyTrend(): Promise<EvMonthlyTrend[]> {
 }
 
 export async function getEvMarketShare(): Promise<EvMarketShare[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag("cars:fuel:electric", "cars:fuel:hybrid", "cars:annual");
 

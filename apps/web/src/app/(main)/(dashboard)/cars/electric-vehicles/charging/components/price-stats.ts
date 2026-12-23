@@ -1,6 +1,6 @@
 import { EV_CHARGING_LIVE_CACHE_TAG } from "@web/lib/cache-tags";
-import type { ConnectorRecord } from "@web/lib/ev-charging";
 import {
+  type ConnectorGroup,
   getEvChargingSnapshot,
   groupLocations,
   PER_KWH,
@@ -20,7 +20,7 @@ export interface ChargingStats {
   medianPerKwh: number | null;
 }
 
-const lowest = (records: ConnectorRecord[], powerRating: string) =>
+const lowest = (records: ConnectorGroup[], powerRating: string) =>
   records.reduce<number | null>((best, record) => {
     if (
       record.powerRating !== powerRating ||
@@ -45,11 +45,11 @@ const median = (values: number[]): number | null => {
 
 /** The figures the intro and FAQ quote, derived from one snapshot. */
 export const deriveChargingStats = (
-  records: ConnectorRecord[],
+  records: ConnectorGroup[],
 ): ChargingStats => {
   const locations = groupLocations(records);
   return {
-    connectors: records.length,
+    connectors: records.reduce((sum, record) => sum + record.connectors, 0),
     locations: locations.length,
     dcLocations: locations.filter((location) => location.dcConnectors > 0)
       .length,

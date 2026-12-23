@@ -38,7 +38,7 @@ export interface SelectionProps {
 /**
  * The selected month's shares and powertrain split, for the head and the mix
  * figure. Null when the month has no registrations. The queries are
- * `'use cache'`, so each part calling it reads the same entries.
+ * cached, so each part calling it reads the same entries.
  */
 export async function loadEvMonth(month: string) {
   const [trend, marketShare] = await Promise.all([

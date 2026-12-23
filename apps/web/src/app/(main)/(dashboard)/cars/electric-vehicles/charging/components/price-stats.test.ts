@@ -2,42 +2,19 @@ import {
   deriveChargingStats,
   formatPerKwh,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/price-stats";
-import type { ConnectorRecord } from "@web/lib/ev-charging";
-
-const connector = (
-  overrides: Partial<ConnectorRecord> & Pick<ConnectorRecord, "evCpId">,
-): ConnectorRecord => ({
-  locationId: "L1",
-  chargerId: null,
-  stationName: null,
-  address: null,
-  postalCode: null,
-  longitude: null,
-  latitude: null,
-  operator: "Op A",
-  operationHours: null,
-  position: null,
-  plugType: null,
-  powerRating: "AC",
-  chargingSpeedKw: null,
-  price: 0.7,
-  priceType: "$/kWh",
-  status: "available",
-  ...overrides,
-});
+import { connector } from "@web/queries/ev-charging/fixtures";
 
 describe("deriveChargingStats", () => {
   it("should count connectors, locations, DC sites and operators", () => {
     const stats = deriveChargingStats([
-      connector({ evCpId: "A" }),
+      connector({ operator: "Op A", connectors: 4 }),
       connector({
-        evCpId: "B",
         locationId: "L2",
+        operator: "Op A",
         powerRating: "DC",
         price: 0.5,
       }),
       connector({
-        evCpId: "C",
         locationId: "L3",
         operator: "Op B",
         price: 0.9,
@@ -45,7 +22,7 @@ describe("deriveChargingStats", () => {
     ]);
 
     expect(stats).toEqual({
-      connectors: 3,
+      connectors: 6,
       locations: 3,
       dcLocations: 1,
       operators: 2,
@@ -57,7 +34,7 @@ describe("deriveChargingStats", () => {
 
   it("should ignore hourly tariffs and return nulls without prices", () => {
     const stats = deriveChargingStats([
-      connector({ evCpId: "A", price: 2, priceType: "$/h" }),
+      connector({ price: 2, priceType: "$/h" }),
     ]);
 
     expect(stats.cheapestAc).toBeNull();
@@ -66,8 +43,8 @@ describe("deriveChargingStats", () => {
 
   it("should average the two middle values for an even count", () => {
     const stats = deriveChargingStats([
-      connector({ evCpId: "A", price: 0.4 }),
-      connector({ evCpId: "B", locationId: "L2", price: 0.8 }),
+      connector({ price: 0.4 }),
+      connector({ locationId: "L2", price: 0.8 }),
     ]);
 
     expect(stats.medianPerKwh).toBeCloseTo(0.6);

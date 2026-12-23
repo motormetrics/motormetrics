@@ -94,7 +94,9 @@ async function revalidateCoeCache(month: string): Promise<void> {
   "use step";
 
   const tags = getCoeMonthlyRevalidationTags(month);
+  // Expire outright rather than "max": pages combine several shared entries,
+  // and stale-while-revalidate would mix the new month with older rows.
   for (const tag of tags) {
-    revalidateTag(tag, "max");
+    revalidateTag(tag, { expire: 0 });
   }
 }

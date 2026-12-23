@@ -41,8 +41,8 @@ export async function getEvChargingLiveSummary(
     if (!inDistrict(record.postalCode, district)) {
       continue;
     }
-    summary.connectors += 1;
-    summary[record.status] += 1;
+    summary.connectors += record.connectors;
+    summary[record.status] += record.connectors;
     locations.add(record.locationId);
   }
 

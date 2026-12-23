@@ -25,7 +25,7 @@ truth for which logos exist; readers fetch it once and never call `list` or `hea
   `@motormetrics/logos/types`, and so on. Relative imports inside. New public modules
   need a matching entry in the `exports` map.
 - British English spelling (`normalise`, not `normalize`).
-- Caching belongs to the consumer. The web app reads the manifest under `"use cache"` with the `logos` tag.
+- Caching belongs to the consumer. The web app reads the manifest under `"use cache: remote"` with the `logos` tag.
 - The logos workflow in `apps/web` is the only writer of the manifest. Do not write it from elsewhere.
 - `bootstrapManifest` is the only caller of `list`. It runs once, when no manifest exists.
 

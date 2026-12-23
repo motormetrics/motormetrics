@@ -1,5 +1,5 @@
 import { getPostalDistrict } from "@web/config/postal-districts";
-import type { ConnectorRecord } from "@web/lib/ev-charging";
+import type { ConnectorGroup } from "@web/queries/ev-charging/snapshot";
 
 export interface EvChargingLocation {
   locationId: string;
@@ -33,9 +33,9 @@ export const inDistrict = (
   );
 };
 
-/** Rolls connectors up to one entry per location, in feed order. */
+/** Rolls connector groups up to one entry per location. */
 export const groupLocations = (
-  records: ConnectorRecord[],
+  records: ConnectorGroup[],
 ): EvChargingLocation[] => {
   const byLocation = new Map<string, EvChargingLocation>();
 
@@ -52,9 +52,9 @@ export const groupLocations = (
       minPricePerKwh: null,
     };
 
-    location.connectors += 1;
+    location.connectors += record.connectors;
     if (record.powerRating === "DC") {
-      location.dcConnectors += 1;
+      location.dcConnectors += record.connectors;
     }
     if (record.chargingSpeedKw != null) {
       location.maxSpeedKw = Math.max(

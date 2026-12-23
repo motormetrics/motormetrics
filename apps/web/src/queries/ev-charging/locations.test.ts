@@ -4,22 +4,22 @@ import { groupLocations, inDistrict } from "@web/queries/ev-charging/locations";
 describe("groupLocations", () => {
   it("should roll connectors up per location with counts, top speed and lowest price", () => {
     const locations = groupLocations([
-      connector({ evCpId: "A" }),
+      connector(),
       connector({
-        evCpId: "B",
         powerRating: "DC",
         chargingSpeedKw: 120,
         price: 0.65,
+        connectors: 2,
       }),
-      connector({ evCpId: "C", price: 2, priceType: "$/h" }),
-      connector({ evCpId: "D", locationId: "L2", stationName: "Other" }),
+      connector({ price: 2, priceType: "$/h" }),
+      connector({ locationId: "L2", stationName: "Other" }),
     ]);
 
     expect(locations).toEqual([
       expect.objectContaining({
         locationId: "L1",
-        connectors: 3,
-        dcConnectors: 1,
+        connectors: 4,
+        dcConnectors: 2,
         maxSpeedKw: 120,
         minPricePerKwh: 0.65,
       }),

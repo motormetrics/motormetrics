@@ -20,7 +20,7 @@ const sortByCount = <Row extends { count: number | null }>(
     .sort((first, second) => second.count - first.count);
 
 export async function getCarsData(month: string): Promise<Registration> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag(`cars:month:${month}`);
 
@@ -58,7 +58,7 @@ export async function getCarsData(month: string): Promise<Registration> {
 }
 
 export async function getCarsComparison(month: string): Promise<Comparison> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag(`cars:month:${month}`);
 
@@ -128,7 +128,7 @@ export interface MonthlyTotal {
 export async function getMonthlyRegistrationTotals(
   limit = 12,
 ): Promise<MonthlyTotal[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag("cars:monthly-totals");
 
@@ -154,7 +154,7 @@ export async function getMonthlyRegistrationTotals(
 export async function getYearToDateByFuelType(
   year: number,
 ): Promise<{ count: number; name: string }[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag(`cars:year:${year}`);
 
@@ -185,7 +185,7 @@ export async function getMonthlyRegistrationTotalsByFuelType(
   fuelType: string,
   limit = 12,
 ): Promise<MonthlyTotal[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag(`cars:monthly-totals:${fuelType}`, "cars:monthly-totals");
 

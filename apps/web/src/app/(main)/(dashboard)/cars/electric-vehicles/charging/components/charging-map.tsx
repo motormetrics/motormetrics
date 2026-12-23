@@ -17,8 +17,8 @@ import { Suspense } from "react";
  * It awaits nothing on the server. `ChargingMapView` reads the district and
  * selected site from the URL with nuqs, so this boundary renders at request
  * time rather than in the static shell; awaiting the site list here made the
- * whole card wait for the snapshot behind it, which on a cold instance is a
- * ~5 MB download before a single pixel of the card could stream.
+ * whole card wait for the snapshot behind it before a single pixel of the card
+ * could stream.
  *
  * The site list is fetched on the client from `/api/ev-charging/map-sites`,
  * which also keeps 2,755 sites out of the RSC payload. An empty or failed

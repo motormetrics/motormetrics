@@ -306,33 +306,32 @@ async function loadMonthCounts(
 }
 
 /**
- * Every make for the active range and fuel filter, ranked and shared out.
+ * Every make's totals for the active range and fuel filter.
  *
  * Cached per range and fuel filter so the four sections that read the same
  * rows behind their own Suspense boundaries share one entry, and the reshaping
  * work is done once per data release rather than once per request.
  */
-export async function loadMakeRows(
+async function loadMakeTotals(
   range: Range,
   fuel: FuelFilter | null,
-): Promise<MakeRowsResult> {
-  "use cache";
+): Promise<{ latestMonth: string | null; totals: MakeTotals[] }> {
+  "use cache: remote";
   cacheLife("max");
-  cacheTag("cars:months", "cars:makes", LOGOS_CACHE_TAG);
+  cacheTag("cars:months", "cars:makes");
   if (fuel) {
     cacheTag(`cars:fuel:${fuel}`);
   }
 
-  const [latestMonth, fuelTypeRows, logoUrlBySlug] = await Promise.all([
+  const [latestMonth, fuelTypeRows] = await Promise.all([
     getCarsLatestMonth(),
     getDistinctFuelTypes(),
-    getCarLogoMap(),
   ]);
 
   const fuelTypes = fuelTypeRows.map((row) => row.fuelType);
 
   if (!latestMonth) {
-    return { latestMonth: null, rows: [], total: 0 };
+    return { latestMonth: null, totals: [] };
   }
 
   let totals: MakeTotals[];
@@ -366,6 +365,23 @@ export async function loadMakeRows(
     );
   }
 
+  return { latestMonth, totals };
+}
+
+/**
+ * Every make for the active range and fuel filter, ranked and shared out.
+ *
+ * The logos join here rather than in the cached totals: a failed logo read
+ * gives an empty map, which would then be stored for every visitor.
+ */
+export async function loadMakeRows(
+  range: Range,
+  fuel: FuelFilter | null,
+): Promise<MakeRowsResult> {
+  const [{ latestMonth, totals }, logoUrlBySlug] = await Promise.all([
+    loadMakeTotals(range, fuel),
+    getCarLogoMap(),
+  ]);
   const rows = finaliseRows(totals, logoUrlBySlug);
 
   return {

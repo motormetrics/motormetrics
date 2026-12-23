@@ -101,7 +101,9 @@ describe("coeWorkflow", () => {
     expect(result.message).toBe(
       "[COE] Data processed and cache revalidated successfully",
     );
-    expect(revalidateTag).toHaveBeenCalledWith("coe:month:2026-11", "max");
+    expect(revalidateTag).toHaveBeenCalledWith("coe:month:2026-11", {
+      expire: 0,
+    });
     expect(redis.set).not.toHaveBeenCalled();
   });
 
@@ -142,8 +144,10 @@ describe("coeWorkflow", () => {
     expect(result.message).toBe(
       "[COE] Data processed and cache revalidated successfully",
     );
-    expect(revalidateTag).toHaveBeenCalledWith("coe:month:2024-01", "max");
-    expect(revalidateTag).toHaveBeenCalledWith("coe:year:2024", "max");
+    expect(revalidateTag).toHaveBeenCalledWith("coe:month:2024-01", {
+      expire: 0,
+    });
+    expect(revalidateTag).toHaveBeenCalledWith("coe:year:2024", { expire: 0 });
   });
 
   it("should update redis timestamp when records are processed", async () => {

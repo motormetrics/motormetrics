@@ -16,23 +16,21 @@ describe("getEvChargingMapSites", () => {
     vi.mocked(getEvChargingSnapshot).mockResolvedValue({
       observedAt: "2026-09-04T10:00:00.000Z",
       records: [
-        connector({ evCpId: "A", latitude: 1.3, longitude: 103.8 }),
+        connector({ latitude: 1.3, longitude: 103.8 }),
         connector({
-          evCpId: "B",
           latitude: 1.3,
           longitude: 103.8,
           status: "occupied",
           powerRating: "DC",
           chargingSpeedKw: 120,
+          connectors: 2,
         }),
         connector({
-          evCpId: "C",
           latitude: 1.3,
           longitude: 103.8,
           status: "unavailable",
         }),
         connector({
-          evCpId: "D",
           locationId: "L2",
           stationName: "No coordinates",
         }),
@@ -44,11 +42,11 @@ describe("getEvChargingMapSites", () => {
         locationId: "L1",
         latitude: 1.3,
         longitude: 103.8,
-        connectors: 3,
-        dcConnectors: 1,
+        connectors: 4,
+        dcConnectors: 2,
         maxSpeedKw: 120,
         available: 1,
-        occupied: 1,
+        occupied: 2,
         unavailable: 1,
         utilisationPercent: null,
       }),
@@ -59,11 +57,11 @@ describe("getEvChargingMapSites", () => {
   // it("should attach the weekly utilisation where a location has one", async () => {
   //   vi.mocked(getEvChargingSnapshot).mockResolvedValue({
   //     observedAt: null,
-  //     records: [connector({ evCpId: "A", latitude: 1.3, longitude: 103.8 })],
+  //     records: [connector({ latitude: 1.3, longitude: 103.8 })],
   //   });
   //   vi.mocked(getEvChargingLocationUtilisation).mockResolvedValueOnce([
   //     {
-  //       ...connector({ evCpId: "A" }),
+  //       ...connector(),
   //       utilisationPercent: 42.5,
   //       samples: 300,
   //     } as never,
@@ -76,10 +74,7 @@ describe("getEvChargingMapSites", () => {
   it("should use the first connector that carries coordinates", async () => {
     vi.mocked(getEvChargingSnapshot).mockResolvedValue({
       observedAt: null,
-      records: [
-        connector({ evCpId: "A" }),
-        connector({ evCpId: "B", latitude: 1.35, longitude: 103.9 }),
-      ],
+      records: [connector(), connector({ latitude: 1.35, longitude: 103.9 })],
     });
 
     const [site] = await getEvChargingMapSites();

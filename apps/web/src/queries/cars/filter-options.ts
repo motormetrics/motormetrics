@@ -4,7 +4,7 @@ import { desc, eq, gt, sum } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
 export async function getDistinctMakes() {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag("cars:makes");
 
@@ -20,7 +20,7 @@ const hasRegistrations = gt(sum(cars.number), 0);
 export async function getDistinctFuelTypes(
   month?: string,
 ): Promise<{ fuelType: string }[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag(month ? `cars:month:${month}` : "cars:annual");
 
@@ -50,7 +50,7 @@ export async function getDistinctVehicleTypes(
 }
 
 export async function getCarsMonths(): Promise<{ month: string }[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   cacheTag("cars:months");
 
