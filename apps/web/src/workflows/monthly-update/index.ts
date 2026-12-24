@@ -38,6 +38,8 @@ interface MonthlyUpdateResult {
  * It ingests nothing. The cars, COE and deregistrations workflows still own
  * their LTA ingest and run earlier in the day; this reads what they wrote,
  * which is why it waits for a month every dataset has published.
+ *
+ * Nothing schedules it: it runs only when started from the admin.
  */
 export async function monthlyUpdateWorkflow(
   payload?: MonthlyUpdatePayload,

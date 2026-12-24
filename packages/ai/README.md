@@ -34,8 +34,9 @@ console.log(post.postId, post.title, post.slug);
 `generateBlogContent()` and `regenerateBlogContent()` both persist the generated post. Persistence is idempotent for a
 given `month` and `dataType`.
 
-The current web workflow generates one `monthly-update` post once registrations,
-COE, PQP and deregistrations are available for the same month. Other supported
+The current web workflow, started by hand from the admin, generates one
+`monthly-update` post once registrations, COE, PQP and deregistrations are
+available for the same month. Other supported
 data types remain available for existing content. Regeneration preserves the
 saved post's slug. Hero images are generated separately; the monthly workflow's
 hero-image step is currently disabled.
