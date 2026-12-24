@@ -206,7 +206,7 @@ async function ChargingCaption() {
   return chargingCaption(
     network.connectors,
     CHARGING_POINT_TARGET_2030,
-    VES_BANDS[0].value,
+    `${VES_BANDS[0][2026]} in 2026 and ${VES_BANDS[0][2027]} in 2027`,
   );
 }
 

@@ -146,7 +146,8 @@ export function makesCaption(
 
 /**
  * "There were 11,353 public charging points, 18.9% of the 60,000 targeted for
- * 2030; the VES bands most electric cars qualify for carry rebates of up to $25,000."
+ * 2030; the VES bands most electric cars qualify for carry rebates of up to
+ * $22,500 in 2026 and $20,000 in 2027."
  */
 export function chargingCaption(
   connectors: number,

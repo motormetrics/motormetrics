@@ -30,7 +30,7 @@ export const buildElectricVehiclesFaqs = (summary?: string): Faq[] => [
   {
     question: "What incentives are there for electric cars in Singapore?",
     answer:
-      "Incentives include rebates under the EV Early Adoption Incentive (EEAI) and the Vehicular Emissions Scheme (VES), which gives a rebate or surcharge based on a vehicle's emissions. The VES bands section lists the bands most electric cars qualify for.",
+      "Incentives include rebates under the EV Early Adoption Incentive (EEAI), which covers cars registered up to 31 December 2026, and the Vehicular Emissions Scheme (VES), which gives a rebate or surcharge based on a vehicle's emissions. The VES bands section lists the bands most electric cars qualify for.",
   },
   {
     question: "How many public EV chargers are there in Singapore?",

@@ -149,14 +149,14 @@ describe("makesCaption", () => {
 
 describe("chargingCaption", () => {
   it("should set the network against the 2030 target", () => {
-    expect(chargingCaption(12000, 60000, "$25,000")).toBe(
-      "There were 12,000 public charging points, 20.0% of the 60,000 targeted for 2030; the VES bands most electric cars qualify for carry rebates of up to $25,000.",
+    expect(chargingCaption(12000, 60000, "$22,500 in 2026")).toBe(
+      "There were 12,000 public charging points, 20.0% of the 60,000 targeted for 2030; the VES bands most electric cars qualify for carry rebates of up to $22,500 in 2026.",
     );
   });
 
   it("should leave out the network before it is ingested", () => {
-    expect(chargingCaption(0, 60000, "$25,000")).toBe(
-      "The VES bands most electric cars qualify for carry rebates of up to $25,000.",
+    expect(chargingCaption(0, 60000, "$22,500 in 2026")).toBe(
+      "The VES bands most electric cars qualify for carry rebates of up to $22,500 in 2026.",
     );
   });
 });
