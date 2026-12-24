@@ -1,6 +1,9 @@
+import { formatCurrency } from "@motormetrics/utils/format-currency";
 import { ExerciseRows } from "@web/app/(main)/(dashboard)/coe/results/components/exercise-rows";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+
+vi.mock("@motormetrics/utils/format-currency", { spy: true });
 
 const exercises = Array.from({ length: 14 }, (_, index) => ({
   biddingNo: (index % 2) + 1,
@@ -9,6 +12,21 @@ const exercises = Array.from({ length: 14 }, (_, index) => ({
 }));
 
 describe("ExerciseRows", () => {
+  beforeEach(() => {
+    vi.mocked(formatCurrency).mockClear();
+  });
+
+  it("should format only the rows on screen", async () => {
+    await render(<ExerciseRows exercises={exercises.slice(0, 12)} />);
+    const forTwelve = vi.mocked(formatCurrency).mock.calls.length;
+    vi.mocked(formatCurrency).mockClear();
+
+    await render(<ExerciseRows exercises={exercises} />);
+
+    expect(forTwelve).toBeGreaterThan(0);
+    expect(formatCurrency).toHaveBeenCalledTimes(forTwelve);
+  });
+
   it("should list the latest exercise first with its change", async () => {
     const screen = await render(<ExerciseRows exercises={exercises} />);
     const rows = screen.container.querySelectorAll("li");

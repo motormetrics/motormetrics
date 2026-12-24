@@ -24,10 +24,67 @@ export interface ExercisePremiums {
   premiums: (number | null)[];
 }
 
+/** One exercise, with each category's change on the exercise before. */
+function ExerciseRow({
+  earlier,
+  exercise,
+  hiddenOnPhones,
+  isLatest,
+}: {
+  earlier?: ExercisePremiums;
+  exercise: ExercisePremiums;
+  hiddenOnPhones: COECategory[];
+  isLatest: boolean;
+}) {
+  return (
+    <li className={cn(EXERCISE_ROW, isLatest && "bg-surface-secondary")}>
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <span className="whitespace-nowrap font-semibold text-sm">
+          <span className="max-md:hidden">{formatMonth(exercise.month)}</span>
+          <span className="md:hidden">
+            {formatMonth(exercise.month, "short")}
+          </span>
+        </span>
+        <span className="text-muted text-xs">
+          {exercise.biddingNo === 1 ? "1st" : "2nd"}
+          <span className="max-md:hidden"> bidding exercise</span>
+        </span>
+      </span>
+      {COE_CATEGORIES.map((category, index) => {
+        const premium = exercise.premiums[index];
+        const earlierPremium = earlier?.premiums[index];
+        return (
+          <span
+            className={cn(
+              EXERCISE_CELL,
+              hiddenOnPhones.includes(category) && "max-md:hidden",
+            )}
+            key={category}
+          >
+            <span className="font-semibold text-base tabular-nums max-md:text-sm">
+              {premium === null ? "—" : formatCurrency(premium)}
+            </span>
+            <span className="text-muted text-xs tabular-nums">
+              {premium !== null && earlierPremium ? (
+                <CostTrendChip
+                  changeRatio={changeRatio(premium, earlierPremium)}
+                />
+              ) : (
+                "—"
+              )}
+            </span>
+          </span>
+        );
+      })}
+    </li>
+  );
+}
+
 /**
  * The exercises as rows, most recent first. The rows are drawn here from plain
  * figures rather than sent ready-made: ten years is some 240 exercises, and
- * their markup is many times the size of the numbers in it.
+ * their markup is many times the size of the numbers in it. Each row is a
+ * component, so only the rows on screen are formatted.
  */
 export function ExerciseRows({
   exercises,
@@ -41,49 +98,13 @@ export function ExerciseRows({
     .map((exercise, index) => ({ exercise, earlier: exercises[index - 1] }))
     .reverse()
     .map(({ earlier, exercise }, position) => (
-      <li
-        className={cn(EXERCISE_ROW, position === 0 && "bg-surface-secondary")}
+      <ExerciseRow
+        earlier={earlier}
+        exercise={exercise}
+        hiddenOnPhones={hiddenOnPhones}
+        isLatest={position === 0}
         key={`${exercise.month}:${exercise.biddingNo}`}
-      >
-        <span className="flex min-w-0 flex-1 flex-col gap-px">
-          <span className="whitespace-nowrap font-semibold text-sm">
-            <span className="max-md:hidden">{formatMonth(exercise.month)}</span>
-            <span className="md:hidden">
-              {formatMonth(exercise.month, "short")}
-            </span>
-          </span>
-          <span className="text-muted text-xs">
-            {exercise.biddingNo === 1 ? "1st" : "2nd"}
-            <span className="max-md:hidden"> bidding exercise</span>
-          </span>
-        </span>
-        {COE_CATEGORIES.map((category, index) => {
-          const premium = exercise.premiums[index];
-          const earlierPremium = earlier?.premiums[index];
-          return (
-            <span
-              className={cn(
-                EXERCISE_CELL,
-                hiddenOnPhones.includes(category) && "max-md:hidden",
-              )}
-              key={category}
-            >
-              <span className="font-semibold text-base tabular-nums max-md:text-sm">
-                {premium === null ? "—" : formatCurrency(premium)}
-              </span>
-              <span className="text-muted text-xs tabular-nums">
-                {premium !== null && earlierPremium ? (
-                  <CostTrendChip
-                    changeRatio={changeRatio(premium, earlierPremium)}
-                  />
-                ) : (
-                  "—"
-                )}
-              </span>
-            </span>
-          );
-        })}
-      </li>
+      />
     ));
 
   return (
