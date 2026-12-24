@@ -105,6 +105,51 @@ export function batteryElectricShares(
   });
 }
 
+export interface ElectricYear {
+  /** Battery-electric registrations. */
+  count: number;
+  /** First and last month counted, `yyyy-MM`. */
+  first: string;
+  last: string;
+  /** Share of the year's new cars, 0-100. */
+  share: number;
+  /** Every new car in the same months. */
+  total: number;
+  year: string;
+}
+
+/**
+ * Battery-electric registrations per year, newest first. A year's share
+ * divides its electric cars by its new cars, rather than averaging the monthly
+ * shares.
+ */
+export function electricByYear(
+  trend: EvMonthlyTrend[],
+  marketShare: EvMarketShare[],
+): ElectricYear[] {
+  const registrationsByMonth = new Map(
+    marketShare.map((row) => [row.month, row.totalCount]),
+  );
+  const years = new Map<string, ElectricYear>();
+
+  for (const { BEV, month } of trend) {
+    const year = month.slice(0, 4);
+    const entry = years.get(year);
+    const count = (entry?.count ?? 0) + BEV;
+    const total = (entry?.total ?? 0) + (registrationsByMonth.get(month) ?? 0);
+    years.set(year, {
+      count,
+      first: entry?.first ?? month,
+      last: month,
+      share: total > 0 ? (count / total) * 100 : 0,
+      total,
+      year,
+    });
+  }
+
+  return [...years.values()].reverse();
+}
+
 export interface RegistrationSegment {
   colour: string;
   label: string;

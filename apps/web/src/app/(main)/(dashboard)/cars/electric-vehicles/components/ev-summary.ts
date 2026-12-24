@@ -110,38 +110,61 @@ export function trendCaption(
 
 /**
  * "BYD registered 8,318 electric cars in 2026 to August, 2.2 times Tesla's
- * 3,723; the electric share ranged from 55.2% to 70.1% in the 8 months to
- * August." Either half stands alone when the other has no data.
+ * 3,723."
  */
 export function makesCaption(
   makes: readonly { count: number; make: string }[],
   month: string,
-  shares: readonly number[],
 ) {
   const [leader, runnerUp] = makes;
-  const parts: string[] = [];
-
-  if (leader) {
-    const versus =
-      runnerUp && runnerUp.count > 0
-        ? `, ${(leader.count / runnerUp.count).toFixed(1)} times ${runnerUp.make}'s ${formatCount(runnerUp.count)}`
-        : "";
-    parts.push(
-      `${leader.make} registered ${formatCount(leader.count)} electric cars in ${month.slice(0, 4)} to ${formatMonthName(month)}${versus}`,
-    );
-  }
-  if (shares.length > 1) {
-    parts.push(
-      `the electric share ranged from ${Math.min(...shares).toFixed(1)}% to ${Math.max(...shares).toFixed(1)}% in the ${shares.length} months to ${formatMonthName(month)}`,
-    );
-  }
-
-  if (parts.length === 0) {
+  if (!leader) {
     return null;
   }
 
-  const sentence = `${parts.join("; ")}.`;
-  return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}`;
+  const versus =
+    runnerUp && runnerUp.count > 0
+      ? `, ${(leader.count / runnerUp.count).toFixed(1)} times ${runnerUp.make}'s ${formatCount(runnerUp.count)}`
+      : "";
+
+  return `${leader.make} registered ${formatCount(leader.count)} electric cars in ${month.slice(0, 4)} to ${formatMonthName(month)}${versus}.`;
+}
+
+/**
+ * "Electric cars went from 11.7% of new cars in July 2022 to 65.0% in
+ * November 2026, with a high of 70.1% in June 2026."
+ */
+export function shareCaption(
+  history: readonly { month: string; share: number }[],
+) {
+  const first = history.at(0);
+  const last = history.at(-1);
+  if (!first || !last || history.length < 2) {
+    return null;
+  }
+
+  const peak = history.reduce((best, point) =>
+    point.share > best.share ? point : best,
+  );
+  const tail =
+    peak.month === last.month
+      ? ", the highest on record"
+      : `, with a high of ${peak.share.toFixed(1)}% in ${formatMonthLabel(peak.month)}`;
+
+  return `Electric cars went from ${first.share.toFixed(1)}% of new cars in ${formatMonthLabel(first.month)} to ${last.share.toFixed(1)}% in ${formatMonthLabel(last.month)}${tail}.`;
+}
+
+/**
+ * The months a year in the yearly table covers, when it is not all twelve:
+ * "July to December", "January to November".
+ */
+export function partialYear({ first, last }: { first: string; last: string }) {
+  if (first.endsWith("-01") && last.endsWith("-12")) {
+    return null;
+  }
+
+  return first === last
+    ? formatMonthName(first)
+    : `${formatMonthName(first)} to ${formatMonthName(last)}`;
 }
 
 /**

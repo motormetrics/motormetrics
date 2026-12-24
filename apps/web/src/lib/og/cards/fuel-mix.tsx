@@ -30,10 +30,7 @@ export function FuelMix({
   electricShare,
   slices,
 }: FuelMixProps) {
-  const headline =
-    electricShare >= 30
-      ? "Electric crosses 30% of new registrations"
-      : `Electric reaches ${electricShare.toFixed(1)}% of new registrations`;
+  const headline = `Electric cars were ${electricShare.toFixed(1)}% of new registrations`;
 
   let drawn = 0;
   const arcs = slices.map((slice) => {

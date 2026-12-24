@@ -6,6 +6,9 @@ import type {
 /** Fuel type recorded against battery-electric vehicles in `vehicle_population`. */
 export const ELECTRIC_POPULATION_FUEL_TYPE = "Electric";
 
+/** The first month LTA's monthly data lists Electric as its own fuel type. */
+export const FIRST_ELECTRIC_MONTH = "2022-07";
+
 /** LTA's Singapore Green Plan 2030 target for public charging points. */
 export const CHARGING_POINT_TARGET_2030 = 60_000;
 

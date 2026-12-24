@@ -56,6 +56,32 @@ describe("ShareColumns", () => {
     );
   });
 
+  it("should label only the months that carry a label", async () => {
+    const [first, second, third] = columns;
+    const screen = await render(
+      <ShareColumns
+        columns={[
+          { ...first, label: "", year: "" },
+          { ...second, label: "", year: "" },
+          { ...third, label: "Oct", year: "2025" },
+        ]}
+        ticks={[0, 10, 20, 30, 40]}
+      />,
+      { wrapper },
+    );
+
+    await vi.waitFor(() =>
+      expect(
+        Array.from(
+          screen.container.querySelectorAll(
+            ".recharts-cartesian-axis-tick-label",
+          ),
+          (tick) => tick.textContent,
+        ).filter((label) => !label?.endsWith("%")),
+      ).toEqual(["Oct2025"]),
+    );
+  });
+
   it("should move the page to the month behind the column that was clicked", async () => {
     const screen = await render(
       <ShareColumns columns={columns} ticks={[0, 10, 20, 30, 40]} />,

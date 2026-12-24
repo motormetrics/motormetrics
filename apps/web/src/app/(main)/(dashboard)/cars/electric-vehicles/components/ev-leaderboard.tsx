@@ -83,7 +83,7 @@ async function Leaderboard({ selection }: SelectionProps) {
   );
 }
 
-/** Figure 3's body: the year's leading electric makes. */
+/** Figure 4's body: the year's leading electric makes. */
 export function EvLeaderboard({ selection }: SelectionProps) {
   return (
     <div className="flex flex-col">

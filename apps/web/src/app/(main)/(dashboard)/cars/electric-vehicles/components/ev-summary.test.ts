@@ -4,6 +4,8 @@ import {
   formatPoints,
   makesCaption,
   mixCaption,
+  partialYear,
+  shareCaption,
   shareRange,
   trendCaption,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-summary";
@@ -121,7 +123,7 @@ describe("trendCaption", () => {
 });
 
 describe("makesCaption", () => {
-  it("should compare the two leading makes and give the share range", () => {
+  it("should compare the two leading makes", () => {
     expect(
       makesCaption(
         [
@@ -129,21 +131,54 @@ describe("makesCaption", () => {
           { count: 4000, make: "Audi" },
         ],
         "2026-08",
-        [55.2, 70.1, 63.3],
       ),
     ).toBe(
-      "BMW registered 8,000 electric cars in 2026 to August, 2.0 times Audi's 4,000; the electric share ranged from 55.2% to 70.1% in the 3 months to August.",
+      "BMW registered 8,000 electric cars in 2026 to August, 2.0 times Audi's 4,000.",
     );
   });
 
-  it("should capitalise the share range when it stands alone", () => {
-    expect(makesCaption([], "2026-08", [55.2, 70.1, 63.3])).toBe(
-      "The electric share ranged from 55.2% to 70.1% in the 3 months to August.",
+  it("should return null without makes", () => {
+    expect(makesCaption([], "2026-08")).toBeNull();
+  });
+});
+
+describe("shareCaption", () => {
+  it("should run from the first month to the last and name the high", () => {
+    expect(
+      shareCaption([
+        { month: "2022-07", share: 11.74 },
+        { month: "2026-06", share: 70.07 },
+        { month: "2026-11", share: 64.96 },
+      ]),
+    ).toBe(
+      "Electric cars went from 11.7% of new cars in July 2022 to 65.0% in November 2026, with a high of 70.1% in June 2026.",
     );
   });
 
-  it("should return null without makes or shares", () => {
-    expect(makesCaption([], "2026-08", [])).toBeNull();
+  it("should say when the last month is the high", () => {
+    expect(
+      shareCaption([
+        { month: "2022-07", share: 11.7 },
+        { month: "2022-08", share: 12.5 },
+      ]),
+    ).toMatch(/12\.5% in August 2022, the highest on record\.$/);
+  });
+
+  it("should return null for a single month", () => {
+    expect(shareCaption([{ month: "2022-07", share: 11.7 }])).toBeNull();
+  });
+});
+
+describe("partialYear", () => {
+  it("should name the months of a year that is not complete", () => {
+    expect(partialYear({ first: "2022-07", last: "2022-12" })).toBe(
+      "July to December",
+    );
+    expect(partialYear({ first: "2027-01", last: "2027-01" })).toBe("January");
+  });
+
+  it("should return null for a full year", () => {
+    expect(partialYear({ first: "2025-01", last: "2025-12" })).toBeNull();
   });
 });
 

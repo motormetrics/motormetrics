@@ -110,7 +110,7 @@ ${popularMakes.map(({ make }) => make).join(", ")}
 - [PARF Calculator](${SITE_URL}/cars/parf): Calculate PARF rebate values
 - [Cars by Make](${SITE_URL}/cars/makes): Browse registrations by manufacturer
 - [All Makes Directory](${SITE_URL}/cars/makes): Complete list of car manufacturers
-- [Electric Vehicles](${SITE_URL}/cars/electric-vehicles): BEV, PHEV and hybrid adoption trends and market share
+- [Electric Vehicles](${SITE_URL}/cars/electric-vehicles): Electric cars as a share of new car registrations by month and year since July 2022, and the leading electric makes
 - [EV Charging](${SITE_URL}/cars/electric-vehicles/charging): Live public charger availability, cheapest and most expensive per-kWh rates, filterable by postal district
 
 ## EV Charging (Live)

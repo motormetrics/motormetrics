@@ -45,6 +45,29 @@ const LEGACY_PATH_REDIRECTS = [
     "/blog/bev-share-hits-65-as-fleet-shrinks-by-2-372-cars",
     "/blog/fleet-shrinks-as-bev-share-rises-to-65",
   ],
+  // Added 2026-12-25, review 2027-12-25: these posts gave the electric share of
+  // electric, petrol-electric and diesel-electric cars as the share of all new
+  // cars. The page has the right share for every month.
+  [
+    "/blog/singapore-ev-adoption-surges-to-new-highs-in-march-2026",
+    "/cars/electric-vehicles",
+  ],
+  [
+    "/blog/singapore-electric-vehicle-adoption-surges-in-april-2026",
+    "/cars/electric-vehicles",
+  ],
+  [
+    "/blog/singapore-electric-vehicle-adoption-surges-in-may-2026",
+    "/cars/electric-vehicles",
+  ],
+  [
+    "/blog/singapore-electric-vehicle-registrations-surge-in-june-2026",
+    "/cars/electric-vehicles",
+  ],
+  [
+    "/blog/singapore-ev-market-growth-trends-july-2026",
+    "/cars/electric-vehicles",
+  ],
 ] as const;
 
 // The Neon Realtime endpoint CoeResultsLive opens a WebSocket to. It differs
