@@ -1,5 +1,6 @@
 import { Chip, cn } from "@heroui/react";
 import {
+  type Delivery,
   type Format,
   type Platform,
   platformLabels,
@@ -33,10 +34,27 @@ const colours = {
   approved: "success",
   changes_requested: "danger",
 } as const;
-export function StatusChip({ status }: { status: Status }) {
+// What became of an approved version, shown in place of "Approved".
+const deliveries = {
+  queued: ["Queued for 8pm", "accent"],
+  blocked: ["Older version live", "warning"],
+  live: ["On Instagram", "success"],
+  failed: ["Publish failed", "danger"],
+  removed: ["Removed", "default"],
+} as const;
+export function StatusChip({
+  status,
+  delivery,
+}: {
+  status: Status;
+  delivery?: Delivery | null;
+}) {
+  const [label, colour] = delivery
+    ? deliveries[delivery]
+    : [statusLabels[status], colours[status]];
   return (
-    <Chip color={colours[status]} size="sm" variant="soft">
-      {statusLabels[status]}
+    <Chip color={colour} size="sm" variant="soft">
+      {label}
     </Chip>
   );
 }

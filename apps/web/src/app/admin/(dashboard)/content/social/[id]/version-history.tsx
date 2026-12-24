@@ -1,7 +1,7 @@
 import { Button, Drawer, Typography } from "@heroui/react";
 import { Timeline } from "@heroui-pro/react";
 import { StatusChip } from "@web/app/admin/(dashboard)/content/social/components/social-labels";
-import type { SocialDetail } from "@web/lib/social/types";
+import { deliveryState, type SocialDetail } from "@web/lib/social/types";
 import { History } from "lucide-react";
 import { useState } from "react";
 
@@ -18,6 +18,7 @@ const actions: Record<string, string> = {
   "post.duplicated": "Duplicated the post",
   "published.instagram": "Published the Instagram Reel",
   "published.instagram_story": "Published the Instagram Story",
+  "publish.started": "Sent to Instagram",
   "publish.failed": "Scheduled publish failed",
   "publish.retried": "Put back in the 8pm queue",
   "revision.discarded": "Discarded a draft",
@@ -70,7 +71,15 @@ export function VersionHistory({
                       <Timeline.Content className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <strong>Version {revision.version}</strong>
-                          <StatusChip status={revision.status} />
+                          <StatusChip
+                            status={revision.status}
+                            delivery={deliveryState(
+                              revision,
+                              post.events,
+                              revision.id === post.currentRevisionId &&
+                                !post.archivedAt,
+                            )}
+                          />
                           {revision.id === post.currentRevisionId && (
                             <span className="text-muted text-xs">Current</span>
                           )}

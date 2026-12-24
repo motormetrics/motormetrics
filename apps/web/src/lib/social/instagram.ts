@@ -145,6 +145,16 @@ export async function decryptToken(stored: string) {
 const containerSchema = z.object({ id: z.string() });
 const statusSchema = z.object({ status_code: z.string() });
 const permalinkSchema = z.object({ permalink: z.string().optional() });
+const listedSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+      permalink: z.string().optional(),
+      timestamp: z.string(),
+      media_product_type: z.string(),
+    }),
+  ),
+});
 
 async function graphPost<T>(
   path: string,
@@ -174,26 +184,44 @@ export function instagramCaption(caption: {
   return [caption.body.trim(), tags].filter(Boolean).join("\n\n");
 }
 
-// Reels and Stories through a resumable upload: the decrypted bytes go
-// straight to Meta, so no public URL for the video ever exists. Meta then
-// processes the video before it can be published. Stories take no caption.
-// An image Story would need a public image_url, so Stories are videos too.
-export async function publishVideo({
+type MediaType = "REELS" | "STORIES";
+interface Account {
+  accountId: string;
+  accessToken: string;
+}
+
+// A container is recorded just before Meta is asked to publish it, so a later
+// attempt can ask Meta what became of it instead of uploading a second copy.
+export interface PublishClaim {
+  containerId: string;
+  startedAt: string;
+}
+
+async function containerStatus(containerId: string, accessToken: string) {
+  const { status_code } = await graphGet(
+    `/${containerId}`,
+    { fields: "status_code", access_token: accessToken },
+    statusSchema,
+  );
+  return status_code;
+}
+
+// Uploads the video and waits until Meta has processed it. Nothing is public
+// yet: an unpublished container expires after a day.
+async function prepareContainer({
   accountId,
   accessToken,
   mediaType,
   caption,
   video,
-  pollMs = 5000,
-  timeoutMs = 240_000,
-}: {
-  accountId: string;
-  accessToken: string;
-  mediaType: "REELS" | "STORIES";
+  pollMs,
+  timeoutMs,
+}: Account & {
+  mediaType: MediaType;
   caption?: string;
   video: ArrayBuffer;
-  pollMs?: number;
-  timeoutMs?: number;
+  pollMs: number;
+  timeoutMs: number;
 }) {
   const container = await graphPost(
     `/${accountId}/media`,
@@ -227,23 +255,119 @@ export async function publishVideo({
   }
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    const { status_code } = await graphGet(
-      `/${container.id}`,
-      { fields: "status_code", access_token: accessToken },
-      statusSchema,
-    );
-    if (status_code === "FINISHED") break;
-    if (status_code === "ERROR" || status_code === "EXPIRED")
-      throw new InstagramError(
-        `Meta could not process the video (${status_code}).`,
-      );
+    const status = await containerStatus(container.id, accessToken);
+    if (status === "FINISHED") return container.id;
+    if (status === "ERROR" || status === "EXPIRED")
+      throw new InstagramError(`Meta could not process the video (${status}).`);
     if (Date.now() > deadline)
       throw new InstagramError("Meta is still processing the video.");
     await new Promise((resolve) => setTimeout(resolve, pollMs));
   }
+}
+
+const minute = 60_000;
+
+// What became of an earlier attempt. Throws while Meta cannot say.
+export async function claimOutcome(
+  account: Account,
+  mediaType: MediaType,
+  claim: PublishClaim & { claimedAt: Date },
+) {
+  const status = await containerStatus(claim.containerId, account.accessToken);
+  if (status === "IN_PROGRESS")
+    throw new InstagramError("Meta is still publishing the video.");
+  return {
+    status,
+    published:
+      status === "PUBLISHED"
+        ? await findPublished(account, mediaType, claim)
+        : null,
+  };
+}
+
+// A published container does not say which post it became, so look for the one
+// posted while it was being published. The post is live either way: when the
+// lookup fails or is ambiguous its id stays unknown rather than guessed, as
+// the id is later used to delete it.
+async function findPublished(
+  { accountId, accessToken }: Account,
+  mediaType: MediaType,
+  { startedAt, claimedAt }: PublishClaim & { claimedAt: Date },
+) {
+  const listed = await graphGet(
+    `/${accountId}/${mediaType === "REELS" ? "media" : "stories"}`,
+    {
+      fields: "id,permalink,timestamp,media_product_type",
+      access_token: accessToken,
+    },
+    listedSchema,
+  ).catch(() => ({ data: [] }));
+  const from = Date.parse(startedAt) - minute;
+  const until = claimedAt.getTime() + 10 * minute;
+  const [match, ...others] = listed.data.filter((item) => {
+    const posted = Date.parse(item.timestamp);
+    return (
+      item.media_product_type === (mediaType === "REELS" ? "REELS" : "STORY") &&
+      posted >= from &&
+      posted <= until
+    );
+  });
+  return match && others.length === 0
+    ? { mediaId: match.id, permalink: match.permalink ?? null }
+    : { mediaId: null, permalink: null };
+}
+
+// Reels and Stories through a resumable upload: the decrypted bytes go
+// straight to Meta, so no public URL for the video ever exists. Stories take
+// no caption. An image Story would need a public image_url, so Stories are
+// videos too. `claim` runs once the video is ready and before it goes live;
+// if it throws, nothing is published. `earlier` is the claim of an attempt
+// whose outcome was never recorded.
+export async function publishVideo({
+  accountId,
+  accessToken,
+  mediaType,
+  caption,
+  video,
+  earlier,
+  claim,
+  pollMs = 5000,
+  timeoutMs = 240_000,
+}: Account & {
+  mediaType: MediaType;
+  caption?: string;
+  video: ArrayBuffer;
+  earlier?: PublishClaim & { claimedAt: Date };
+  claim: (claim: PublishClaim) => Promise<unknown>;
+  pollMs?: number;
+  timeoutMs?: number;
+}): Promise<{ mediaId: string | null; permalink: string | null }> {
+  let containerId: string | undefined;
+  if (earlier) {
+    const { status, published } = await claimOutcome(
+      { accountId, accessToken },
+      mediaType,
+      earlier,
+    );
+    if (published) return published;
+    // Ready but never published. An ERROR or EXPIRED container never will be,
+    // so those start again.
+    if (status === "FINISHED") containerId = earlier.containerId;
+  }
+  const startedAt = new Date().toISOString();
+  containerId ??= await prepareContainer({
+    accountId,
+    accessToken,
+    mediaType,
+    caption,
+    video,
+    pollMs,
+    timeoutMs,
+  });
+  await claim({ containerId, startedAt });
   const published = await graphPost(
     `/${accountId}/media_publish`,
-    { creation_id: container.id, access_token: accessToken },
+    { creation_id: containerId, access_token: accessToken },
     containerSchema,
   );
   const { permalink } = await graphGet(
@@ -270,6 +394,11 @@ export async function deleteMedia(mediaId: string, accessToken: string) {
   throw new InstagramError(
     `Meta could not delete the post (${response.status})${
       reason.success ? `: ${reason.data.error.message.slice(0, 300)}` : "."
+    }${
+      // Meta answers 400 for a post it no longer has, among other things.
+      response.status === 400
+        ? " If it is already gone from Instagram, duplicate this post and archive this one."
+        : ""
     }`,
   );
 }

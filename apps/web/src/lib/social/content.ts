@@ -9,19 +9,23 @@ import {
   socialAccounts,
 } from "@motormetrics/database/schema";
 import {
+  assignedAccounts,
+  claimOutcome,
   decryptToken,
   deleteMedia,
   InstagramError,
   instagramCaption,
+  type PublishClaim,
   publishVideo,
 } from "@web/lib/social/instagram";
 import { mediaAvailable, readMedia } from "@web/lib/social/media-server";
 import { registrationSnapshot } from "@web/lib/social/snapshot";
-import type {
-  DraftInput,
-  Format,
-  PostAction,
-  Status,
+import {
+  type DraftInput,
+  type Format,
+  liveVersion,
+  type PostAction,
+  type Status,
 } from "@web/lib/social/types";
 import {
   allowAction,
@@ -188,7 +192,7 @@ async function commit(
 }
 
 function advance(
-  head: Head,
+  head: Pick<Head, "id" | "lockVersion" | "currentRevisionId">,
   revisionId = head.currentRevisionId,
   archived = false,
 ) {
@@ -720,6 +724,9 @@ export const instagramUnpublished = "unpublished.instagram";
 // A failed scheduled publish. The revision leaves the 8pm line; revising the
 // post makes a new revision, which joins it again once approved.
 export const publishFailed = "publish.failed";
+// Written just before Meta is asked to publish. Without a published event
+// after it, the outcome is unknown and the next attempt asks Meta first.
+export const publishStarted = "publish.started";
 
 async function instagramAccount() {
   const [account] = await db
@@ -776,8 +783,36 @@ function recordEvent(
   });
 }
 
+// The last attempt to publish a Reel or Story from this account, whose
+// outcome Meta can still be asked about.
+function lastClaim(
+  history: {
+    type: string;
+    metadata: Record<string, unknown> | null;
+    createdAt: Date;
+  }[],
+  mediaType: "REELS" | "STORIES",
+  accountId: string,
+) {
+  const [last] = history
+    .filter(
+      (event) =>
+        event.type === publishStarted &&
+        event.metadata?.mediaType === mediaType &&
+        event.metadata.accountId === accountId,
+    )
+    .toSorted((left, right) => +right.createdAt - +left.createdAt);
+  return last
+    ? {
+        ...(last.metadata as unknown as PublishClaim),
+        claimedAt: last.createdAt,
+      }
+    : undefined;
+}
+
 // Publishes the current, approved video revision as an Instagram Reel and
-// records it, so the same revision is not published twice. A null actor is
+// records it, so the same revision is not published twice. A post has one
+// Reel at a time: an earlier version has to be removed first. A null actor is
 // the 8pm schedule.
 export async function publishToInstagram(
   postId: string,
@@ -790,6 +825,7 @@ export async function publishToInstagram(
       format: revisions.format,
       captions: revisions.captions,
       currentRevisionId: posts.currentRevisionId,
+      lockVersion: posts.lockVersion,
       archivedAt: posts.archivedAt,
     })
     .from(revisions)
@@ -808,17 +844,25 @@ export async function publishToInstagram(
   const caption = captionsSchema.parse(revision.captions).instagram;
   if (!caption?.body.trim())
     throw new SocialError("Add an Instagram caption first.");
-  const [[published], [asset]] = await db.batch([
+  const [history, [asset]] = await db.batch([
     db
-      .select({ id: events.id })
+      .select({
+        revisionId: events.revisionId,
+        type: events.type,
+        metadata: events.metadata,
+        createdAt: events.createdAt,
+      })
       .from(events)
       .where(
         and(
-          eq(events.revisionId, revisionId),
-          eq(events.type, instagramPublished),
+          eq(events.postId, postId),
+          inArray(events.type, [
+            instagramPublished,
+            instagramUnpublished,
+            publishStarted,
+          ]),
         ),
-      )
-      .limit(1),
+      ),
     db
       .select(mediaFields)
       .from(links)
@@ -834,9 +878,38 @@ export async function publishToInstagram(
       )
       .limit(1),
   ]);
-  if (published) throw new SocialError("This version is already on Instagram.");
+  const own = history.filter((event) => event.revisionId === revisionId);
+  if (own.some((event) => event.type === instagramPublished))
+    throw new SocialError("This version is already on Instagram.");
+  const olderLive =
+    "An earlier version is still on Instagram. Remove it first.";
+  if (liveVersion(history)) throw new SocialError(olderLive);
   if (!asset) throw new SocialError("Attach a video first.");
   const account = await instagramAccount();
+  // An earlier version whose outcome was never recorded may be live too.
+  for (const [olderId, attempts] of Map.groupBy(
+    history,
+    (event) => event.revisionId,
+  )) {
+    const claim = lastClaim(attempts, "REELS", account.accountId);
+    if (
+      !claim ||
+      !olderId ||
+      olderId === revisionId ||
+      attempts.some((event) => event.type === instagramPublished)
+    )
+      continue;
+    const { published } = await upload(() =>
+      claimOutcome(account, "REELS", claim),
+    );
+    if (!published) continue;
+    await recordEvent(postId, olderId, instagramPublished, actor, {
+      platform: "instagram",
+      accountId: account.accountId,
+      ...published,
+    });
+    throw new SocialError(olderLive);
+  }
   const stream = await readMedia(asset, null);
   if (!stream) throw new SocialError("The video file is missing.");
   const result = await upload(async () =>
@@ -845,6 +918,27 @@ export async function publishToInstagram(
       mediaType: "REELS",
       caption: instagramCaption(caption),
       video: await new Response(stream).arrayBuffer(),
+      earlier: lastClaim(own, "REELS", account.accountId),
+      // Taken under the post's lock, so of two runs that overlap only one
+      // publishes, and a post changed during the upload is not published.
+      claim: (claim) =>
+        commit(
+          advance({
+            id: postId,
+            lockVersion: revision.lockVersion,
+            currentRevisionId: revisionId,
+          }),
+          [],
+          actor,
+          publishStarted,
+          undefined,
+          {
+            platform: "instagram",
+            accountId: account.accountId,
+            mediaType: "REELS",
+            ...claim,
+          },
+        ),
     }),
   );
   await recordEvent(postId, revisionId, instagramPublished, actor, {
@@ -880,7 +974,7 @@ export async function publishInstagramStory(
   postId: string,
   revisionId: string,
 ) {
-  const [[reel], [published]] = await db.batch([
+  const [[reel], history] = await db.batch([
     db
       .select(mediaFields)
       .from(links)
@@ -896,17 +990,21 @@ export async function publishInstagramStory(
       )
       .limit(1),
     db
-      .select({ id: events.id })
+      .select({
+        type: events.type,
+        metadata: events.metadata,
+        createdAt: events.createdAt,
+      })
       .from(events)
       .where(
         and(
           eq(events.revisionId, revisionId),
-          eq(events.type, instagramStoryPublished),
+          inArray(events.type, [instagramStoryPublished, publishStarted]),
         ),
-      )
-      .limit(1),
+      ),
   ]);
-  if (published || !reel) return null;
+  if (!reel || history.some((event) => event.type === instagramStoryPublished))
+    return null;
   const { storyAssetId } = reel.metadata;
   let story = fitsStory(reel) ? reel : undefined;
   if (typeof storyAssetId === "string") {
@@ -931,6 +1029,16 @@ export async function publishInstagramStory(
       ...account,
       mediaType: "STORIES",
       video: await new Response(stream).arrayBuffer(),
+      earlier: lastClaim(history, "STORIES", account.accountId),
+      // No lock: only the run that published the Reel gets here, and the post
+      // may have been edited since.
+      claim: (claim) =>
+        recordEvent(postId, revisionId, publishStarted, null, {
+          platform: "instagram",
+          accountId: account.accountId,
+          mediaType: "STORIES",
+          ...claim,
+        }),
     }),
   );
   await recordEvent(postId, revisionId, instagramStoryPublished, null, {
@@ -941,9 +1049,25 @@ export async function publishInstagramStory(
   return result;
 }
 
+// Whether an account is connected and Meta still accepts its token. If not,
+// the 8pm schedule holds the queue, as no post in it is at fault.
+export async function instagramConnected() {
+  try {
+    const { accountId, accessToken } = await instagramAccount();
+    const accounts = await assignedAccounts(accessToken);
+    return accounts.some((account) => account.id === accountId);
+  } catch (error) {
+    if (error instanceof SocialError || error instanceof InstagramError)
+      return false;
+    throw error;
+  }
+}
+
 // The oldest approved video waiting for Instagram, or null. Nothing is picked
 // when the schedule already published in the last 20 hours, so a repeated
-// delivery of the same 8pm run cannot post twice in a day.
+// delivery of the same 8pm run cannot post twice in a day. A post whose
+// earlier version is still on Instagram waits until that one is removed.
+// deliveryState() in types.ts shows the same rules in the admin.
 export async function nextInstagramPost() {
   const [recent] = await db
     .select({ id: events.id })
@@ -957,6 +1081,8 @@ export async function nextInstagramPost() {
     )
     .limit(1);
   if (recent) return null;
+  const live = alias(events, "live");
+  const removed = alias(events, "removed");
   const [next] = await db
     .select({ postId: posts.id, revisionId: revisions.id })
     .from(posts)
@@ -966,6 +1092,30 @@ export async function nextInstagramPost() {
         isNull(posts.archivedAt),
         eq(revisions.status, "approved"),
         eq(revisions.format, "video"),
+        // Drizzle has no operator for reading a key out of a jsonb column.
+        sql`${revisions.captions}->'instagram'->>'body' ~ '[^[:space:]]'`,
+        notExists(
+          db
+            .select({ id: live.id })
+            .from(live)
+            .where(
+              and(
+                eq(live.postId, posts.id),
+                eq(live.type, instagramPublished),
+                notExists(
+                  db
+                    .select({ id: removed.id })
+                    .from(removed)
+                    .where(
+                      and(
+                        eq(removed.revisionId, live.revisionId),
+                        eq(removed.type, instagramUnpublished),
+                      ),
+                    ),
+                ),
+              ),
+            ),
+        ),
         notExists(
           db
             .select({ id: events.id })
@@ -984,18 +1134,25 @@ export async function nextInstagramPost() {
   return next ?? null;
 }
 
-// Flags a revision whose scheduled publish failed, shown in the admin.
+// Flags a revision whose scheduled publish failed, shown in the admin. Returns
+// false, and flags nothing, when another run got its Reel onto Instagram.
 export async function recordPublishFailure(
   postId: string,
   revisionId: string,
   stage: "reel" | "story",
   message: string,
 ) {
+  if (
+    stage === "reel" &&
+    (await liveInstagramRevisions(postId)).includes(revisionId)
+  )
+    return false;
   await recordEvent(postId, revisionId, publishFailed, null, {
     platform: "instagram",
     stage,
     message,
   });
+  return true;
 }
 
 // Stories disappear from Instagram on their own after a day.
@@ -1032,9 +1189,12 @@ export async function unpublishFromInstagram(
   if (history.some((event) => event.type === instagramUnpublished))
     throw new SocialError("This version was already removed from Instagram.");
   const reel = history.find((event) => event.type === instagramPublished);
-  const reelId = reel ? mediaIdOf(reel.metadata) : null;
-  if (!reel || !reelId)
-    throw new SocialError("This version is not on Instagram.");
+  if (!reel) throw new SocialError("This version is not on Instagram.");
+  const reelId = mediaIdOf(reel.metadata);
+  if (!reelId)
+    throw new SocialError(
+      "Meta never confirmed this Reel's ID. Delete it in the Instagram app, then archive this post.",
+    );
   const account = await instagramAccount();
   if (reel.metadata?.accountId !== account.accountId)
     throw new SocialError(
@@ -1045,13 +1205,10 @@ export async function unpublishFromInstagram(
   const storyId = story ? mediaIdOf(story.metadata) : null;
   let storyRemoved = false;
   let storyKept = false;
-  if (
-    story &&
-    storyId &&
-    Date.now() - story.createdAt.getTime() < storyLifetimeMs
-  ) {
+  if (story && Date.now() - story.createdAt.getTime() < storyLifetimeMs) {
     // The Reel is already gone, so record that even if the Story fails.
     try {
+      if (!storyId) throw new InstagramError("Meta never gave the Story's ID.");
       await deleteMedia(storyId, account.accessToken);
       storyRemoved = true;
     } catch (error) {
@@ -1069,7 +1226,7 @@ export async function unpublishFromInstagram(
 }
 
 // Removes the connected Instagram account and its encrypted token. The 8pm
-// schedule fails until an account is connected again.
+// queue waits until an account is connected again.
 export async function disconnectInstagram() {
   const removed = await db
     .delete(socialAccounts)

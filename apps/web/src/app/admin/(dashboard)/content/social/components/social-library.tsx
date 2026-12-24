@@ -121,7 +121,7 @@ function PostLink({
         </span>
         {showStatus && (
           <span className="mt-1">
-            <StatusChip status={post.status} />
+            <StatusChip status={post.status} delivery={post.delivery} />
           </span>
         )}
       </span>
@@ -272,7 +272,7 @@ function LibraryMenu({ instagram }: { instagram: string | null }) {
   function disconnect() {
     if (
       !window.confirm(
-        `Disconnect @${instagram}? The 8pm schedule cannot publish until Instagram is connected again.`,
+        `Disconnect @${instagram}? Posts in the 8pm queue wait until Instagram is connected again.`,
       )
     )
       return;
@@ -349,7 +349,9 @@ const columns: DataGridColumn<SocialRow>[] = [
     id: "status",
     header: "Status",
     width: 162,
-    cell: (post) => <StatusChip status={post.status} />,
+    cell: (post) => (
+      <StatusChip status={post.status} delivery={post.delivery} />
+    ),
   },
   {
     id: "updatedAt",
@@ -437,6 +439,7 @@ export function SocialLibrary({
         ? key === "archived"
         : key === "all" || post.status === key,
     );
+  const waiting = posts.filter((post) => post.delivery === "queued").length;
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1">
@@ -468,7 +471,9 @@ export function SocialLibrary({
           className="col-span-2 text-sm sm:ml-9 sm:text-base"
           color="muted"
         >
-          Manage drafts, review captions and approve content.
+          {!instagram && waiting > 0
+            ? `${waiting} approved ${waiting === 1 ? "post is" : "posts are"} waiting. Connect Instagram to start the 8pm queue.`
+            : "Manage drafts, review captions and approve content."}
         </Typography.Paragraph>
       </div>
       <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(String(key))}>

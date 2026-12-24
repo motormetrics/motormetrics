@@ -353,10 +353,117 @@ it("should remove a published version from Instagram and not offer it again", as
     />,
   );
   await expect
-    .element(screen.getByText("Removed from Instagram"))
+    .element(screen.getByText("Removed", { exact: true }))
     .toBeVisible();
   for (const name of ["Remove from Instagram", "Publish to Instagram"])
     await expect
       .element(screen.getByRole("button", { name }))
       .not.toBeInTheDocument();
+});
+
+it("should say before approval that a video goes to Instagram", async () => {
+  const screen = await render(
+    <SocialEditor
+      post={{ ...post, revisions: [{ ...revision, format: "video" }] }}
+    />,
+  );
+  await expect
+    .element(
+      screen.getByText(
+        "Once approved, it is published to Instagram from the 8pm queue.",
+      ),
+    )
+    .toBeVisible();
+  screen.rerender(<SocialEditor post={post} />);
+  await expect
+    .element(screen.getByText("Once approved, it has to be posted by hand."))
+    .toBeVisible();
+  screen.rerender(
+    <SocialEditor post={{ ...post, revisions: [approvedVideo] }} />,
+  );
+  await expect.element(screen.getByText("Queued for 8pm")).toBeVisible();
+});
+
+it("should hold a new version while an older one is on Instagram", async () => {
+  const older = { ...approvedVideo, id: "first", version: 1 };
+  const screen = await render(
+    <SocialEditor
+      post={{
+        ...post,
+        revisions: [approvedVideo, older],
+        events: [{ ...event("published.instagram"), revisionId: "first" }],
+      }}
+    />,
+  );
+  await expect.element(screen.getByText("Older version live")).toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Publish to Instagram" }))
+    .not.toBeInTheDocument();
+  await screen.getByRole("button", { name: "View version 1" }).click();
+  await expect
+    .element(screen.getByRole("button", { name: "Remove from Instagram" }))
+    .toBeVisible();
+});
+
+it("should tell a Story failure from a Reel failure", async () => {
+  const failed = event("publish.failed", "Meta timed out");
+  const published = event("published.instagram");
+  const live = { ...post, revisions: [approvedVideo] };
+  const screen = await render(
+    <SocialEditor
+      post={{ ...live, events: [{ ...failed, stage: "story" }, published] }}
+    />,
+  );
+  await expect
+    .element(screen.getByText(/The Reel is live, but its Story failed/))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Retry at 8pm" }))
+    .not.toBeInTheDocument();
+  // Published by hand after the 8pm run failed.
+  screen.rerender(
+    <SocialEditor
+      post={{ ...live, events: [published, { ...failed, stage: "reel" }] }}
+    />,
+  );
+  await expect.element(screen.getByRole("alert")).not.toBeInTheDocument();
+});
+
+it("should use the lock publishing moved on", async () => {
+  vi.mocked(changePost).mockResolvedValue({
+    success: true,
+    id: post.id,
+    lockVersion: 6,
+  });
+  const live = {
+    ...post,
+    revisions: [approvedVideo],
+    events: [event("published.instagram")],
+  };
+  const screen = await render(<SocialEditor post={live} />);
+  screen.rerender(<SocialEditor post={{ ...live, lockVersion: 5 }} />);
+  await screen.getByRole("button", { name: "Create new revision" }).click();
+  expect(changePost).toHaveBeenCalledWith(
+    "post",
+    5,
+    "revise",
+    expect.objectContaining({ revisionId: "second" }),
+  );
+});
+
+it("should show the saved version, not an old draft, when asked to approve", async () => {
+  const mine = { ...revision, status: "draft" as const };
+  const theirs = {
+    ...revision,
+    captions: { instagram: { body: "Changed elsewhere" } },
+  };
+  const screen = await render(
+    <SocialEditor post={{ ...post, revisions: [mine] }} />,
+  );
+  screen.rerender(
+    <SocialEditor post={{ ...post, lockVersion: 6, revisions: [theirs] }} />,
+  );
+  await expect
+    .element(screen.getByRole("textbox", { name: "Instagram caption" }))
+    .toHaveValue("Changed elsewhere");
 });

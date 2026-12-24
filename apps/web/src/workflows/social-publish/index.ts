@@ -1,30 +1,44 @@
 import {
+  instagramConnected,
   nextInstagramPost,
   publishInstagramStory,
   publishToInstagram,
   recordPublishFailure,
 } from "@web/lib/social/content";
 import { InstagramError } from "@web/lib/social/instagram";
+import { SocialError } from "@web/lib/social/validation";
+import { captureEvent } from "@web/workflows/coe-interim-results/steps/report";
 import { FatalError, RetryableError } from "workflow";
 
 type Next = { postId: string; revisionId: string };
+
+// A PostHog alert on this event is how anyone hears about a failure.
+const failedEvent = "social_publish_failed";
+const disconnected = "Instagram is not connected, or its access has expired.";
 
 /**
  * Runs from the 8pm SGT schedule. Publishes the oldest approved video as a
  * Reel, then its Story. Meta errors are retried; when a step gives up, the
  * revision is flagged and leaves the line. A failed Story never undoes the
- * Reel.
+ * Reel. While Instagram cannot be reached with our account, the line waits.
  */
 export async function socialPublishWorkflow() {
   "use workflow";
 
   const next = await pickPost();
   if (!next) return { message: "Nothing to publish today." };
+  if (next === "disconnected")
+    return { message: `${disconnected} The queue is waiting.` };
   try {
     await publishReel(next);
   } catch (error) {
-    await flagFailure(next, "reel", reason(error));
-    return { message: "The Reel failed and the post is flagged.", ...next };
+    const flagged = await flagFailure(next, "reel", reason(error));
+    return {
+      message: flagged
+        ? "The Reel failed and the post is flagged."
+        : "The Reel is already on Instagram, so this run sent no Story.",
+      ...next,
+    };
   }
   try {
     const story = await publishStory(next);
@@ -40,17 +54,32 @@ function reason(error: unknown) {
   return error instanceof Error ? error.message : "Unknown error";
 }
 
-// Meta errors are worth another try a minute later. Anything else, such as
-// a missing caption or a revoked approval, will fail the same way again.
+// A refusal of our own, such as a missing caption or a revoked approval, will
+// fail the same way again. Meta errors, dropped connections and anything else
+// are worth another try a minute later, which first asks Meta whether this
+// one got through.
 function classify(error: unknown): never {
-  if (error instanceof Error && error.cause instanceof InstagramError)
-    throw new RetryableError(error.message, { retryAfter: "1m" });
-  throw new FatalError(reason(error));
+  if (error instanceof SocialError && !(error.cause instanceof InstagramError))
+    throw new FatalError(error.message);
+  if (!(error instanceof SocialError))
+    console.error("[social-publish] Unexpected error", error);
+  throw new RetryableError(
+    error instanceof SocialError
+      ? error.message
+      : "Publishing stopped on an unexpected error.",
+    { retryAfter: "1m" },
+  );
 }
 
-async function pickPost(): Promise<Next | null> {
+async function pickPost(): Promise<Next | "disconnected" | null> {
   "use step";
-  return nextInstagramPost();
+  const next = await nextInstagramPost();
+  if (!next || (await instagramConnected())) return next;
+  await captureEvent(failedEvent, "social-publish", {
+    stage: "connection",
+    message: disconnected,
+  });
+  return "disconnected";
 }
 
 async function publishReel({ postId, revisionId }: Next) {
@@ -77,5 +106,17 @@ async function flagFailure(
   message: string,
 ) {
   "use step";
-  await recordPublishFailure(postId, revisionId, stage, message);
+  const flagged = await recordPublishFailure(
+    postId,
+    revisionId,
+    stage,
+    message,
+  );
+  if (flagged)
+    await captureEvent(failedEvent, "social-publish", {
+      stage,
+      message,
+      postId,
+    });
+  return flagged;
 }

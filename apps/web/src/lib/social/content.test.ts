@@ -1,15 +1,22 @@
 import {
   changeSocialPost,
   deleteSocialPost,
+  instagramConnected,
   instagramPublished,
   instagramStoryPublished,
   instagramUnpublished,
   liveInstagramRevisions,
+  publishFailed,
   publishInstagramStory,
+  publishStarted,
+  publishToInstagram,
+  recordPublishFailure,
   saveSocialDraft,
   unpublishFromInstagram,
 } from "@web/lib/social/content";
 import {
+  assignedAccounts,
+  claimOutcome,
   deleteMedia,
   InstagramError,
   publishVideo,
@@ -26,6 +33,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@web/lib/auth", () => ({ auth: {} }));
 vi.mock("@web/lib/social/instagram", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@web/lib/social/instagram")>()),
+  assignedAccounts: vi.fn(async () => []),
+  claimOutcome: vi.fn(),
   decryptToken: vi.fn(async () => "token"),
   deleteMedia: vi.fn(async () => undefined),
   publishVideo: vi.fn(async () => ({ mediaId: "story", permalink: null })),
@@ -248,6 +257,14 @@ describe("delete and unpublish", () => {
     await expect(
       unpublishFromInstagram("post", "rev", "approver"),
     ).resolves.toEqual({ storyKept: true });
+
+    queueSelect(
+      [reel, { ...story, metadata: { mediaId: null }, createdAt: new Date() }],
+      account,
+    );
+    await expect(
+      unpublishFromInstagram("post", "rev", "approver"),
+    ).resolves.toEqual({ storyKept: true });
   });
 });
 
@@ -318,7 +335,16 @@ describe("publishInstagramStory", () => {
 
   it("should not post a Story twice or one whose video is gone", async () => {
     queueBatch(
-      [[video("reel", { durationMs: 15_000 })], [{ id: "event" }]],
+      [
+        [video("reel", { durationMs: 15_000 })],
+        [
+          {
+            type: instagramStoryPublished,
+            metadata: {},
+            createdAt: new Date(),
+          },
+        ],
+      ],
       [[video("reel", { durationMs: 90_000, storyAssetId: "story" })], []],
     );
     queueSelect(...batched, ...batched, []);
@@ -327,5 +353,197 @@ describe("publishInstagramStory", () => {
       /Story video is missing/,
     );
     expect(publishVideo).not.toHaveBeenCalled();
+  });
+});
+
+describe("publishToInstagram", () => {
+  const approved = {
+    status: "approved",
+    format: "video",
+    captions: { instagram: { body: "Top makes" } },
+    currentRevisionId: "rev",
+    lockVersion: 4,
+    archivedAt: null,
+  };
+  const asset = {
+    id: "reel",
+    storeId: "local",
+    pathname: "reel.mp4",
+    mimeType: "video/mp4",
+    sizeBytes: 5_000_000,
+    metadata: {},
+  };
+  const event = (
+    type: string,
+    revisionId = "rev",
+    metadata = {},
+    createdAt = new Date("2026-12-23T12:01:00Z"),
+  ) => ({ type, revisionId, metadata, createdAt });
+  const batched = [[], []];
+  const account = [{ externalId: "ig", accessToken: "sealed" }];
+
+  it("should refuse while an earlier version is on Instagram", async () => {
+    queueSelect([approved], ...batched);
+    queueBatch([[event(instagramPublished, "older")], [asset]]);
+    await expect(publishToInstagram("post", "rev", null)).rejects.toThrow(
+      /earlier version is still on Instagram/,
+    );
+    expect(publishVideo).not.toHaveBeenCalled();
+  });
+
+  it("should ask Meta about an earlier version nobody recorded", async () => {
+    const values = vi.fn(async () => []);
+    Object.assign(dbMock, { insert: vi.fn(() => ({ values })) });
+    const history = [
+      event(publishStarted, "older", { mediaType: "REELS", accountId: "ig" }),
+    ];
+    const live = { mediaId: "live", permalink: null };
+    vi.mocked(claimOutcome).mockResolvedValueOnce({
+      status: "PUBLISHED",
+      published: live,
+    });
+    queueSelect([approved], ...batched, account);
+    queueBatch([history, [asset]]);
+    await expect(publishToInstagram("post", "rev", null)).rejects.toThrow(
+      /earlier version is still on Instagram/,
+    );
+    expect(values).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        revisionId: "older",
+        type: instagramPublished,
+        metadata: expect.objectContaining(live),
+      }),
+    );
+    expect(publishVideo).not.toHaveBeenCalled();
+
+    vi.mocked(claimOutcome).mockResolvedValueOnce({
+      status: "EXPIRED",
+      published: null,
+    });
+    queueSelect([approved], ...batched, account);
+    queueBatch([history, [asset]]);
+    await publishToInstagram("post", "rev", null);
+    expect(publishVideo).toHaveBeenCalledOnce();
+  });
+
+  it("should publish nothing when the post changed during the upload", async () => {
+    // The claim is one statement built from CTEs; an empty result means the
+    // lock had moved on.
+    const returning = vi.fn(() => ({}));
+    const values = vi.fn(async () => []);
+    Object.assign(dbMock, {
+      $with: vi.fn(() => ({ as: () => ({}) })),
+      insert: vi.fn(() => ({ values, select: () => ({ returning }) })),
+      update: vi.fn(() => ({
+        set: () => ({ where: () => ({ returning }) }),
+      })),
+      with: vi.fn(() => ({ select: () => ({ from: async () => [] }) })),
+    });
+    vi.mocked(publishVideo).mockImplementationOnce(async ({ claim }) => {
+      await claim({ containerId: "c", startedAt: "2026-12-23T12:00:00Z" });
+      return { mediaId: "live", permalink: null };
+    });
+    queueSelect([approved], ...batched, account);
+    queueBatch([[], [asset]]);
+    await expect(publishToInstagram("post", "rev", null)).rejects.toThrow(
+      /post changed/,
+    );
+    expect(values).not.toHaveBeenCalled();
+  });
+
+  it("should publish once the earlier version is removed", async () => {
+    const values = vi.fn(async () => []);
+    Object.assign(dbMock, { insert: vi.fn(() => ({ values })) });
+    queueSelect([approved], ...batched, account);
+    queueBatch([
+      [
+        event(instagramPublished, "older"),
+        event(instagramUnpublished, "older"),
+        event(publishStarted, "older", { mediaType: "REELS", accountId: "ig" }),
+      ],
+      [asset],
+    ]);
+    await publishToInstagram("post", "rev", null);
+    expect(publishVideo).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaType: "REELS", earlier: undefined }),
+    );
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({ type: instagramPublished }),
+    );
+  });
+
+  it("should hand over the latest unsettled attempt of this version", async () => {
+    Object.assign(dbMock, {
+      insert: vi.fn(() => ({ values: vi.fn(async () => []) })),
+    });
+    const later = new Date("2026-12-23T12:05:00Z");
+    const claim = {
+      mediaType: "REELS",
+      accountId: "ig",
+      startedAt: "2026-12-23T12:04:00Z",
+    };
+    queueSelect([approved], ...batched, account);
+    queueBatch([
+      [
+        event(publishStarted, "rev", { ...claim, containerId: "first" }),
+        event(publishStarted, "rev", { ...claim, containerId: "last" }, later),
+        event(
+          publishStarted,
+          "rev",
+          { ...claim, accountId: "other", containerId: "foreign" },
+          new Date("2026-12-23T12:06:00Z"),
+        ),
+      ],
+      [asset],
+    ]);
+    await publishToInstagram("post", "rev", null);
+    expect(publishVideo).toHaveBeenCalledWith(
+      expect.objectContaining({
+        earlier: expect.objectContaining({
+          containerId: "last",
+          claimedAt: later,
+        }),
+      }),
+    );
+  });
+});
+
+describe("instagramConnected", () => {
+  it("should need an account Meta still gives access to", async () => {
+    const account = [{ externalId: "ig", accessToken: "sealed" }];
+    queueSelect([], account, account, account);
+    await expect(instagramConnected()).resolves.toBe(false);
+    vi.mocked(assignedAccounts)
+      .mockRejectedValueOnce(new InstagramError("expired"))
+      .mockResolvedValueOnce([{ id: "other", username: "other" }])
+      .mockResolvedValueOnce([{ id: "ig", username: "mm" }]);
+    await expect(instagramConnected()).resolves.toBe(false);
+    await expect(instagramConnected()).resolves.toBe(false);
+    await expect(instagramConnected()).resolves.toBe(true);
+  });
+});
+
+describe("recordPublishFailure", () => {
+  it("should not flag a Reel another run got onto Instagram", async () => {
+    const values = vi.fn(async () => []);
+    Object.assign(dbMock, { insert: vi.fn(() => ({ values })) });
+    const live = [{ revisionId: "rev", type: instagramPublished }];
+    queueSelect(live, []);
+    await expect(
+      recordPublishFailure("post", "rev", "reel", "Changed"),
+    ).resolves.toBe(false);
+    expect(values).not.toHaveBeenCalled();
+    await expect(
+      recordPublishFailure("post", "rev", "reel", "Down"),
+    ).resolves.toBe(true);
+    await expect(
+      recordPublishFailure("post", "rev", "story", "Down"),
+    ).resolves.toBe(true);
+    expect(values).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: publishFailed,
+        metadata: expect.objectContaining({ stage: "story" }),
+      }),
+    );
   });
 });

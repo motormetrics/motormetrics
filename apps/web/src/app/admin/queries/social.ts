@@ -11,6 +11,7 @@ import {
 import { requireSocial } from "@web/lib/social/auth";
 import { assetDetails } from "@web/lib/social/media-server";
 import {
+  deliveryState,
   platforms,
   type SocialDetail,
   type SocialRow,
@@ -64,15 +65,30 @@ export async function getSocialPosts(): Promise<SocialRow[]> {
     .innerJoin(revisions, eq(revisions.id, posts.currentRevisionId))
     .orderBy(desc(posts.updatedAt));
   if (!records.length) return [];
-  const media = Map.groupBy(
-    await attachments().where(
+  const [attached, history] = await db.batch([
+    attachments().where(
       inArray(
         links.revisionId,
         records.map((row) => row.currentRevisionId),
       ),
     ),
-    (item) => item.revisionId,
-  );
+    db
+      .select({
+        postId: events.postId,
+        revisionId: events.revisionId,
+        type: events.type,
+      })
+      .from(events)
+      .where(
+        inArray(events.type, [
+          "published.instagram",
+          "unpublished.instagram",
+          "publish.failed",
+        ]),
+      ),
+  ]);
+  const media = Map.groupBy(attached, (item) => item.revisionId);
+  const deliveries = Map.groupBy(history, (event) => event.postId);
   return records.map(
     ({ captions, currentRevisionId, updatedAt, archivedAt, ...row }) => {
       const items = media.get(currentRevisionId) ?? [];
@@ -81,6 +97,11 @@ export async function getSocialPosts(): Promise<SocialRow[]> {
       const channels = captionsSchema.parse(captions);
       return {
         ...row,
+        delivery: deliveryState(
+          { ...row, id: currentRevisionId, captions: channels },
+          deliveries.get(row.id) ?? [],
+          !archivedAt,
+        ),
         platforms: platforms.filter((key) => channels[key]),
         updatedAt: updatedAt.toISOString(),
         archivedAt: archivedAt?.toISOString() ?? null,
@@ -168,6 +189,10 @@ export async function getSocialPost(id: string): Promise<SocialDetail | null> {
             : typeof metadata?.message === "string"
               ? metadata.message
               : null,
+        stage:
+          metadata?.stage === "reel" || metadata?.stage === "story"
+            ? metadata.stage
+            : undefined,
         createdAt: createdAt.toISOString(),
       }),
     ),

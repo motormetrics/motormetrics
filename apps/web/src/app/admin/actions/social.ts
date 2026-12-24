@@ -133,7 +133,7 @@ export async function publishInstagram(
       input.revisionId,
       actor,
     );
-    revalidatePath(`/admin/content/social/${input.id}`);
+    revalidatePath("/admin/content/social", "layout");
     return { success: true, permalink };
   } catch (error) {
     if (error instanceof SocialError)

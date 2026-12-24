@@ -23,14 +23,17 @@ import {
   saveDraft,
   unpublishInstagram,
 } from "@web/app/admin/actions/social";
-import type {
-  PostAction,
-  SocialDetail,
-  SocialRevision,
+import {
+  deliveryState,
+  liveVersion,
+  type PostAction,
+  publishesToInstagram,
+  type SocialDetail,
+  type SocialRevision,
 } from "@web/lib/social/types";
 import { formatMonthShortLabel } from "@web/utils/dates/format-month";
 import { shiftMonth } from "@web/utils/dates/month-arithmetic";
-import { ArrowLeft, LockKeyhole, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -102,7 +105,14 @@ function RevisionEditor({
   const [feedback, setFeedback] = useState<string | null>(null);
   const lock = useRef(post.lockVersion);
   const current = revision.id === post.currentRevisionId;
-  const editable = current && !post.archivedAt && revision.status === "draft";
+  const active = current && !post.archivedAt;
+  const editable = active && revision.status === "draft";
+  // Outside a draft the page shows the saved version and there are no edits to
+  // overwrite, so the lock follows the post: publishing moves it on.
+  const shown = editable ? draft : revision;
+  useEffect(() => {
+    if (!editable) lock.current = post.lockVersion;
+  }, [editable, post.lockVersion]);
   const dirty = draft !== saved;
   const busy = isPending || uploading || saving;
   const blocked = dirty || busy;
@@ -190,34 +200,28 @@ function RevisionEditor({
     setError("");
   }
 
-  const published = (id: string, type: string) =>
-    post.events.some((event) => event.revisionId === id && event.type === type);
-  const removed = published(revision.id, "unpublished.instagram");
-  const onInstagram = published(revision.id, "published.instagram") && !removed;
-  const anyOnInstagram = post.revisions.some(
-    (item) =>
-      published(item.id, "published.instagram") &&
-      !published(item.id, "unpublished.instagram"),
+  const delivery = deliveryState(revision, post.events, active);
+  const onInstagram = delivery === "live";
+  const live = post.revisions.find(
+    (item) => item.id === liveVersion(post.events),
   );
+  // A Reel failure is settled once the Reel is live; a Story failure is not.
   const failure = post.events.find(
     (event) =>
-      event.revisionId === revision.id && event.type === "publish.failed",
+      event.revisionId === revision.id &&
+      event.type === "publish.failed" &&
+      (delivery === "failed" || (onInstagram && event.stage === "story")),
   );
-  const publishable =
-    current &&
-    !post.archivedAt &&
-    revision.status === "approved" &&
-    revision.format === "video" &&
-    Boolean(revision.captions.instagram?.body.trim()) &&
-    !onInstagram &&
-    !removed;
-  const retryable =
-    !!failure &&
-    current &&
-    !post.archivedAt &&
-    revision.status === "approved" &&
-    !onInstagram &&
-    !removed;
+  const waiting = delivery === "queued" || delivery === "blocked";
+  const retryable = active && delivery === "failed";
+  const queueable = publishesToInstagram(revision);
+  const publishable = active && !live && queueable && (waiting || retryable);
+  // What approving this version leads to.
+  const outcome = !queueable
+    ? "it has to be posted by hand"
+    : live
+      ? `it joins the 8pm queue once version ${live.version} is removed from Instagram`
+      : "it is published to Instagram from the 8pm queue";
 
   function publish() {
     if (blocked) return;
@@ -226,6 +230,7 @@ function RevisionEditor({
         const result = await publishInstagram(post.id, revision.id);
         if (!result.success) {
           setError(result.error);
+          router.refresh();
           return;
         }
         setError("");
@@ -262,7 +267,7 @@ function RevisionEditor({
         onSelect(null);
         toast.success(
           action === "approve"
-            ? "Version approved. This post is still private."
+            ? `Version approved: ${outcome}.`
             : "Post updated.",
         );
         router.refresh();
@@ -313,7 +318,7 @@ function RevisionEditor({
       blocked ||
       !window.confirm(
         `Delete "${revision.title}" and all its versions? This cannot be undone.${
-          anyOnInstagram ? " It is also deleted on Instagram." : ""
+          live ? " It is also deleted on Instagram." : ""
         }`,
       )
     )
@@ -348,7 +353,7 @@ function RevisionEditor({
             <h1 className="wrap-anywhere font-bold text-2xl tracking-tight sm:text-3xl">
               {revision.title}
             </h1>
-            <StatusChip status={revision.status} />
+            <StatusChip status={revision.status} delivery={delivery} />
             {post.archivedAt && <span className="text-muted">Archived</span>}
           </div>
           <p className="mt-1 text-muted text-sm">
@@ -370,15 +375,15 @@ function RevisionEditor({
       </div>
       <div
         className={
-          draft.format === "text"
+          shown.format === "text"
             ? "max-w-2xl space-y-5"
             : "grid items-start gap-5 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]"
         }
       >
-        {draft.format !== "text" && (
+        {shown.format !== "text" && (
           <MediaEditor
-            format={draft.format}
-            assets={draft.assets}
+            format={shown.format}
+            assets={shown.assets}
             editable={editable}
             busy={busy}
             onBusy={setUploading}
@@ -412,9 +417,9 @@ function RevisionEditor({
             </TextField>
           )}
           <PlatformCaptions
-            link={draft.link?.trim() || null}
-            campaign={draft.title}
-            captions={draft.captions}
+            link={shown.link?.trim() || null}
+            campaign={shown.title}
+            captions={shown.captions}
             onChange={(captions) => change({ captions })}
             editable={editable}
             busy={isPending || uploading}
@@ -447,10 +452,14 @@ function RevisionEditor({
               className="flex flex-wrap items-center justify-between gap-2 text-danger text-sm"
             >
               <span>
-                The 8pm publish failed
-                {failure.comment ? `: ${failure.comment}` : "."} This version
-                has left the queue; retry it, publish it by hand or create a new
-                revision.
+                {onInstagram
+                  ? "The Reel is live, but its Story failed"
+                  : "The 8pm publish failed"}
+                {failure.comment ? `: ${failure.comment}` : "."}{" "}
+                {onInstagram
+                  ? "The Story cannot be sent again from here."
+                  : retryable &&
+                    "This version has left the queue. A retry checks first that it is not already on Instagram."}
               </span>
               {retryable && (
                 <Button
@@ -462,6 +471,19 @@ function RevisionEditor({
                   Retry at 8pm
                 </Button>
               )}
+            </div>
+          )}
+          {delivery === "blocked" && live && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span>Version {live.version} is still on Instagram.</span>
+              <Button
+                size="sm"
+                variant="outline"
+                isDisabled={busy}
+                onPress={() => onSelect(live.id)}
+              >
+                View version {live.version}
+              </Button>
             </div>
           )}
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -565,22 +587,19 @@ function RevisionEditor({
                       {isPending ? "Publishing…" : "Publish to Instagram"}
                     </Button>
                   )}
-                  {onInstagram && (
-                    <span className="text-muted text-sm">On Instagram</span>
-                  )}
-                  {removed && (
-                    <span className="text-muted text-sm">
-                      Removed from Instagram
-                    </span>
-                  )}
                 </>
               )
             )}
           </div>
-          <p className="flex items-center justify-end gap-1 text-muted text-sm">
-            <LockKeyhole className="size-4" />
-            Approval keeps this post private.
-          </p>
+          {active && (!delivery || waiting) && (
+            <p className="text-right text-muted text-sm">
+              {revision.status === "in_review"
+                ? `Once approved, ${outcome}.`
+                : revision.status === "approved"
+                  ? `Approved: ${outcome}.`
+                  : "This version is private."}
+            </p>
+          )}
         </div>
       </div>
     </div>

@@ -9,7 +9,7 @@ import {
   publicUrl,
   publishVideo,
 } from "@web/lib/social/instagram";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@web/lib/auth", () => ({ auth: {} }));
 
@@ -70,6 +70,9 @@ describe("instagram oauth proxy", () => {
 });
 
 describe("instagram publishing", () => {
+  const claim = vi.fn(async () => undefined);
+  beforeEach(() => claim.mockReset());
+
   it("should join the caption and hashtags with a hash on each tag", () => {
     expect(
       instagramCaption({ body: " Top makes ", hashtags: ["cars", "#sg"] }),
@@ -96,6 +99,7 @@ describe("instagram publishing", () => {
       mediaType: "REELS",
       caption: "Top makes",
       video: new ArrayBuffer(8),
+      claim,
       pollMs: 0,
     });
     expect(result).toEqual({
@@ -107,6 +111,154 @@ describe("instagram publishing", () => {
       "https://rupload.facebook.com/ig-api-upload/v27.0/container",
     );
     expect(urls[4]).toContain("/ig/media_publish");
+    expect(claim).toHaveBeenCalledExactlyOnceWith({
+      containerId: "container",
+      startedAt: expect.any(String),
+    });
+  });
+
+  it("should not publish a video it could not claim", async () => {
+    const replies = [
+      { id: "container" },
+      { success: true },
+      { status_code: "FINISHED" },
+    ];
+    const fetch = vi.fn(async (_url: string | URL) =>
+      Response.json(replies.shift()),
+    );
+    vi.stubGlobal("fetch", fetch);
+    claim.mockRejectedValueOnce(new Error("This post changed."));
+    await expect(
+      publishVideo({
+        accountId: "ig",
+        accessToken: "token",
+        mediaType: "REELS",
+        video: new ArrayBuffer(8),
+        claim,
+        pollMs: 0,
+      }),
+    ).rejects.toThrow("This post changed.");
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  describe("after an attempt with no recorded outcome", () => {
+    const startedAt = "2026-12-23T12:00:00.000Z";
+    const retry = (mediaType: "REELS" | "STORIES" = "REELS") =>
+      publishVideo({
+        accountId: "ig",
+        accessToken: "token",
+        mediaType,
+        video: new ArrayBuffer(8),
+        earlier: {
+          containerId: "first",
+          startedAt,
+          claimedAt: new Date("2026-12-23T12:01:00Z"),
+        },
+        claim,
+        pollMs: 0,
+      });
+    const reply = (...replies: unknown[]) => {
+      const fetch = vi.fn(async (_url: string | URL, _init?: RequestInit) =>
+        Response.json(replies.shift()),
+      );
+      vi.stubGlobal("fetch", fetch);
+      return () => fetch.mock.calls.map(([url]) => String(url));
+    };
+    // Meta writes its offsets without a colon.
+    const listed = (id: string, timestamp: string, type = "REELS") => ({
+      id,
+      permalink: `https://www.instagram.com/reel/${id}/`,
+      timestamp,
+      media_product_type: type,
+    });
+
+    it("should find the live Reel instead of posting it again", async () => {
+      const urls = reply(
+        { status_code: "PUBLISHED" },
+        {
+          data: [
+            listed("feed", "2026-12-23T12:01:05+0000", "FEED"),
+            listed("live", "2026-12-23T12:01:05+0000"),
+            listed("yesterday", "2026-12-22T12:01:05+0000"),
+          ],
+        },
+      );
+      await expect(retry()).resolves.toEqual({
+        mediaId: "live",
+        permalink: "https://www.instagram.com/reel/live/",
+      });
+      expect(urls()).toHaveLength(2);
+      expect(claim).not.toHaveBeenCalled();
+    });
+
+    it("should look for a Story among the Stories", async () => {
+      const urls = reply(
+        { status_code: "PUBLISHED" },
+        { data: [listed("story", "2026-12-23T12:01:05+0000", "STORY")] },
+      );
+      await expect(retry("STORIES")).resolves.toMatchObject({
+        mediaId: "story",
+      });
+      expect(urls()[1]).toContain("/ig/stories");
+    });
+
+    it("should not guess which Reel is live", async () => {
+      reply(
+        { status_code: "PUBLISHED" },
+        {
+          data: [
+            listed("one", "2026-12-23T12:01:05+0000"),
+            listed("two", "2026-12-23T12:02:05+0000"),
+          ],
+        },
+      );
+      await expect(retry()).resolves.toEqual({
+        mediaId: null,
+        permalink: null,
+      });
+      reply({ status_code: "PUBLISHED" }, { error: { message: "denied" } });
+      await expect(retry()).resolves.toEqual({
+        mediaId: null,
+        permalink: null,
+      });
+    });
+
+    it("should publish the video already uploaded when it never went live", async () => {
+      const urls = reply({ status_code: "FINISHED" }, { id: "media" }, {});
+      await expect(retry()).resolves.toMatchObject({ mediaId: "media" });
+      expect(urls()).toHaveLength(3);
+      expect(urls()[1]).toContain("/ig/media_publish");
+      expect(claim).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ containerId: "first" }),
+      );
+    });
+
+    it("should start again only when the first upload can never go live", async () => {
+      reply(
+        { status_code: "EXPIRED" },
+        { id: "second" },
+        { success: true },
+        { status_code: "FINISHED" },
+        { id: "media" },
+        {},
+      );
+      await expect(retry()).resolves.toMatchObject({ mediaId: "media" });
+      expect(claim).toHaveBeenCalledWith(
+        expect.objectContaining({ containerId: "second" }),
+      );
+    });
+
+    it("should wait when Meta cannot say what happened", async () => {
+      const urls = reply({ status_code: "IN_PROGRESS" });
+      await expect(retry()).rejects.toThrow("still publishing");
+      expect(urls()).toHaveLength(1);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => Response.json({}, { status: 500 })),
+      );
+      await expect(retry()).rejects.toThrow("failed (500)");
+      expect(claim).not.toHaveBeenCalled();
+    });
   });
 
   it("should publish a Story without a caption", async () => {
@@ -126,6 +278,7 @@ describe("instagram publishing", () => {
       accessToken: "token",
       mediaType: "STORIES",
       video: new ArrayBuffer(8),
+      claim,
       pollMs: 0,
     });
     expect(result).toEqual({ mediaId: "story", permalink: null });
@@ -152,6 +305,7 @@ describe("instagram publishing", () => {
         accessToken: "token",
         mediaType: "REELS",
         video: new ArrayBuffer(8),
+        claim,
         pollMs: 0,
       }),
     ).rejects.toThrow(
@@ -172,6 +326,7 @@ describe("instagram publishing", () => {
         mediaType: "REELS",
         caption: "Top makes",
         video: new ArrayBuffer(8),
+        claim,
         pollMs: 0,
       }),
     ).rejects.toThrow("Meta could not process the video (ERROR).");

@@ -32,6 +32,7 @@ const row: SocialRow = {
   platforms: ["instagram", "youtube"],
   version: 1,
   status: "in_review",
+  delivery: null,
   thumbnail: null,
   mediaCount: 1,
 };
@@ -150,4 +151,23 @@ it("should disconnect Instagram only after confirmation", async () => {
     .click();
   await page.getByRole("menuitem", { name: "Disconnect Instagram" }).click();
   expect(disconnectInstagram).not.toHaveBeenCalled();
+});
+
+it("should tell queued, live and failed posts apart", async () => {
+  const approved = { ...row, status: "approved" as const };
+  const posts: SocialRow[] = [
+    { ...approved, id: "a", delivery: "queued" },
+    { ...approved, id: "b", delivery: "live" },
+    { ...approved, id: "c", delivery: "failed" },
+  ];
+  const screen = await render(<SocialLibrary posts={posts} instagram={null} />);
+  for (const label of ["Queued for 8pm", "On Instagram", "Publish failed"])
+    await expect.element(screen.getByText(label).first()).toBeVisible();
+  await expect
+    .element(screen.getByText(/1 approved post is waiting/))
+    .toBeVisible();
+  screen.rerender(<SocialLibrary posts={posts} instagram="mm" />);
+  await expect
+    .element(screen.getByText(/approved post is waiting/))
+    .not.toBeInTheDocument();
 });
