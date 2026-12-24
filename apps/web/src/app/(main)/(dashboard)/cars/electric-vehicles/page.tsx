@@ -84,7 +84,7 @@ import type { WebPage, WithContext } from "schema-dts";
  * stays evergreen; the description quotes the latest month so the snippet
  * answers before the click.
  */
-const title = "EV Market Share in Singapore by Month and Year";
+const title = "EV Market Share in Singapore";
 const fallbackDescription =
   "Electric cars as a share of Singapore's new car registrations by month and year since July 2022, with the leading electric makes, from LTA.";
 
@@ -286,7 +286,7 @@ export default function ElectricVehiclesPage({ searchParams }: PageProps) {
             <SelectedMonth selection={selection} />
           </Suspense>
         }
-        title="Electric vehicles"
+        title="EV market share in Singapore"
       />
 
       <PageBody
