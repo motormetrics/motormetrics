@@ -295,8 +295,9 @@ export default function COEResultsPage({ searchParams }: PageProps) {
           />
           <Typography.Paragraph className="max-w-prose">
             Bidding opens at 12pm on the first Monday and third Monday of each
-            month and closes at 4pm on the third day. The premium is the lowest
-            successful bid, so everyone who wins pays the same price.
+            month and closes at 4pm on the third day. The premium is $1 above
+            the highest unsuccessful bid, so everyone who wins pays the same
+            price.
           </Typography.Paragraph>
           <Typography.Paragraph className="max-w-prose">
             Quotas are set quarterly from deregistrations and the allowed growth

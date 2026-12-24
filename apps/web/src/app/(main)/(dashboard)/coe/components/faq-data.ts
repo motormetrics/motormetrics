@@ -15,7 +15,7 @@ export const COE_FAQS: Faq[] = [
   {
     question: "How is the COE price decided?",
     answer:
-      "The COE premium is the lowest successful bid in each category when the exercise closes, so everyone who wins pays the same price, whatever they bid.",
+      "The COE premium is $1 above the highest unsuccessful bid in each category when the exercise closes, so everyone who wins pays the same price, whatever they bid.",
   },
   {
     question: "What is the difference between Cat A and Cat B?",

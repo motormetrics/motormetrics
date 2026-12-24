@@ -41,7 +41,7 @@ export const buildPremiumsFaqs = (latest?: CoeExercise): Faq[] => {
     {
       question: "What is a COE quota premium?",
       answer:
-        "The quota premium is the price of a COE as set by the bidding exercise: the lowest successful bid in each category. Everyone who wins in that category pays it, whatever they bid.",
+        "The quota premium is the price of a COE as set by the bidding exercise: $1 above the highest unsuccessful bid in each category. Everyone who wins in that category pays it, whatever they bid.",
     },
     {
       question: "What is the difference between Cat A and Cat B?",

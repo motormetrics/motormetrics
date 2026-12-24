@@ -46,7 +46,7 @@ COE prices are determined through an open bidding process conducted by the Land 
 ### The Bidding Process
 1. You submit your bid through an authorised dealer or directly via OneMotoring
 2. Bids can be revised upward during the exercise
-3. At close, the lowest successful bid in each category becomes the Quota Premium (QP)
+3. At close, the Quota Premium (QP) in each category is set at $1 above the highest unsuccessful bid
 4. All successful bidders pay the QP, not their actual bid amount
 
 This is a **uniform-price auction**: everyone pays the same price regardless of how much they bid.

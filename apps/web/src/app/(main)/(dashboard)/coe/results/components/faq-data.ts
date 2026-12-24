@@ -60,7 +60,7 @@ export const buildResultsFaqs = (exercises: CoeExercise[]): Faq[] => {
     {
       question: "How is the COE premium decided?",
       answer:
-        "The premium is the lowest successful bid in each category, so everyone who wins pays the same price, whatever they bid.",
+        "The premium is $1 above the highest unsuccessful bid in each category, so everyone who wins pays the same price, whatever they bid.",
     },
     {
       question: "What affects COE prices?",

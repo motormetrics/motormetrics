@@ -128,7 +128,7 @@ export const GLOSSARY_CATEGORIES: GlossaryCategoryData[] = [
       {
         term: "Quota Premium",
         definition:
-          "The price of a COE as determined by the bidding exercise — the lowest successful bid in each category.",
+          "The price of a COE as determined by the bidding exercise — $1 above the highest unsuccessful bid in each category.",
       },
       {
         term: "Deregistration",

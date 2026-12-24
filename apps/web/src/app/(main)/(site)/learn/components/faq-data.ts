@@ -25,7 +25,7 @@ export const FAQ_SECTIONS: FAQSectionData[] = [
       {
         question: "How does COE bidding work?",
         answer:
-          "COE bidding exercises are held twice monthly. Each opens at 12pm on the first or third Monday of the month and closes at 4pm on the Wednesday. Bidders submit their bids for different vehicle categories through authorised dealers or online platforms. COE is awarded to the highest bidders up to the quota available for each category. The lowest successful bid becomes the COE price for that category.",
+          "COE bidding exercises are held twice monthly. Each opens at 12pm on the first or third Monday of the month and closes at 4pm on the Wednesday. Bidders submit their bids for different vehicle categories through authorised dealers or online platforms. COE is awarded to the highest bidders up to the quota available for each category. The COE price for that category is $1 above the highest unsuccessful bid, and every successful bidder pays it.",
       },
       {
         question: "What are the COE categories?",
