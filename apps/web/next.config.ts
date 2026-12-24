@@ -39,6 +39,12 @@ const LEGACY_PATH_REDIRECTS = [
   ["/cars/fuel-types/electric", "/cars/electric-vehicles"],
   ["/cars/fuel-types/:type*", "/cars?dimension=fuelType"],
   ["/cars/vehicle-types/:type*", "/cars?dimension=vehicleType"],
+  // Added 2026-12-25, review 2027-12-25: the post's slug changed after it was
+  // published, and the first one was left returning 404.
+  [
+    "/blog/bev-share-hits-65-as-fleet-shrinks-by-2-372-cars",
+    "/blog/fleet-shrinks-as-bev-share-rises-to-65",
+  ],
 ] as const;
 
 // The Neon Realtime endpoint CoeResultsLive opens a WebSocket to. It differs
