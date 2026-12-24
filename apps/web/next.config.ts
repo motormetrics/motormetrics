@@ -68,6 +68,28 @@ const LEGACY_PATH_REDIRECTS = [
     "/blog/singapore-ev-market-growth-trends-july-2026",
     "/cars/electric-vehicles",
   ],
+  // Added 2026-12-25, review 2027-12-25: the monthly COE posts, October 2025 to
+  // August 2026. The page has every premium they reported.
+  ["/blog/october-2025-coe-bidding-premiums-ease", "/coe/results"],
+  [
+    "/blog/singapore-coe-premiums-show-mixed-trends-november-2025",
+    "/coe/results",
+  ],
+  ["/blog/december-2025-coe-cat-a-surges-cat-b-plunges", "/coe/results"],
+  [
+    "/blog/singapore-coe-premiums-climb-in-january-2026-bidding-rounds",
+    "/coe/results",
+  ],
+  ["/blog/coe-premiums-diverge-in-february-2026-results", "/coe/results"],
+  ["/blog/march-2026-coe-premiums-climb-across-all-categories", "/coe/results"],
+  ["/blog/april-2026-coe-premiums-rise-as-demand-intensifies", "/coe/results"],
+  ["/blog/singapore-coe-premiums-rise-in-may-2026", "/coe/results"],
+  ["/blog/singapore-coe-premiums-soften-in-june-2026", "/coe/results"],
+  ["/blog/singapore-coe-premiums-soften-in-july-2026", "/coe/results"],
+  [
+    "/blog/singapore-coe-premiums-rise-across-most-classes-august-2026",
+    "/coe/results",
+  ],
 ] as const;
 
 // The Neon Realtime endpoint CoeResultsLive opens a WebSocket to. It differs
