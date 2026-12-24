@@ -25,7 +25,7 @@ export const GUIDES: Guide[] = [
     term: "COE",
     title: "What is COE? Singapore Certificate of Entitlement Guide",
     description:
-      "A COE (Certificate of Entitlement) is the 10-year licence to own a vehicle in Singapore. Learn how COE bidding works, the 5 categories, and when to buy.",
+      "A COE (Certificate of Entitlement) is the 10-year licence to own a vehicle in Singapore. Learn how COE bidding works, the 5 categories and what renewal costs.",
     excerpt:
       "The Certificate of Entitlement is Singapore's unique vehicle quota system that controls the number of vehicles on the road. Understanding how COE works is essential for anyone planning to buy a car in Singapore.",
     content: `## What is COE?
@@ -99,9 +99,8 @@ Note: Renewed COEs do not qualify for PARF rebates.
 ## Tips for COE Bidding
 
 1. **Monitor trends**: Track prices over several months before deciding
-2. **Consider timing**: Prices often dip slightly in January and during economic uncertainty
-3. **Factor in all costs**: COE is just one component: remember ARF, OMV, and other fees
-4. **Paper bids**: Let your dealer handle bidding through a "paper bid" for convenience
+2. **Factor in all costs**: COE is just one component: remember ARF, OMV, and other fees
+3. **Paper bids**: Let your dealer handle bidding through a "paper bid" for convenience
 
 ## Frequently Asked Questions
 
@@ -126,7 +125,7 @@ Your deposit is returned, and you can bid again in the next exercise.
       { label: "Premium history", href: "/coe/results" },
       { label: "PQP rates", href: "/coe/pqp" },
     ],
-    lastUpdated: "2026-04-11",
+    lastUpdated: "2026-12-25",
   },
   {
     slug: "parf",
@@ -710,125 +709,111 @@ Not exactly. Paper value for loans/insurance may differ from OMV as it includes 
   {
     slug: "pqp",
     term: "PQP",
-    title: "What is PQP? COE Renewal Cost Explained",
+    title: "COE Renewal in Singapore: PQP, Cost and How to Renew",
     description:
-      "PQP (Prevailing Quota Premium) is the 3-month average COE price you pay to renew your COE. Learn how PQP is calculated and when to renew or deregister.",
+      "How to renew your COE in Singapore: what you pay (PQP), 5-year and 10-year terms, when to renew, late fees and what changes after renewal, from LTA's rules.",
     excerpt:
-      "The Prevailing Quota Premium determines how much you pay to renew your COE after 10 years. Understanding PQP helps you decide whether to extend your car's lifespan or deregister for rebates.",
-    content: `## What is PQP?
+      "When a car's 10-year COE ends, you can deregister the car or renew the COE by paying the Prevailing Quota Premium (PQP). This guide sets out LTA's rules on cost, timing and what changes after renewal.",
+    content: `## How COE Renewal Works
 
-The **Prevailing Quota Premium (PQP)** is the moving average of COE prices used to calculate the cost of renewing your Certificate of Entitlement after the initial 10-year period expires.
+A COE lets you use a car for 10 years. When it ends, you have two choices:
+1. **Deregister** the car and claim any rebate due
+2. **Renew** the COE for 5 or 10 years by paying the **Prevailing Quota Premium (PQP)**
 
-When your COE expires, you have two choices:
-1. **Deregister** and receive any remaining PARF/COE rebates
-2. **Renew** by paying the PQP for another 5 or 10 years
+There is no bidding for a renewal. LTA publishes the PQP and you pay that amount.
 
-## How PQP is Calculated
+## What You Pay
 
-PQP is the **3-month moving average** of Quota Premiums in your vehicle's COE category. It's updated after each COE bidding exercise (twice monthly).
+The PQP is the average of the Quota Premiums in your car's COE category over the last three months in which bidding was held. It changes every month.
 
-For example, if the last 6 COE results for Category A were:
-- $95,000, $98,000, $97,000, $100,000, $99,000, $96,000
+| Renewal term | Cost | When it ends |
+|--------------|------|--------------|
+| **10 years** | Full PQP | Can be renewed again |
+| **5 years** | Half the PQP, rounded up to the nearest dollar | Cannot be renewed again: the car must be deregistered |
 
-The PQP would be based on the average of the most recent results, smoothing out short-term fluctuations.
+For example, at a PQP of $100,000, a 10-year renewal costs $100,000 and a 5-year renewal costs $50,000.
 
-## Renewal Options and Costs
+A car registered with a Category E COE renews under the car's own category, so it pays the Category A or Category B PQP. The [PQP rates](/coe/pqp) page has this month's figures.
 
-| Renewal Term | Cost | Notes |
-|--------------|------|-------|
-| **10-year renewal** | 100% of PQP | Full decade of usage |
-| **5-year renewal** | 50% of PQP | Shorter commitment |
+## When to Renew
 
-### Example
+Which PQP you pay depends on the date you renew and the date your COE expires. A month's PQP is known once the second bidding exercise of the month before has closed.
 
-If Category A PQP is **$100,000**:
-- **10-year renewal**: Pay $100,000
-- **5-year renewal**: Pay $50,000
+| When you renew | PQP you pay | What happens to the old COE |
+|----------------|-------------|-----------------------------|
+| **Early, with the PQP of the month before expiry** | The month before the expiry month | Its unused part is forfeited; the new COE starts on the 1st of the expiry month |
+| **With the expiry month's PQP** | The expiry month | Runs to its last day; the new COE starts the day after |
+| **Up to 1 month after expiry** | The expiry month, plus a late fee | Already expired |
 
-**Note**: After a 5-year renewal, you cannot renew again: the car must be deregistered when the renewed COE expires.
+For a COE that expires in August, you can pay the July PQP from the Friday after the second June exercise to the end of July. You can pay the August PQP from the Friday after the second July exercise to the expiry date. Public holidays can move these dates.
 
-## PQP vs COE Bidding
+LTA does not give an earliest date for renewing. If you want to renew sooner than this, check on OneMotoring which PQP applies.
 
-| Aspect | PQP (Renewal) | COE (New Registration) |
-|--------|---------------|------------------------|
-| **Price** | Fixed (moving average) | Variable (auction) |
-| **Timing** | Pay when your COE expires | Bid during exercises |
-| **Flexibility** | Choose 5 or 10 years | Always 10 years |
-| **Competition** | None (guaranteed) | Bid against others |
+## Late Renewal
 
-**Key advantage of PQP**: You're guaranteed renewal at the published rate: no bidding competition.
+When a COE expires, the car is automatically deregistered and cannot be used on the road until the COE is renewed. You have 1 month from the expiry date to renew with a late fee:
 
-## When to Renew vs Deregister
+| Private car engine capacity | Late fee |
+|-----------------------------|----------|
+| Up to 1,000cc | $50 |
+| 1,001cc to 1,600cc | $100 |
+| 1,601cc to 2,000cc | $150 |
+| 2,001cc to 3,000cc | $200 |
+| Above 3,000cc | $250 |
 
-### Consider Renewal When:
-- Your car is well-maintained and reliable
-- Current PQP is lower than prevailing COE prices
-- You want to avoid the hassle of buying a new car
-- The car has low mileage and good condition
+Company cars pay $250. If the COE is not renewed within that month, LTA requires the car to be disposed of immediately.
 
-### Consider Deregistration When:
-- Car requires expensive repairs
-- You want a newer model with better features
-- PARF rebate is still substantial (pre-Feb 2026 cars)
-- Running costs are high (road tax, fuel, maintenance)
+## How to Renew
 
-## Important: No PARF After Renewal
+1. **Check the expiry date** and COE category of your car on OneMotoring
+2. **Check which PQP applies** to your dates, using the table above
+3. **Choose the term**: 5 or 10 years
+4. **Renew online** at OneMotoring, any time except midnight to 6am
+5. **Pay** by eNETS Debit, or by PayNow if the PQP is above $100,000
 
-Once you renew your COE, the car becomes **PARF-ineligible**. You will only receive a pro-rated COE rebate if you deregister later: no PARF rebate.
+Banks set a daily eNETS limit, by default between $3,000 and $20,000 depending on the bank. It can be raised to $100,000 through the bank, so check it before you pay.
 
-This is a key consideration: if your car has significant PARF value remaining, deregistering might yield more than the car's resale value with a renewed COE.
+## What Changes After Renewal
 
-## PQP by Category
+**PARF rebate**: LTA pays it only for a car that is not more than 10 years old when it is deregistered. A car kept past its first 10 years gets none.
 
-PQP rates vary by COE category:
+**COE rebate**: if you deregister before the renewed COE ends, you get back part of the PQP you paid, for the time left.
 
-| Category | Vehicles | Typical PQP Range |
-|----------|----------|-------------------|
-| **A** | Cars ≤1,600cc/130bhp | Moderate |
-| **B** | Cars >1,600cc/130bhp | Higher |
-| **C** | Goods vehicles, buses | Lower |
-| **D** | Motorcycles | Lowest |
+**Road tax**: cars more than 10 years old pay a surcharge on top of the usual road tax:
 
-Category E has no PQP of its own: LTA renews an open-category COE under the vehicle's corresponding category, A to D.
+| Age of car | Surcharge |
+|------------|-----------|
+| More than 10 years | 10% |
+| More than 11 years | 20% |
+| More than 12 years | 30% |
+| More than 13 years | 40% |
+| More than 14 years | 50% |
 
-Check our [PQP Rates](/coe/pqp) page for current Category A and B rates.
-
-## The Renewal Process
-
-1. **Choose when**: Renew any time before expiry, or up to 1 month after it with a late fee
-2. **Decide term**: Choose 5-year or 10-year renewal
-3. **Apply online**: Submit via OneMotoring
-4. **Pay PQP**: Complete payment before COE expiry
-5. **Receive new COE**: Starts the day after the old one expires if you renew in the expiry month; renew earlier and it starts on the 1st of the following month, forfeiting the unused months
-
-**Important**: If you do not renew within 1 month of expiry, LTA requires the vehicle to be disposed of.
-
-## PQP Trends
-
-PQP follows COE market trends with a lag due to the moving average calculation:
-- When COE prices rise, PQP increases gradually
-- When COE prices fall, PQP decreases gradually
-- The smoothing effect protects against extreme spikes
+The calculator on the [PQP rates](/coe/pqp) page estimates the cost of a 5-year and a 10-year renewal for your car, and the PARF rebate if you deregister by the expiry date instead. These are estimates, not a recommendation.
 
 ## Frequently Asked Questions
 
-### Can I renew before my COE expires?
-Yes, at any time. Renew in the month the COE expires and the new COE starts the day after expiry. Renew earlier and it starts on the 1st of the month after you renew, so you forfeit the unused months. You pay the PQP of the month before the expiry month when renewing early, or of the expiry month itself when renewing in that month.
+### Do I need to bid to renew my COE?
+No. You pay the PQP, which LTA publishes for each month.
 
 ### Can I renew again after a 5-year renewal?
-No. A 5-year renewal is final: when it expires, the car must be deregistered. Only a 10-year renewal allows for a subsequent renewal.
+No. For cars, a 5-year renewal can be used only once, and the car must be deregistered when it ends. There is no limit on 10-year renewals.
 
-### Is the PQP refundable if I deregister early?
-Yes, you receive a pro-rated refund based on remaining months. However, no PARF rebate applies to renewed COEs.
+### Why is the PQP different from the latest COE price?
+The PQP is an average of the last three months, so it follows COE prices with a delay. It can be above or below the latest result.
 
-### Why is PQP sometimes higher than current COE prices?
-PQP is a moving average, so it can lag behind recent price drops. Conversely, it may be lower than current prices if COE has recently spiked.
+### Does this apply to other vehicles?
+The PQP, the timing and the 1-month limit do. The terms differ: goods vehicles and buses can take a 5-year renewal more than once, up to their statutory lifespan.
+
+## Sources
+
+LTA OneMotoring: [COE renewal](https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/coe-renewal.html), [PARF and COE rebates](https://onemotoring.lta.gov.sg/content/onemotoring/home/buying/rebates/parf-coe-rebate.html) and [road tax](https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/ongoing-car-costs/road-tax.html). Check your own dates and fees on OneMotoring before you pay.
 
 ## Related Terms
 
-- [COE](/learn/coe): The licence PQP renews
-- [PARF](/learn/parf): Lost eligibility after renewal
-- [ARF](/learn/arf): Not affected by renewal`,
+- [COE](/learn/coe): The certificate you are renewing
+- [PARF](/learn/parf): The rebate for deregistering within 10 years
+- [ARF](/learn/arf): The fee the PARF rebate is based on`,
     relatedTerms: ["COE", "PARF", "ARF"],
     relatedLinks: [
       { label: "PQP rates", href: "/coe/pqp" },
@@ -837,9 +822,9 @@ PQP is a moving average, so it can lag behind recent price drops. Conversely, it
     tool: {
       label: "PQP rates",
       href: "/coe/pqp",
-      lede: "See the PQP for every category, month by month.",
+      lede: "See this month's PQP for Category A and B, and estimate what your renewal would cost.",
     },
-    lastUpdated: "2026-04-11",
+    lastUpdated: "2026-12-25",
   },
 ];
 

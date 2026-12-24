@@ -292,7 +292,7 @@ export default function PQPRatesPage({ searchParams }: PQPPageProps) {
           { href: "/coe", label: "Bidding results" },
           { href: "/coe/results", label: "Premium history" },
           { href: "/cars/parf", label: "PARF calculator" },
-          { href: "/learn/pqp", label: "Guide: what is PQP?" },
+          { href: "/learn/pqp", label: "Guide: how COE renewal works" },
         ]}
       />
     </OverviewPage>
