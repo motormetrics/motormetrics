@@ -40,11 +40,11 @@ const formatCount = (value: number) => value.toLocaleString("en-SG");
 
 /** The links the comp lists under the key numbers, to each figure below. */
 const JUMP_LINKS = [
+  { href: "#ev-share", label: "Electric share by month and year" },
   { href: "#ev-trend", label: "Registrations by month" },
   { href: "#ev-mix", label: "New cars by fuel type" },
   { href: "#ev-makes", label: "Leading electric makes" },
   { href: "#ev-road", label: "On the road" },
-  { href: "#ev-share", label: "Electric share by month" },
   { href: "#ev-charging", label: "Charging and incentives" },
 ];
 
@@ -56,7 +56,7 @@ export async function SelectedMonth({ selection }: SelectionProps) {
 }
 
 /** "August", for labels that carry the year elsewhere. */
-export async function SelectedMonthName({ selection }: SelectionProps) {
+async function SelectedMonthName({ selection }: SelectionProps) {
   const { month } = await selection;
 
   return formatMonthName(month);
@@ -168,14 +168,6 @@ async function EvKeyNumberItems({ selection }: SelectionProps) {
   const keyNumbers = [
     ...(data
       ? [
-          {
-            label: `Share of new cars, ${monthLabel}`,
-            note:
-              data.previousMonth && data.previousShare !== undefined
-                ? `${formatPoints(data.share - data.previousShare)} on ${formatMonthName(data.previousMonth)}`
-                : undefined,
-            value: `${data.share.toFixed(1)}%`,
-          },
           {
             label: `New electric cars, ${monthLabel}`,
             note: `of ${formatCount(data.total)} new cars`,

@@ -3,6 +3,7 @@ import {
   batteryElectricShares,
   buildRegistrationSplit,
   changeRatio,
+  electricByYear,
   powertrainTotal,
   resolveMonthIndex,
   sliceRange,
@@ -256,5 +257,52 @@ describe("summariseLeaderboard", () => {
 
   it("should return undefined when there are no makes", () => {
     expect(summariseLeaderboard([], "2026-09")).toBeUndefined();
+  });
+});
+
+describe("electricByYear", () => {
+  const month = (key: string, BEV: number) => ({
+    BEV,
+    Hybrid: 50,
+    PHEV: 10,
+    month: key,
+  });
+  const total = (key: string, totalCount: number) => ({
+    evCount: 0,
+    evShare: 0,
+    month: key,
+    totalCount,
+  });
+  const trend = [
+    month("2025-11", 100),
+    month("2025-12", 300),
+    month("2026-01", 600),
+  ];
+  const marketShare = [
+    total("2025-11", 1000),
+    total("2025-12", 600),
+    total("2026-01", 1000),
+  ];
+
+  it("should divide each year's electric cars by its new cars, newest first", () => {
+    expect(electricByYear(trend, marketShare)).toEqual([
+      {
+        count: 600,
+        first: "2026-01",
+        last: "2026-01",
+        share: 60,
+        total: 1000,
+        year: "2026",
+      },
+      {
+        count: 400,
+        first: "2025-11",
+        last: "2025-12",
+        // Not 30%, the mean of the two monthly shares.
+        share: 25,
+        total: 1600,
+        year: "2025",
+      },
+    ]);
   });
 });

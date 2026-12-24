@@ -75,7 +75,7 @@ export const FAQ_SECTIONS: FAQSectionData[] = [
       {
         question: "What incentives exist for electric vehicles?",
         answer:
-          "Singapore offers various incentives for electric vehicles including rebates under the Electric Vehicle Early Adoption Incentive (EEAI), additional registration fee (ARF) rebates, and road tax concessions. The government aims to phase out internal combustion engine vehicles by 2040.",
+          "Two rebates lower the Additional Registration Fee (ARF) on electric cars. The Electric Vehicle Early Adoption Incentive (EEAI) covers cars registered up to 31 December 2026, and the Vehicular Emissions Scheme (VES) covers cars registered up to 31 December 2027. The government aims to phase out internal combustion engine vehicles by 2040.",
       },
     ],
   },

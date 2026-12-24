@@ -4,11 +4,8 @@ import {
   buildPopulationSeries,
   CARS,
 } from "@web/app/(main)/(dashboard)/cars/annual/population-series";
-import {
-  AdoptionByMonth,
-  COLUMN_COUNT,
-  loadShareWindow,
-} from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/adoption-by-month";
+import { AdoptionByMonth } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/adoption-by-month";
+import { AdoptionByYear } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/adoption-by-year";
 import { ChargingSummary } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/charging-summary";
 import {
   ElectrifiedMix,
@@ -23,7 +20,6 @@ import {
   EvKeyNumbers,
   EvLead,
   SelectedMonth,
-  SelectedMonthName,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-head";
 import {
   EvLeaderboard,
@@ -31,12 +27,14 @@ import {
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-leaderboard";
 import {
   loadEvSelection,
+  loadShareHistory,
   type SelectionProps,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-report";
 import { summariseLeaderboard } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-series";
 import {
   chargingCaption,
   makesCaption,
+  shareCaption,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-summary";
 import { buildElectricVehiclesFaqs } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/faq-data";
 import { RegistrationTrend } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/registration-trend";
@@ -44,8 +42,10 @@ import {
   VES_BANDS,
   VesBands,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ves-bands";
-import { CHARGING_POINT_TARGET_2030 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/constants";
-import { loadSearchParams } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/search-params";
+import {
+  CHARGING_POINT_TARGET_2030,
+  FIRST_ELECTRIC_MONTH,
+} from "@web/app/(main)/(dashboard)/cars/electric-vehicles/constants";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
 import { MonthSelect } from "@web/components/shared/month-select";
 import {
@@ -72,40 +72,53 @@ import { baseOpenGraph, baseTwitter } from "@web/lib/metadata/social";
 import { getCarsLatestMonth } from "@web/queries/cars/latest-month";
 import { getEvChargingNetworkSummary } from "@web/queries/ev-charging";
 import { getVehiclePopulationByCategoryAndFuelType } from "@web/queries/vehicle-population";
-import { fetchMonthsForCars, getMonthOrLatest } from "@web/utils/dates/months";
+import { formatMonthLabel } from "@web/utils/dates/format-month";
+import { fetchMonthsForCars } from "@web/utils/dates/months";
 import type { Metadata } from "next";
 import type { SearchParams } from "nuqs/server";
 import { Suspense } from "react";
 import type { WebPage, WithContext } from "schema-dts";
 
-export const metadata: Metadata = {
-  title: "Electric Vehicles in Singapore",
-  description:
-    "Track Singapore's electric vehicle adoption with BEV, PHEV, and hybrid registration trends, market share analysis, and top EV makes.",
-  openGraph: {
-    ...baseOpenGraph,
-    title: "Electric Vehicles - Singapore EV Trends",
-    description:
-      "Explore BEV, PHEV, and hybrid adoption trends, market share, and brand rankings in Singapore.",
-    url: `${SITE_URL}/cars/electric-vehicles`,
-  },
-  twitter: {
-    ...baseTwitter,
-    title: "Electric Vehicles - Singapore EV Trends",
-    description:
-      "Explore BEV, PHEV, and hybrid adoption trends, market share, and brand rankings in Singapore.",
-  },
-  alternates: {
-    canonical: "/cars/electric-vehicles",
-  },
-};
+/**
+ * Worded for what people search ("ev market share singapore"). The title
+ * stays evergreen; the description quotes the latest month so the snippet
+ * answers before the click.
+ */
+const title = "EV Market Share in Singapore";
+const fallbackDescription =
+  "Electric cars as a share of Singapore's new car registrations by month and year since July 2022, with the leading electric makes, from LTA.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const latest = (await loadShareHistory())?.months.at(-1);
+  const description = latest
+    ? `Electric cars were ${latest.share.toFixed(1)}% of Singapore's new cars in ${formatMonthLabel(latest.month)}. EV market share by month and year since July 2022, and the leading electric makes, from LTA.`
+    : fallbackDescription;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      ...baseOpenGraph,
+      title,
+      description,
+      url: `${SITE_URL}/cars/electric-vehicles`,
+    },
+    twitter: {
+      ...baseTwitter,
+      title,
+      description,
+    },
+    alternates: {
+      canonical: "/cars/electric-vehicles",
+    },
+  };
+}
 
 const structuredData: WithContext<WebPage> = {
   "@context": "https://schema.org",
   "@type": "WebPage",
-  name: "Electric Vehicles",
-  description:
-    "Singapore electric vehicle adoption trends including BEV, PHEV, and hybrid registrations, market share analysis, and top EV makes",
+  name: title,
+  description: fallbackDescription,
   url: `${SITE_URL}/cars/electric-vehicles`,
   publisher: {
     "@type": "Organization",
@@ -146,12 +159,12 @@ async function ElectricVehiclesFaq() {
   );
 }
 
-async function MonthControl({ searchParams }: PageProps) {
-  const { month: requestedMonth } = await loadSearchParams(searchParams);
-  const [months, { month, wasAdjusted }] = await Promise.all([
+async function MonthControl({ selection }: SelectionProps) {
+  const [allMonths, { month, wasAdjusted }] = await Promise.all([
     fetchMonthsForCars(),
-    getMonthOrLatest(requestedMonth, "cars"),
+    selection,
   ]);
+  const months = allMonths.filter((option) => option >= FIRST_ELECTRIC_MONTH);
 
   if (months.length === 0) {
     return null;
@@ -169,13 +182,25 @@ async function MonthControl({ searchParams }: PageProps) {
 async function MakesCaption({ selection }: SelectionProps) {
   const { latestMonth, month } = await selection;
 
-  return makesCaption(await loadEvMakes({ latestMonth, month }), month, []);
+  return makesCaption(await loadEvMakes({ latestMonth, month }), month);
 }
 
-async function ShareCaption({ selection }: SelectionProps) {
-  const resolved = await selection;
+/** Covers every month on record, so it is part of the static shell. */
+async function ShareCaption() {
+  const history = await loadShareHistory();
 
-  return makesCaption([], resolved.month, await loadShareWindow(resolved));
+  return history ? shareCaption(history.months) : null;
+}
+
+/** "July 2022 to November 2026". */
+async function SharePeriod() {
+  const history = await loadShareHistory();
+  const first = history?.months.at(0);
+  const last = history?.months.at(-1);
+
+  return first && last
+    ? `${formatMonthLabel(first.month)} to ${formatMonthLabel(last.month)}`
+    : null;
 }
 
 /**
@@ -251,7 +276,7 @@ export default function ElectricVehiclesPage({ searchParams }: PageProps) {
         controls={
           <ScopeControl label="Month">
             <Suspense fallback={<Skeleton className="h-10 w-40" />}>
-              <MonthControl searchParams={searchParams} />
+              <MonthControl selection={selection} />
             </Suspense>
           </ScopeControl>
         }
@@ -261,7 +286,7 @@ export default function ElectricVehiclesPage({ searchParams }: PageProps) {
             <SelectedMonth selection={selection} />
           </Suspense>
         }
-        title="Electric vehicles"
+        title="EV market share in Singapore"
       />
 
       <PageBody
@@ -278,15 +303,43 @@ export default function ElectricVehiclesPage({ searchParams }: PageProps) {
           <SectionErrorBoundary title="Electric share unavailable">
             <EvHero selection={selection} />
           </SectionErrorBoundary>
-          <Typography.Paragraph className="max-w-prose tabular-nums">
-            <Suspense fallback={<Skeleton className="h-12 w-full" />}>
+          {/* The boundary sits outside the paragraph: the skeleton is a div,
+              which a paragraph cannot hold. */}
+          <Suspense fallback={<Skeleton className="h-12 w-full" />}>
+            <Typography.Paragraph className="max-w-prose tabular-nums">
               <EvLead selection={selection} />
-            </Suspense>
-          </Typography.Paragraph>
+            </Typography.Paragraph>
+          </Suspense>
           <Typography.Paragraph color="muted" size="sm">
             New car registrations. Electric means battery-electric cars only.
             Source: LTA via DataMall.
           </Typography.Paragraph>
+        </section>
+
+        <Hairline />
+
+        <section className="flex scroll-mt-4 flex-col gap-4" id="ev-share">
+          <SectionHead
+            caption={<ShareCaption />}
+            eyebrow={
+              <>
+                Figure 1 · <SharePeriod />
+              </>
+            }
+            title="Electric share of new cars by month and year"
+          />
+          <SectionErrorBoundary title="Electric share by month unavailable">
+            <AdoptionByMonth selection={selection} />
+          </SectionErrorBoundary>
+          <SectionErrorBoundary title="Electric share by year unavailable">
+            <AdoptionByYear />
+          </SectionErrorBoundary>
+          <SourceNote>
+            Source: LTA via DataMall · Electric cars as a share of new cars.
+            LTA&apos;s monthly data lists Electric as its own fuel type from
+            July 2022, so the share starts there. Y-axis starts at zero. Select
+            a month to move the page to it.
+          </SourceNote>
         </section>
 
         <Hairline />
@@ -306,7 +359,7 @@ export default function ElectricVehiclesPage({ searchParams }: PageProps) {
             }
             eyebrow={
               <>
-                Figure 2 ·{" "}
+                Figure 3 ·{" "}
                 <Suspense fallback=" ">
                   <SelectedMonth selection={selection} />
                 </Suspense>
@@ -337,7 +390,7 @@ export default function ElectricVehiclesPage({ searchParams }: PageProps) {
             }
             eyebrow={
               <>
-                Figure 3 · January to{" "}
+                Figure 4 · January to{" "}
                 <Suspense fallback=" ">
                   <SelectedMonth selection={selection} />
                 </Suspense>
@@ -367,35 +420,6 @@ export default function ElectricVehiclesPage({ searchParams }: PageProps) {
       {/* Sections the artboard does not draw sit below the two columns, so
           that on a narrow screen the key figures come before them. */}
       <PageBody>
-        <Hairline />
-
-        <section className="flex scroll-mt-4 flex-col gap-4" id="ev-share">
-          <SectionHead
-            caption={
-              <Suspense fallback=" ">
-                <ShareCaption selection={selection} />
-              </Suspense>
-            }
-            eyebrow={
-              <>
-                Figure 4 · {COLUMN_COUNT} months to{" "}
-                <Suspense fallback=" ">
-                  <SelectedMonthName selection={selection} />
-                </Suspense>
-              </>
-            }
-            title="Electric share of new cars by month"
-          />
-          <SectionErrorBoundary title="Electric share by month unavailable">
-            <AdoptionByMonth selection={selection} />
-          </SectionErrorBoundary>
-          <SourceNote>
-            Source: LTA via DataMall · Electric cars as a share of each
-            month&apos;s new cars. Y-axis starts at zero. Select a month to move
-            the page to it.
-          </SourceNote>
-        </section>
-
         <Hairline />
 
         <section className="flex scroll-mt-4 flex-col gap-6" id="ev-charging">

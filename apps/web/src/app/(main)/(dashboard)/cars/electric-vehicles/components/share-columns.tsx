@@ -11,20 +11,19 @@ export interface ShareColumn {
   [key: string]: number | string;
   /** `yyyy-MM`, the month a click moves the page to. */
   key: string;
-  /** "Aug". */
+  /** "Jan" under the first month and every January; empty elsewhere. */
   label: string;
   other: number;
   selected: number;
   share: number;
   /** "Aug 2026", the tooltip header. */
   title: string;
-  /** "2026" under the first month and every January; empty elsewhere. */
+  /** "2026" under the same months as `label`. */
   year: string;
 }
 
 interface TickProps {
-  index?: number;
-  payload?: { index?: number };
+  payload?: { value?: string };
   x?: number | string;
   y?: number | string;
 }
@@ -68,18 +67,18 @@ export function ShareColumns({
     <BarChart
       className={isPending ? "opacity-70" : undefined}
       data={columns}
-      height={230}
+      height={300}
       margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
     >
       <BarChart.Grid vertical={false} />
       <BarChart.XAxis
-        dataKey="label"
+        dataKey="key"
         height={40}
-        // Evenly spaced, widening the step until the labels fit; the first
-        // month is always drawn, so the opening year always shows.
-        interval="equidistantPreserveStart"
-        tick={({ index, payload, x, y }: TickProps) => {
-          const column = columns[payload?.index ?? index ?? 0];
+        // Only the labelled months are ticks; Recharts drops any of those
+        // that would collide on a narrow chart.
+        interval="preserveStartEnd"
+        tick={({ payload, x, y }: TickProps) => {
+          const column = columns.find(({ key }) => key === payload?.value);
           return (
             <text
               className="fill-muted text-xs tabular-nums"
@@ -98,7 +97,12 @@ export function ShareColumns({
             </text>
           );
         }}
+        // Recharts measures this text to decide which labels collide.
+        tickFormatter={(month: string) =>
+          columns.find(({ key }) => key === month)?.label ?? month
+        }
         tickMargin={6}
+        ticks={columns.filter(({ label }) => label).map(({ key }) => key)}
       />
       <BarChart.YAxis
         domain={[0, ticks.at(-1) ?? "auto"]}

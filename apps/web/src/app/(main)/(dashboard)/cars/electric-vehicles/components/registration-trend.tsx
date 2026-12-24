@@ -156,7 +156,7 @@ async function TrendBody({ selection }: SelectionProps) {
 }
 
 /**
- * Figure 1: registrations over time for the fuel type and range chosen in the
+ * Figure 2: registrations over time for the fuel type and range chosen in the
  * page's filters. The eyebrow, title and source are in the static shell;
  * everything that follows the search params waits behind its own boundary.
  */
@@ -171,7 +171,7 @@ export function RegistrationTrend({ selection }: SelectionProps) {
         }
         eyebrow={
           <>
-            Figure 1 · Registrations ·{" "}
+            Figure 2 · Registrations ·{" "}
             <Suspense fallback=" ">
               <TrendPeriod selection={selection} />
             </Suspense>

@@ -1,14 +1,17 @@
 import {
   batteryElectricShares,
   buildRegistrationSplit,
+  electricByYear,
   resolveMonthIndex,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-series";
 import {
   COMBUSTION_COLOUR,
+  FIRST_ELECTRIC_MONTH,
   POWERTRAIN_SEGMENTS,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/constants";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/search-params";
 import { getEvMarketShare, getEvMonthlyTrend } from "@web/queries/cars";
+import { getCarsLatestMonth } from "@web/queries/cars/latest-month";
 import { getMonthOrLatest } from "@web/utils/dates/months";
 import type { SearchParams } from "nuqs/server";
 
@@ -24,9 +27,20 @@ export async function loadEvSelection(searchParams: Promise<SearchParams>) {
     powertrain,
     range,
   } = await loadSearchParams(searchParams);
-  const { latestMonth, month } = await getMonthOrLatest(requestedMonth, "cars");
+  const { latestMonth, month, wasAdjusted } = await getMonthOrLatest(
+    requestedMonth,
+    "cars",
+  );
+  // Registrations go back further than the electric figures do.
+  const isTooEarly = month < FIRST_ELECTRIC_MONTH;
 
-  return { latestMonth, month, powertrain, range };
+  return {
+    latestMonth,
+    month: isTooEarly ? latestMonth : month,
+    powertrain,
+    range,
+    wasAdjusted: wasAdjusted || isTooEarly,
+  };
 }
 
 export type EvSelection = Awaited<ReturnType<typeof loadEvSelection>>;
@@ -85,5 +99,30 @@ export async function loadEvMonth({
       label: "Petrol and diesel",
     }),
     total,
+  };
+}
+
+/**
+ * The electric share for every month and year on record, whatever month is
+ * selected. Reads no search params, so what it feeds is in the static shell.
+ */
+export async function loadShareHistory() {
+  const latestMonth = await getCarsLatestMonth();
+  if (!latestMonth) {
+    return null;
+  }
+
+  const [trend, marketShare] = await Promise.all([
+    getEvMonthlyTrend(latestMonth),
+    getEvMarketShare(latestMonth),
+  ]);
+  const shares = batteryElectricShares(trend, marketShare);
+
+  return {
+    months: trend.map(({ month }, index) => ({
+      month,
+      share: shares[index] ?? 0,
+    })),
+    years: electricByYear(trend, marketShare),
   };
 }
