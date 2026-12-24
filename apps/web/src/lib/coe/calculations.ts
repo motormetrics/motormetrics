@@ -1,5 +1,5 @@
 import type { Period } from "@web/types/coe";
-import { format, subMonths, subYears } from "date-fns";
+import { format, subMonths } from "date-fns";
 
 /**
  * Format a date to YYYY-MM format for the current month
@@ -43,7 +43,8 @@ export const getDateRange24Months = (): {
 };
 
 /**
- * Convert a period string to a date range
+ * Convert a period string to a date range. Both ends are included, so a
+ * 12-month period starts 11 months before the latest month.
  */
 export const getDateRangeFromPeriod = (
   period: Period,
@@ -55,21 +56,23 @@ export const getDateRangeFromPeriod = (
   switch (period) {
     case "12m":
       return {
-        start: format(subMonths(latest, 12), "yyyy-MM"),
+        start: format(subMonths(latest, 11), "yyyy-MM"),
         end: latestMonth,
       };
     case "5y":
       return {
-        start: format(subYears(latest, 5), "yyyy-MM"),
+        start: format(subMonths(latest, 59), "yyyy-MM"),
         end: latestMonth,
       };
     case "10y":
       return {
-        start: format(subYears(latest, 10), "yyyy-MM"),
+        start: format(subMonths(latest, 119), "yyyy-MM"),
         end: latestMonth,
       };
     case "ytd":
-      return { start: `${new Date().getFullYear()}-01`, end: latestMonth };
+      // The latest month's year, not today's: in January the new year has no
+      // results until its first exercise closes.
+      return { start: `${latestMonth.slice(0, 4)}-01`, end: latestMonth };
     case "all":
       return { start: earliestMonth, end: latestMonth };
   }
