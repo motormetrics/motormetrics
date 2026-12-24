@@ -4,24 +4,24 @@ import {
   toCategoryKey,
 } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
 import {
-  BIDS_CELL,
   EXERCISE_CELL,
   EXERCISE_ROW,
   PHONE_HIDDEN,
   YEAR_CELL,
   YEAR_LABEL,
-} from "@web/app/(main)/(dashboard)/coe/results/components/results-shared";
+} from "@web/app/(main)/(dashboard)/coe/results/components/row-styles";
+import type { COECategory } from "@web/types";
 
 /** The column header for the category-by-column lists. */
 export function CategoryHeader({
+  hiddenOnPhones = PHONE_HIDDEN,
   isYear = false,
   label,
-  trailing,
 }: {
+  hiddenOnPhones?: COECategory[];
   /** Folds like the yearly rows on phones. */
   isYear?: boolean;
   label: string;
-  trailing?: string;
 }) {
   return (
     <div
@@ -38,14 +38,13 @@ export function CategoryHeader({
           className={cn(
             EXERCISE_CELL,
             isYear && YEAR_CELL,
-            PHONE_HIDDEN.includes(category) && "max-md:hidden",
+            hiddenOnPhones.includes(category) && "max-md:hidden",
           )}
           key={category}
         >
           Cat {toCategoryKey(category)}
         </span>
       ))}
-      {trailing ? <span className={BIDS_CELL}>{trailing}</span> : null}
     </div>
   );
 }

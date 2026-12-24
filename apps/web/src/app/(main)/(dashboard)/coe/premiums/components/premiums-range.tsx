@@ -31,7 +31,7 @@ async function loadRanges(searchParams: PremiumsPageProps["searchParams"]) {
   };
 }
 
-/** Figure 4: the year-to-date and all-time premium ranges on one $0 scale. */
+/** Figure 3: the year-to-date and all-time premium ranges on one $0 scale. */
 export function PremiumsRange({ searchParams }: PremiumsPageProps) {
   return (
     <section className="flex scroll-mt-4 flex-col gap-4" id="prem-rng">
@@ -41,7 +41,7 @@ export function PremiumsRange({ searchParams }: PremiumsPageProps) {
             <RangeCaption searchParams={searchParams} />
           </Suspense>
         }
-        eyebrow="Figure 4 · Range"
+        eyebrow="Figure 3 · Range"
         title={
           <>
             <SelectedCategory searchParams={searchParams} /> premium range

@@ -5,8 +5,8 @@ import { SourceNote } from "@web/components/shared/overview";
 import { type ReactNode, useState } from "react";
 
 /**
- * A ruled list cut to its first rows, with a button to show the rest. The
- * rows render on the server; only which of them show is client state.
+ * A ruled list cut to its first rows, with a button to show the rest. Which
+ * rows show is client state; the rows themselves come from the caller.
  */
 export function ShowMoreRows({
   children,

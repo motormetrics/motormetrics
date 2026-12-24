@@ -21,7 +21,7 @@ import { SectionErrorBoundary } from "@web/components/error-boundary";
 import { SectionHead, SourceNote } from "@web/components/shared/overview";
 import { Suspense } from "react";
 
-/** Every category's quota, bids and premium in the selected exercise. */
+/** Every category's premium in the selected exercise. */
 async function loadRows(searchParams: PremiumsPageProps["searchParams"]) {
   const view = await loadPremiumsView(searchParams);
   if (!view) {
@@ -39,7 +39,6 @@ async function loadRows(searchParams: PremiumsPageProps["searchParams"]) {
     const row = currentRows.get(entry);
     const previousRow = previousRows.get(entry);
     return {
-      bidsReceived: row?.bidsReceived ?? 0,
       changeRatio:
         row && previousRow
           ? changeRatio(row.premium, previousRow.premium)
@@ -47,7 +46,6 @@ async function loadRows(searchParams: PremiumsPageProps["searchParams"]) {
       description: CATEGORY_DESCRIPTIONS[entry],
       key: toCategoryKey(entry),
       premium: row?.premium ?? 0,
-      quota: row?.quota ?? 0,
     };
   });
 

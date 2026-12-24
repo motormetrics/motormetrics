@@ -65,7 +65,7 @@ export const buildResultsFaqs = (exercises: CoeExercise[]): Faq[] => {
     {
       question: "What affects COE prices?",
       answer:
-        "Supply and demand. Supply is the quota, which LTA sets quarterly from deregistrations and the allowed growth in the vehicle population. Demand moves with factors such as economic conditions and new model launches. The quota and demand section shows both for each exercise.",
+        "Supply and demand. Supply is the quota, which LTA sets quarterly from deregistrations and the allowed growth in the vehicle population. Demand moves with factors such as economic conditions and new model launches.",
     },
   ];
 };

@@ -7,13 +7,14 @@ import {
 } from "nuqs/server";
 
 /**
- * The series `/coe/results` plots on first load. The client filter reads it
- * through `coeSearchParams.categories`, so both sides share one default.
+ * The series `/coe/results` plots on first load: the two car categories. The
+ * client filter reads it through `coeSearchParams.categories`, so both sides
+ * share one default.
  */
-const DEFAULT_COE_CATEGORIES = ["Category A", "Category B", "Category E"];
+const DEFAULT_COE_CATEGORIES = ["Category A", "Category B"];
 
 export const coeSearchParams = {
-  period: parseAsStringLiteral(periods).withDefault("12m"),
+  period: parseAsStringLiteral(periods).withDefault("10y"),
   categories: parseAsArrayOf(parseAsString).withDefault(DEFAULT_COE_CATEGORIES),
 };
 

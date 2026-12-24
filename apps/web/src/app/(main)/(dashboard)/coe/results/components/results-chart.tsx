@@ -25,28 +25,28 @@ interface TickProps {
   y?: number | string;
 }
 
-/** Months between x ticks, on first exercises. */
-const TICK_MONTHS = 2;
-
 /**
  * Closing premiums per exercise, one line per selected category, on a shared
- * axis that spans the data rather than zero: the premiums are six-figure sums
- * moving a few percent an exercise, and a zero base flattens them. The
- * section's source note says so.
+ * axis that spans the data rather than zero: over a year the premiums move a
+ * few percent an exercise, and a zero base flattens them. A longer period can
+ * still reach zero, so the section's source note says which it is.
  */
 export function ResultsChart({
   categories,
   data,
+  tickMonths,
   ticks,
 }: {
   categories: COECategory[];
   data: ResultsPoint[];
+  /** Months between x ticks, on first exercises. */
+  tickMonths: number;
   /** Ticks from `axisTicks`, not anchored at zero. */
   ticks: number[];
 }) {
   const lastIndex = data.length - 1;
   const ticked = data.flatMap((point, position) =>
-    point.biddingNo === 1 && point.monthIndex % TICK_MONTHS === 0
+    point.biddingNo === 1 && point.monthIndex % tickMonths === 0
       ? [position]
       : [],
   );

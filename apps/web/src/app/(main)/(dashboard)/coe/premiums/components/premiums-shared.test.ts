@@ -7,7 +7,6 @@ import {
   premiumsLead,
   rangeCaption,
   rangePosition,
-  successRateCaption,
 } from "@web/app/(main)/(dashboard)/coe/premiums/components/premiums-shared";
 import type { CategoryExercise } from "@web/queries/coe";
 import { describe, expect, it } from "vitest";
@@ -135,32 +134,6 @@ describe("allCategoriesCaption", () => {
         null,
       ),
     ).toBe("Category A closed highest, at $100.");
-  });
-});
-
-describe("successRateCaption", () => {
-  it("should give the lowest and highest success rate", () => {
-    expect(
-      successRateCaption(
-        [
-          exercise("2026-10", 2, 1, { bidsReceived: 100, bidsSuccess: 80 }),
-          exercise("2026-10", 1, 1, { bidsReceived: 100, bidsSuccess: 50 }),
-          exercise("2026-08", 2, 1, { bidsReceived: 0, bidsSuccess: 0 }),
-        ],
-        "Category A",
-      ),
-    ).toBe(
-      "The Category A success rate ranged from 50% (Oct 2026 · 1st) to 80% (Oct 2026 · 2nd) over these 3 exercises.",
-    );
-  });
-
-  it("should return undefined without any bids", () => {
-    expect(
-      successRateCaption(
-        [exercise("2026-10", 2, 1, { bidsReceived: 0 })],
-        "Category A",
-      ),
-    ).toBeUndefined();
   });
 });
 

@@ -1,0 +1,106 @@
+"use client";
+
+import { cn } from "@heroui/react";
+import { formatCurrency } from "@motormetrics/utils/format-currency";
+import {
+  COE_CATEGORIES,
+  changeRatio,
+  formatMonth,
+} from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
+import { CategoryHeader } from "@web/app/(main)/(dashboard)/coe/results/components/category-header";
+import {
+  EXERCISE_CELL,
+  EXERCISE_ROW,
+  PHONE_HIDDEN,
+} from "@web/app/(main)/(dashboard)/coe/results/components/row-styles";
+import { ShowMoreRows } from "@web/app/(main)/(dashboard)/coe/results/components/show-more-rows";
+import { CostTrendChip } from "@web/components/shared/cost-trend-chip";
+import type { COECategory } from "@web/types";
+
+/** One exercise's closing premiums, in the order of `COE_CATEGORIES`. */
+export interface ExercisePremiums {
+  biddingNo: number;
+  month: string;
+  premiums: (number | null)[];
+}
+
+/**
+ * The exercises as rows, most recent first. The rows are drawn here from plain
+ * figures rather than sent ready-made: ten years is some 240 exercises, and
+ * their markup is many times the size of the numbers in it.
+ */
+export function ExerciseRows({
+  exercises,
+  hiddenOnPhones = PHONE_HIDDEN,
+}: {
+  /** Oldest first. */
+  exercises: ExercisePremiums[];
+  hiddenOnPhones?: COECategory[];
+}) {
+  const rows = exercises
+    .map((exercise, index) => ({ exercise, earlier: exercises[index - 1] }))
+    .reverse()
+    .map(({ earlier, exercise }, position) => (
+      <li
+        className={cn(EXERCISE_ROW, position === 0 && "bg-surface-secondary")}
+        key={`${exercise.month}:${exercise.biddingNo}`}
+      >
+        <span className="flex min-w-0 flex-1 flex-col gap-px">
+          <span className="whitespace-nowrap font-semibold text-sm">
+            <span className="max-md:hidden">{formatMonth(exercise.month)}</span>
+            <span className="md:hidden">
+              {formatMonth(exercise.month, "short")}
+            </span>
+          </span>
+          <span className="text-muted text-xs">
+            {exercise.biddingNo === 1 ? "1st" : "2nd"}
+            <span className="max-md:hidden"> bidding exercise</span>
+          </span>
+        </span>
+        {COE_CATEGORIES.map((category, index) => {
+          const premium = exercise.premiums[index];
+          const earlierPremium = earlier?.premiums[index];
+          return (
+            <span
+              className={cn(
+                EXERCISE_CELL,
+                hiddenOnPhones.includes(category) && "max-md:hidden",
+              )}
+              key={category}
+            >
+              <span className="font-semibold text-base tabular-nums max-md:text-sm">
+                {premium === null ? "—" : formatCurrency(premium)}
+              </span>
+              <span className="text-muted text-xs tabular-nums">
+                {premium !== null && earlierPremium ? (
+                  <CostTrendChip
+                    changeRatio={changeRatio(premium, earlierPremium)}
+                  />
+                ) : (
+                  "—"
+                )}
+              </span>
+            </span>
+          );
+        })}
+      </li>
+    ));
+
+  return (
+    <ShowMoreRows
+      header={
+        <CategoryHeader hiddenOnPhones={hiddenOnPhones} label="Exercise" />
+      }
+      initial={12}
+      lessLabel="Show 12 exercises"
+      moreLabel={`Show all ${rows.length} exercises`}
+      noun="exercises"
+      rows={rows}
+    >
+      <span className="md:hidden">
+        Every category appears on wider screens. To see Category C or D here,
+        choose up to three categories in Filters.
+      </span>
+    </ShowMoreRows>
+  );
+}

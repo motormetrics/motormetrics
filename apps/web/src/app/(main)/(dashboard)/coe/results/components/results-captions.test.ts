@@ -6,7 +6,6 @@ import {
   chartCaption,
   demandLead,
   exercisesCaption,
-  quotaCaption,
   recordsCaption,
 } from "@web/app/(main)/(dashboard)/coe/results/components/results-captions";
 import { describe, expect, it } from "vitest";
@@ -48,21 +47,47 @@ describe("results captions", () => {
     );
   });
 
-  it("should caption one plotted category alone", () => {
+  it("should caption one plotted category in dollars", () => {
     expect(chartCaption(exercises, ["Category A"])).toBe(
-      "Category A rose 5.0% over the last 3 exercises, to $105,000.",
+      "Since August 2026, Category A went from $100,000 to $105,000.",
     );
   });
 
-  it("should caption the largest and smallest moves among the plotted", () => {
+  it("should caption two plotted categories in dollars", () => {
     expect(chartCaption(exercises, ["Category A", "Category B"])).toBe(
-      "Of the categories shown, Category A rose 5.0% over the last 3 exercises, to $105,000, and Category B rose 3.3%.",
+      "Since August 2026, Category A went from $100,000 to $105,000 and Category B from $120,000 to $124,000.",
     );
   });
 
-  it("should count the categories that closed lower and the Category A peak", () => {
+  it("should name Categories A and B whatever else is plotted", () => {
+    expect(
+      chartCaption(exercises, ["Category A", "Category B", "Category C"]),
+    ).toBe(
+      "Since August 2026, Category A went from $100,000 to $105,000 and Category B from $120,000 to $124,000.",
+    );
+  });
+
+  it("should name the largest and smallest changes without the pair", () => {
+    expect(
+      chartCaption(exercises, ["Category A", "Category C", "Category D"]),
+    ).toBe(
+      "Since August 2026, of the categories shown, Category A rose 5.0% to $105,000 and Category C rose 1.3% to $81,000.",
+    );
+  });
+
+  it("should not caption a single exercise", () => {
+    expect(chartCaption(exercises.slice(0, 1), ["Category A"])).toBeUndefined();
+  });
+
+  it("should count the categories that closed lower and both car peaks", () => {
     expect(exercisesCaption(exercises)).toBe(
-      "All five categories closed lower in the second bidding of September 2026 than the exercise before; Category A peaked at $110,000 in the first bidding, September 2026.",
+      "All five categories closed lower in the second bidding of September 2026 than the exercise before. Since August 2026, Category A peaked at $110,000 (September 2026) and Category B peaked at $125,000 (September 2026).",
+    );
+  });
+
+  it("should spell out how many categories closed lower", () => {
+    expect(exercisesCaption(exercises.slice(0, 2))).toMatch(
+      /^None of the five categories closed lower/,
     );
   });
 
@@ -74,12 +99,6 @@ describe("results captions", () => {
       ),
     ).toBe(
       "Category E holds the highest premium on record, $130,000 in the first bidding, September 2026; Categories A and E set their records in 2026.",
-    );
-  });
-
-  it("should name the lowest and highest success rates", () => {
-    expect(quotaCaption(exercises[2])).toBe(
-      "Category E had the lowest success rate, 53% of bids; Category D the highest, 82%.",
     );
   });
 });

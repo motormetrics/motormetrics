@@ -7,13 +7,11 @@ import type { CategoryKey } from "@web/app/(main)/(dashboard)/coe/components/sea
 import { CostTrendChip } from "@web/components/shared/cost-trend-chip";
 
 export interface PremiumsCategoryRow {
-  bidsReceived: number;
   /** Change on the previous exercise; null without one. */
   changeRatio: number | null;
   description: string;
   key: CategoryKey;
   premium: number;
-  quota: number;
 }
 
 /** Shared by the header and every row, so the columns line up. */
@@ -21,19 +19,11 @@ const ROW = "flex items-center gap-4 px-4";
 const CATEGORY_CELL = "flex min-w-0 flex-1 items-baseline gap-2";
 const PREMIUM_CELL = "w-32 shrink-0 text-right";
 const CHANGE_CELL = "w-28 shrink-0 text-right max-lg:w-24";
-const FIGURE_CELL = "w-20 shrink-0 text-right max-md:hidden";
-
-/** "1.34×"; a dash when the quota is missing rather than dividing by zero. */
-const bidsPerQuota = (row: PremiumsCategoryRow): string =>
-  row.quota > 0 ? `${(row.bidsReceived / row.quota).toFixed(2)}×` : "—";
 
 /**
  * Every category's result in the selected exercise. Selecting a row selects
- * its category for the headline, the chart and the history, the same as the
+ * its category for the headline, the chart and the range, the same as the
  * switch at the top of the page.
- *
- * On phones each row folds into the category, its premium and change, with
- * the quota, bids and ratio on a line beneath.
  */
 export function PremiumsCategoryTable({
   rows,
@@ -55,9 +45,6 @@ export function PremiumsCategoryTable({
         <span className={CATEGORY_CELL}>Category</span>
         <span className={PREMIUM_CELL}>Premium</span>
         <span className={CHANGE_CELL}>vs previous</span>
-        <span className={FIGURE_CELL}>Quota</span>
-        <span className={FIGURE_CELL}>Bids</span>
-        <span className={cn(FIGURE_CELL, "w-24")}>Bids/quota</span>
       </div>
       <span className="pb-2 font-semibold text-muted text-xs uppercase tracking-wide md:hidden">
         Category · premium
@@ -121,35 +108,6 @@ export function PremiumsCategoryTable({
                   <CostTrendChip changeRatio={row.changeRatio} />
                 )}
               </span>
-            </span>
-            <span
-              className={cn(
-                FIGURE_CELL,
-                "text-foreground text-sm tabular-nums",
-              )}
-            >
-              {row.quota.toLocaleString("en-SG")}
-            </span>
-            <span
-              className={cn(
-                FIGURE_CELL,
-                "text-foreground text-sm tabular-nums",
-              )}
-            >
-              {row.bidsReceived.toLocaleString("en-SG")}
-            </span>
-            <span
-              className={cn(
-                FIGURE_CELL,
-                "w-24 text-foreground text-sm tabular-nums",
-              )}
-            >
-              {bidsPerQuota(row)}
-            </span>
-            <span className="w-full text-muted text-sm tabular-nums md:hidden">
-              {row.quota.toLocaleString("en-SG")} quota ·{" "}
-              {row.bidsReceived.toLocaleString("en-SG")} bids ·{" "}
-              {bidsPerQuota(row)}
             </span>
           </button>
         );
