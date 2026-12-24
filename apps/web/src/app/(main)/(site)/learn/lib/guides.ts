@@ -458,7 +458,7 @@ Since PARF decreases each year, ARF indirectly affects your car's resale value.
 ## ARF for Different Vehicle Types
 
 ### Electric Vehicles (EVs)
-EVs follow the same ARF structure. However, EVs often have higher OMV due to battery costs, resulting in higher ARF. Government rebates (like the EV Early Adoption Incentive) help offset this.
+EVs follow the same ARF structure. However, EVs often have higher OMV due to battery costs, resulting in higher ARF. Two government rebates help offset this: the EV Early Adoption Incentive (EEAI), for cars registered up to 31 December 2026, and the Vehicular Emissions Scheme (VES), for cars registered up to 31 December 2027.
 
 ### Motorcycles
 Motorcycles also pay ARF, but the rates are much lower:
@@ -533,7 +533,7 @@ No, ARF is mandatory for all new vehicle registrations in Singapore. There are n
       href: "/cars/arf",
       lede: "Enter a car's OMV to see its ARF, band by band.",
     },
-    lastUpdated: "2026-10-21",
+    lastUpdated: "2026-12-25",
   },
   {
     slug: "omv",
@@ -674,7 +674,7 @@ Electric vehicles typically have higher OMV than comparable ICE cars because:
 - EV-specific components add cost
 - Advanced power electronics
 
-However, government incentives (ARF rebates, road tax exemptions) help offset the higher OMV.
+However, government rebates on the ARF help offset the higher OMV.
 
 ## Frequently Asked Questions
 
@@ -705,7 +705,7 @@ Not exactly. Paper value for loans/insurance may differ from OMV as it includes 
       href: "/cars/arf",
       lede: "Enter a car's OMV to see the ARF it pays.",
     },
-    lastUpdated: "2026-04-11",
+    lastUpdated: "2026-12-25",
   },
   {
     slug: "pqp",
