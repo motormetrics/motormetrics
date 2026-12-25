@@ -158,6 +158,7 @@ ${recentPosts.map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})`).
 
 - [COE Guide](${SITE_URL}/learn/coe): Certificate of Entitlement — how bidding works, categories, and tips
 - [PARF Guide](${SITE_URL}/learn/parf): PARF rebate calculation and Budget 2026 changes
+- [PARF Car vs COE Car](${SITE_URL}/learn/parf-car-vs-coe-car): What each term means, and how rebates, road tax, inspection and renewal differ
 - [ARF Guide](${SITE_URL}/learn/arf): Additional Registration Fee 5-tier structure (Feb 2023)
 - [OMV Guide](${SITE_URL}/learn/omv): Open Market Value — how Singapore Customs assesses your car
 - [COE Renewal Guide](${SITE_URL}/learn/pqp): What you pay (PQP), 5-year and 10-year terms, when to renew, late fees and what changes after renewal

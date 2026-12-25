@@ -113,7 +113,14 @@ export default function PARFCalculatorPage() {
           <Link className="font-semibold text-accent" href="/learn/parf">
             PARF guide
           </Link>{" "}
-          explains who qualifies.
+          explains who qualifies. Cars on a renewed COE are covered in{" "}
+          <Link
+            className="font-semibold text-accent"
+            href="/learn/parf-car-vs-coe-car"
+          >
+            PARF car vs COE car
+          </Link>
+          .
         </Typography.Paragraph>
         <SourceNote>
           Estimates only, not financial advice or a recommendation. MotorMetrics

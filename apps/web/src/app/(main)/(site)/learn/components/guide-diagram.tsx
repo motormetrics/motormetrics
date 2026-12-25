@@ -58,6 +58,12 @@ const DIAGRAMS: Record<string, Diagram> = {
     kind: "stack",
     values: [26_000, 37_500],
   },
+  "parf-car-vs-coe-car": {
+    caption:
+      "Estimated yearly road tax on a 1,600cc petrol car: $743 up to 10 years old, $1,114 at more than 14.",
+    kind: "bars",
+    values: [743, 817, 891, 966, 1040, 1114],
+  },
   arf: {
     caption: "ARF rates by OMV band: 100%, 140%, 190%, 250% and 320%.",
     kind: "bars",

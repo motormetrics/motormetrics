@@ -44,7 +44,7 @@ export const buildPqpFaqs = (rates?: PqpFaqRates): Faq[] => [
   {
     question: "Should I renew my COE or bid for a new one?",
     answer:
-      "Renewing gives price certainty: the PQP is published before the month starts, while a bid is settled only when the exercise closes. But the car loses its PARF rebate on renewal, so it carries no PARF value at deregistration. The chart on this page sets each PQP against the latest closing premium.",
+      "Renewing gives price certainty: the PQP is published before the month starts, while a bid is settled only when the exercise closes. But LTA pays no PARF rebate once a car is more than 10 years old, so a car kept past that on a renewed COE carries no PARF value at deregistration. The chart on this page sets each PQP against the latest closing premium.",
   },
   {
     question: "Can I renew my COE again after a 5-year renewal?",

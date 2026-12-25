@@ -85,7 +85,7 @@ export const FAQ_SECTIONS: FAQSectionData[] = [
       {
         question: "What is PARF?",
         answer:
-          "The Preferential Additional Registration Fee (PARF) is a rebate given when you deregister a vehicle before its COE expires. It is calculated as a percentage of the Additional Registration Fee (ARF) paid at registration, with the percentage decreasing as the vehicle ages. No PARF rebate is given for vehicles older than 10 years.",
+          "The Preferential Additional Registration Fee (PARF) is a rebate given when you deregister a car that is not more than 10 years old. It is calculated as a percentage of the Additional Registration Fee (ARF) paid at registration, with the percentage decreasing as the vehicle ages. No PARF rebate is given for vehicles older than 10 years.",
       },
       {
         question: "What changed with PARF in Budget 2026?",

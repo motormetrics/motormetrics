@@ -63,7 +63,7 @@ const RENEWAL_TRADEOFFS: { label: string; note: string }[] = [
   },
   {
     label: "PARF rebate",
-    note: "Lost on renewal. A car that has had its COE renewed carries no PARF value at deregistration.",
+    note: "None once the car is more than 10 years old. A car kept past that on a renewed COE gets only the COE rebate.",
   },
   {
     label: "Term",

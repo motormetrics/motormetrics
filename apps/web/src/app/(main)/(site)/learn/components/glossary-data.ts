@@ -25,7 +25,7 @@ export const GLOSSARY_CATEGORIES: GlossaryCategoryData[] = [
       {
         term: "PARF",
         definition:
-          "Preferential Additional Registration Fee — a rebate given when deregistering a vehicle before its COE expires, calculated as a percentage of the ARF paid.",
+          "Preferential Additional Registration Fee — a rebate given when deregistering a car that is not more than 10 years old, calculated as a percentage of the ARF paid.",
       },
       {
         term: "ARF",

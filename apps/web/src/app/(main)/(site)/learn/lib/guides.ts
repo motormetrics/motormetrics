@@ -94,7 +94,7 @@ Renewal costs are based on the **Prevailing Quota Premium (PQP)**: a moving aver
 - **10-year renewal**: Pay 100% of PQP
 - **5-year renewal**: Pay 50% of PQP
 
-Note: Renewed COEs do not qualify for PARF rebates.
+Note: A car more than 10 years old gets no PARF rebate, so a renewed COE carries only a COE rebate from then on.
 
 ## Tips for COE Bidding
 
@@ -130,14 +130,14 @@ Your deposit is returned, and you can bid again in the next exercise.
   {
     slug: "parf",
     term: "PARF",
-    title: "What is PARF? How the Rebate Works and When to Deregister",
+    title: "What is PARF? Rebate Rates, Caps and How It Works",
     description:
-      "PARF is the part of your ARF refunded when you deregister a car early. See LTA's rebate rates by car age, the caps, and when deregistering pays off.",
+      "PARF is the part of your ARF refunded when you deregister a car within 10 years. See LTA's rebate rates by car age, the caps and how the rebate is paid.",
     excerpt:
-      "The Preferential Additional Registration Fee (PARF) rebate is money you get back when you deregister your car before the COE expires. Understanding PARF can save you thousands when deciding when to sell or scrap your vehicle.",
+      "The Preferential Additional Registration Fee (PARF) rebate returns part of the ARF paid when a car is deregistered within its first 10 years. How much depends on the car's age and when its COE was obtained.",
     content: `## What is PARF?
 
-The **Preferential Additional Registration Fee (PARF)** is a rebate you receive when deregistering a vehicle before its COE expires. It returns a portion of the Additional Registration Fee (ARF) you paid when you first registered the car.
+The **Preferential Additional Registration Fee (PARF)** is a rebate you receive when deregistering a car that is not more than 10 years old. It returns a portion of the Additional Registration Fee (ARF) you paid when you first registered the car.
 
 PARF was introduced to encourage vehicle owners to deregister their cars earlier, helping to maintain a younger and cleaner vehicle fleet in Singapore.
 
@@ -171,7 +171,7 @@ For cars with COEs obtained up to the first February 2026 bidding exercise, the 
 | 9th year | 55% of ARF |
 | 10th year | 50% of ARF |
 
-After 10 years (when the original COE expires), **no PARF rebate is available**.
+Once a car is more than 10 years old, **no PARF rebate is available**.
 
 ### Example: Legacy vs New Rates
 
@@ -189,50 +189,33 @@ When deregistering, you may receive two types of rebates:
 
 | Rebate Type | Based On | Condition |
 |-------------|----------|-----------|
-| **PARF** | ARF paid | Only for first COE cycle (10 years) |
+| **PARF** | ARF paid | Car not more than 10 years old and never laid up |
 | **COE Rebate** | Remaining COE value | Pro-rated based on months remaining |
 
-**Important**: If you renew your COE (pay PQP), you lose all PARF eligibility. The car becomes "PARF-ineligible" and will only qualify for COE rebates.
+A car kept past 10 years on a renewed COE gets only the COE rebate. See [PARF car vs COE car](/learn/parf-car-vs-coe-car) for how the two compare.
 
-## When Should You Deregister?
+## How the Rebate Falls Each Year
 
-The financial decision depends on several factors:
+The rate stays the same for the first 5 years. It then drops by 5 percentage points of the ARF each year until the car is 10. On a car with $40,000 ARF, each step is $2,000 less, under both the old and the new rates. Where a cap applies, the rebate stays at the cap until the percentage works out to less.
 
-### Deregister Early (Year 5-7) When:
-- Car has high depreciation (luxury/performance vehicles)
-- You want to maximise PARF rebate
-- Maintenance costs are rising
-- You're upgrading to a newer model
-
-### Keep Until Year 10 When:
-- Car is reliable with low running costs
-- COE prices are high (renewal is expensive)
-- PARF rebate difference isn't significant
-- You're happy with the vehicle
-
-### The Break-Even Calculation
-
-To decide, calculate:
-1. **Annual PARF loss**: How much PARF you lose each year
-2. **Annual ownership cost**: Insurance, road tax, maintenance, parking
-3. **Alternative cost**: What would a new/replacement car cost?
-
-If annual PARF loss + ownership costs exceed replacement value, consider deregistering.
+The COE rebate falls as well, as the time left on the COE runs down.
 
 ## The Deregistration Process
 
-1. **Book appointment** via OneMotoring or an authorised scrapyard
-2. **Remove belongings** and cancel insurance/road tax
-3. **Surrender vehicle** at designated centre
-4. **Receive rebates** within 2-4 weeks (PARF + remaining COE)
+For a car that still qualifies for a PARF rebate, the order depends on what happens to it:
 
-You can also export the vehicle instead of scrapping, which may yield additional value in certain markets.
+| Route | Steps |
+|-------|-------|
+| **Scrap it**, or store it for export | Bring the car to an LTA-appointed scrapyard or Export Processing Zone first, then deregister it on OneMotoring when you arrive |
+| **Export it** directly | Deregister it on OneMotoring first, export the car, then upload the export documents within 1 month of deregistering |
+
+A car cannot be used on the road once it is deregistered.
+
+You then have 12 months to use the rebates: take them in cash, offset them against fees for another vehicle, or transfer them. If you apply for cash and have no GIRO refund account with LTA, it pays by PayNow within 14 working days.
 
 ## PARF for Electric Vehicles
 
-EVs follow the same PARF structure. However, since EVs tend to have higher OMV (and thus higher ARF), the PARF rebates are typically larger in absolute terms.
-
-This is one reason why the total cost of ownership for EVs can be competitive despite higher upfront prices: the higher PARF rebate offsets some depreciation.
+EVs follow the same PARF rates. LTA works out the rebate on the ARF paid after incentives such as the Vehicular Emissions Scheme (VES) rebate, so an incentive at registration also lowers the PARF rebate later.
 
 ## Check Your PARF Value
 
@@ -241,7 +224,7 @@ Use our [PARF Calculator](/cars/parf) to estimate your vehicle's current PARF re
 ## Frequently Asked Questions
 
 ### Can I get PARF if I renew my COE?
-No. Once you renew (pay PQP), the vehicle becomes PARF-ineligible. Only COE rebates apply for renewed vehicles.
+Not once the car is more than 10 years old, which is when most COEs are renewed. From then on only the COE rebate applies.
 
 ### Is PARF taxable?
 No, PARF rebates are not considered taxable income in Singapore.
@@ -254,7 +237,8 @@ PARF is a government rebate. Scrap value is what scrapyards pay for the vehicle'
 - [ARF](/learn/arf): The fee PARF is calculated from
 - [COE](/learn/coe): Certificate of Entitlement
 - [OMV](/learn/omv): Determines your ARF
-- [PQP](/learn/pqp): COE renewal cost`,
+- [PQP](/learn/pqp): COE renewal cost
+- [PARF car vs COE car](/learn/parf-car-vs-coe-car): How the two compare`,
     relatedTerms: ["Deregistration Value", "ARF", "COE", "OMV", "PQP"],
     relatedLinks: [
       { label: "PARF calculator", href: "/cars/parf" },
@@ -265,7 +249,7 @@ PARF is a government rebate. Scrap value is what scrapyards pay for the vehicle'
       href: "/cars/parf",
       lede: "Enter your ARF, car age and COE left to estimate the PARF rebate.",
     },
-    lastUpdated: "2026-09-25",
+    lastUpdated: "2026-12-25",
   },
   {
     slug: "check-parf-rebate",
@@ -345,7 +329,7 @@ A car qualifies only if it:
 - Is **not more than 10 years old** when deregistered
 - Was **brand new** when registered (or an imported used car no more than 3 years old, registered after 1 September 2007)
 
-If you renew your COE, the car loses PARF eligibility for good. Only the COE rebate applies from then on.
+A car kept past 10 years on a renewed COE gets no PARF rebate. Only the COE rebate applies.
 
 ## Using Your Rebates
 
@@ -379,7 +363,118 @@ Yes, if the COE has been renewed and still has unused months. The PARF rebate is
       { label: "PARF calculator", href: "/cars/parf" },
       { label: "Deregistrations", href: "/cars/deregistrations" },
     ],
-    lastUpdated: "2026-10-21",
+    lastUpdated: "2026-12-25",
+  },
+  {
+    slug: "parf-car-vs-coe-car",
+    term: "PARF car vs COE car",
+    title: "What is a PARF Car? PARF Car vs COE Car in Singapore",
+    description:
+      "A PARF car is still in its first 10 years and gets a PARF rebate when deregistered. A COE car runs on a renewed COE. Compare rebates, road tax and renewal.",
+    excerpt:
+      "In used-car listings, a PARF car is still in its first 10 years and a COE car runs on a renewed COE. They differ in what comes back when the car is deregistered and how long it can be kept. A COE car is usually more than 10 years old, so it also pays more road tax.",
+    content: `## What is a PARF Car?
+
+A **PARF car** is a car still in its first 10 years. If it is deregistered in that time, the owner gets a [PARF rebate](/learn/parf), which returns part of the [ARF](/learn/arf) paid at registration, and a COE rebate for the time left on the COE.
+
+LTA pays the PARF rebate only if the car:
+
+- Is **not more than 10 years old** when it is deregistered
+- Was **new** when first registered here, or an imported used car not more than 3 years old at the time
+- Has **never been laid up**, meaning taken off the road for a period with LTA's approval and no road tax paid
+
+## What is a COE Car?
+
+A **COE car** is a car whose COE has been **renewed**, so it is usually more than 10 years old. If it is deregistered before the renewed COE ends, the owner gets a COE rebate for the time left. Once the car is more than 10 years old, there is no PARF rebate.
+
+The name is confusing because almost every car in Singapore has a COE. "PARF car" and "COE car" are used-car market terms. LTA's own pages say "PARF-eligible" and "renewed COE".
+
+## PARF Car vs COE Car
+
+| | PARF car | COE car |
+|---|----------|---------|
+| **Age** | Up to 10 years | Usually more than 10 years |
+| **COE** | First 10-year COE | Renewed for 5 or 10 years by paying the [PQP](/learn/pqp) |
+| **PARF rebate** | 5% to 75% of the ARF paid | None after 10 years |
+| **COE rebate** | Based on the COE premium paid | Based on the PQP paid |
+| **Road tax** | Usual rate | 10% to 50% more |
+| **Inspection** | None under 3 years, then every 2 years | Every year |
+| **When the COE ends** | Renew it or deregister the car | 10-year renewal: can be renewed again. 5-year renewal: the car must be deregistered |
+
+The road tax surcharge and yearly inspection follow the car's age, not the COE. Both start once a car is more than 10 years old.
+
+## How Much PARF Rebate is at Stake
+
+The PARF rebate depends on the car's age and on when its COE was obtained. Budget 2026 cut the rates for COEs obtained from the second bidding exercise of February 2026. Cars with earlier COEs keep the older, higher rates.
+
+For a car with $40,000 ARF, deregistered when it is more than 9 but not more than 10 years old:
+
+| Car | PARF rebate |
+|-----|-------------|
+| **PARF car**, COE from before the 2nd February 2026 exercise | 50% of ARF: $20,000 |
+| **PARF car**, COE from that exercise onwards | 5% of ARF: $2,000 |
+| **COE car**, more than 10 years old | None |
+
+LTA works out the rebate on the ARF paid after incentives such as the Vehicular Emissions Scheme (VES) rebate. The [PARF guide](/learn/parf) has the rates and caps for every age.
+
+## Road Tax on a COE Car
+
+Cars more than 10 years old pay a surcharge on top of the usual road tax. For a petrol car with a 1,600cc engine:
+
+| Age of car | Surcharge | Road tax a year |
+|------------|-----------|-----------------|
+| Up to 10 years | None | $743 |
+| More than 10 years | 10% | $817 |
+| More than 11 years | 20% | $891 |
+| More than 12 years | 30% | $966 |
+| More than 13 years | 40% | $1,040 |
+| More than 14 years | 50% | $1,114 |
+
+These are estimates from LTA's road tax formula, rounded to the nearest dollar.
+
+## When a Used Car Changes Hands
+
+When a used car is sold, the road tax already paid and any PARF and COE rebates go with it to the new owner. Whoever owns the car when it is deregistered gets the rebates.
+
+LTA's **Enquire Transfer Fee** service on OneMotoring shows a car's age, COE expiry date and PARF eligibility. The current owner has to provide an access code.
+
+The 5-year renewal limit stays with the car when it is sold.
+
+## Frequently Asked Questions
+
+### Does a COE car get any money back when it is deregistered?
+Yes, if its COE has not expired. The COE rebate is part of the PQP paid, for the time left on the renewed COE.
+
+### Can a COE car be renewed again?
+Yes, if its COE was renewed for 10 years. A car renewed for 5 years cannot be renewed again.
+
+### Did Budget 2026 change anything for COE cars?
+Not for their rebates. The change was to the PARF rebate, which cars more than 10 years old do not get.
+
+### Does renewing the COE end the PARF rebate?
+LTA's rule is about age: the car must be not more than 10 years old when it is deregistered. A COE is usually renewed at the 10-year mark, so in practice the rebate ends then. If you renewed earlier, check your car on OneMotoring.
+
+## Sources
+
+LTA OneMotoring: [PARF and COE rebates](https://onemotoring.lta.gov.sg/content/onemotoring/home/buying/rebates/parf-coe-rebate.html), [COE renewal](https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/coe-renewal.html), [road tax](https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/ongoing-car-costs/road-tax.html), [inspection](https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/ongoing-car-costs/inspection.html), [deregistration](https://onemotoring.lta.gov.sg/content/onemotoring/home/selling-deregistering/deregister-a-vehicle.html) and [transfer of ownership](https://onemotoring.lta.gov.sg/content/onemotoring/home/selling-deregistering/transfer-ownership.html).
+
+## Related Terms
+
+- [PARF](/learn/parf): The rebate on your ARF
+- [PQP](/learn/pqp): What it costs to renew a COE
+- [ARF](/learn/arf): The fee the PARF rebate is based on
+- [Deregistration value](/learn/check-parf-rebate): The PARF and COE rebates together`,
+    relatedTerms: ["PARF", "PQP", "Deregistration Value"],
+    relatedLinks: [
+      { label: "PARF calculator", href: "/cars/parf" },
+      { label: "PQP rates", href: "/coe/pqp" },
+    ],
+    tool: {
+      label: "PARF calculator",
+      href: "/cars/parf",
+      lede: "Enter a PARF car's ARF, age and COE left to estimate its PARF and COE rebates.",
+    },
+    lastUpdated: "2026-12-25",
   },
   {
     slug: "arf",
@@ -775,7 +870,7 @@ Banks set a daily eNETS limit, by default between $3,000 and $20,000 depending o
 
 ## What Changes After Renewal
 
-**PARF rebate**: LTA pays it only for a car that is not more than 10 years old when it is deregistered. A car kept past its first 10 years gets none.
+**PARF rebate**: LTA pays it only for a car that is not more than 10 years old when it is deregistered. A car kept past its first 10 years gets none. See [PARF car vs COE car](/learn/parf-car-vs-coe-car).
 
 **COE rebate**: if you deregister before the renewed COE ends, you get back part of the PQP you paid, for the time left.
 
@@ -857,7 +952,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     title: "Car taxes and rebates",
     caption:
       "What is added to a car's value at registration, and what comes back when it is deregistered early.",
-    slugs: ["parf", "check-parf-rebate", "arf", "omv"],
+    slugs: ["parf", "check-parf-rebate", "parf-car-vs-coe-car", "arf", "omv"],
   },
 ];
 

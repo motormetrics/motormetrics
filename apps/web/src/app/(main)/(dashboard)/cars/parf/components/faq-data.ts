@@ -10,7 +10,7 @@ export const PARF_FAQS: Faq[] = [
   {
     question: "What is the PARF rebate?",
     answer:
-      "The Preferential Additional Registration Fee (PARF) rebate is money you get back when you deregister a car before its COE expires. It returns part of the Additional Registration Fee (ARF) paid when the car was first registered, and falls as the car ages.",
+      "The Preferential Additional Registration Fee (PARF) rebate is money you get back when you deregister a car that is not more than 10 years old. It returns part of the Additional Registration Fee (ARF) paid when the car was first registered, and falls as the car ages.",
   },
   {
     question: "How is the PARF rebate calculated?",
@@ -30,7 +30,7 @@ export const PARF_FAQS: Faq[] = [
   {
     question: "Who qualifies for a PARF rebate?",
     answer:
-      "A car qualifies if it was registered brand new, or as a used import no more than 3 years old after 1 September 2007. It must be no more than 10 years old when deregistered, never laid up, and its COE never renewed. Renewing the COE loses the PARF rebate for good.",
+      "A car qualifies if it was registered brand new, or as a used import no more than 3 years old after 1 September 2007. It must be no more than 10 years old when deregistered and never laid up. A car kept past 10 years on a renewed COE gets no PARF rebate.",
   },
   {
     question: "What is my car's deregistration value?",

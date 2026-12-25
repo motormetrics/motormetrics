@@ -39,7 +39,7 @@ const labels: Record<string, string> = {
 /** Topics whose readers usually want the explainer, pointed at the guides. */
 const GUIDE_HINTS: Record<string, string> = {
   coe: "How bidding works and what renewal at the PQP costs are explained in the COE and PQP guides.",
-  pqp: "What renewal at the PQP costs, and when deregistering pays more, is explained in the PQP and PARF guides.",
+  pqp: "What renewal at the PQP costs, and how the PARF rebate falls with age, are explained in the PQP and PARF guides.",
   policy:
     "PARF rebates and deregistration value are explained step by step in the PARF guides.",
 };
