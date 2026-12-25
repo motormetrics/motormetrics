@@ -116,42 +116,6 @@ export function allCategoriesCaption(
 }
 
 /**
- * The caption over the bidding history, e.g. "The Category A success rate
- * ranged from 47% (Jan 2026 · 1st) to 82% (Dec 2025 · 1st) over these 12
- * exercises." Takes the rows most recent first; the latest wins a tie.
- */
-export function successRateCaption(
-  rows: CategoryExercise[],
-  category: string,
-): string | undefined {
-  const rated = rows
-    .filter(({ bidsReceived }) => bidsReceived > 0)
-    .map((exercise) => ({
-      exercise,
-      rate: Math.round(
-        successRate(exercise.bidsSuccess, exercise.bidsReceived),
-      ),
-    }));
-  const [first] = rated;
-  if (!first) {
-    return undefined;
-  }
-
-  let low = first;
-  let high = first;
-  for (const entry of rated) {
-    if (entry.rate < low.rate) {
-      low = entry;
-    }
-    if (entry.rate > high.rate) {
-      high = entry;
-    }
-  }
-
-  return `The ${category} success rate ranged from ${low.rate}% (${exerciseStamp(low.exercise)}) to ${high.rate}% (${exerciseStamp(high.exercise)}) over these ${rows.length} exercises.`;
-}
-
-/**
  * The caption over the premium range, e.g. "Category A has moved by $12,000
  * in 2026 to date; its all-time high is $137,000 (Sep 2026 · 2nd), set this
  * year."

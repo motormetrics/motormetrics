@@ -9,13 +9,11 @@ import {
   PremiumsCategoryTabs,
   PremiumsKeyNumbers,
 } from "@web/app/(main)/(dashboard)/coe/premiums/components/premiums-headline";
-import { PremiumsHistory } from "@web/app/(main)/(dashboard)/coe/premiums/components/premiums-history";
 import { PremiumsRange } from "@web/app/(main)/(dashboard)/coe/premiums/components/premiums-range";
 import { PremiumsTrend } from "@web/app/(main)/(dashboard)/coe/premiums/components/premiums-trend";
 import { buildResultsFaqs } from "@web/app/(main)/(dashboard)/coe/results/components/faq-data";
 import { PeriodSelect } from "@web/app/(main)/(dashboard)/coe/results/components/period-select";
 import { PremiumsByYear } from "@web/app/(main)/(dashboard)/coe/results/components/premiums-by-year";
-import { QuotaAndDemand } from "@web/app/(main)/(dashboard)/coe/results/components/quota-and-demand";
 import { RecordHighs } from "@web/app/(main)/(dashboard)/coe/results/components/record-highs";
 import {
   ResultsByExercise,
@@ -61,9 +59,9 @@ interface PageProps {
   searchParams: Promise<SearchParams>;
 }
 
-const title = "COE Bidding Results History and Price Charts";
+const title = "COE Price History: 10-Year Charts and Results";
 const description =
-  "Singapore COE bidding results history for Cat A to E: every exercise, yearly averages and record highs, with 12-month, 5-year, 10-year and all-time charts.";
+  "Singapore COE price history for Cat A to E over 10 years and back to January 2010: charts, yearly averages, record highs and every bidding result.";
 
 /** The questions and their FAQPage schema, with the records and averages quoted. */
 async function ResultsFaq() {
@@ -87,7 +85,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   // Naming the latest exercise keeps the snippet current with every result.
   const pageDescription = latest
-    ? `Latest: ${formatExercise(latest)}. COE bidding results history for Cat A to E, with yearly averages, record highs and price charts.`
+    ? `Latest: ${formatExercise(latest)}. COE price history for Cat A to E over 10 years and back to 2010, with yearly averages and record highs.`
     : description;
 
   return {
@@ -170,7 +168,7 @@ export default function COEResultsPage({ searchParams }: PageProps) {
         }
         filters={filters}
         sub={<ResultsSpan />}
-        title="COE premium history"
+        title="COE price history"
       />
 
       <PageBody
@@ -238,14 +236,6 @@ export default function COEResultsPage({ searchParams }: PageProps) {
 
         <Hairline />
 
-        <div className="scroll-mt-4" id="res-quota">
-          <SectionErrorBoundary title="Quota and demand unavailable">
-            <QuotaAndDemand />
-          </SectionErrorBoundary>
-        </div>
-
-        <Hairline />
-
         {/* Carried over from /coe/premiums: one category in detail, as of a
             chosen month. The month and the category drive every section in
             this block and nothing above it, so they sit in the block's own
@@ -253,7 +243,7 @@ export default function COEResultsPage({ searchParams }: PageProps) {
             chart. */}
         <section className="flex scroll-mt-4 flex-col gap-4" id="prem">
           <SectionHead
-            caption="One category in detail: its premium, its range and its last exercises, as of the month chosen."
+            caption="One category in detail: its premium, its history and its range, as of the month chosen."
             title="Premiums by category"
             trailing={
               <>
@@ -281,8 +271,6 @@ export default function COEResultsPage({ searchParams }: PageProps) {
         <PremiumsTrend searchParams={searchParams} />
         <Hairline />
         <PremiumsAllCategories searchParams={searchParams} />
-        <Hairline />
-        <PremiumsHistory searchParams={searchParams} />
         <Hairline />
         <PremiumsRange searchParams={searchParams} />
 

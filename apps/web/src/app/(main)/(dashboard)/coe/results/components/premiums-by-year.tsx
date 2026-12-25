@@ -13,7 +13,7 @@ import {
   PHONE_HIDDEN,
   YEAR_CELL,
   YEAR_LABEL,
-} from "@web/app/(main)/(dashboard)/coe/results/components/results-shared";
+} from "@web/app/(main)/(dashboard)/coe/results/components/row-styles";
 import { ShowMoreRows } from "@web/app/(main)/(dashboard)/coe/results/components/show-more-rows";
 import { SectionHead } from "@web/components/shared/overview";
 import { getCoeResults } from "@web/queries/coe";
@@ -29,7 +29,7 @@ export async function PremiumsByYear() {
   const years = summariseByYear(groupByExercise(await getCoeResults()));
   const newest = years[0]?.year;
   const oldest = years.at(-1)?.year;
-  const shown = 6;
+  const shown = 10;
   const summary = summariseYears(years);
 
   const rows = years.map(({ year, categories }) => (

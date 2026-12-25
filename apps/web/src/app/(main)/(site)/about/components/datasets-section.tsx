@@ -29,7 +29,7 @@ const datasets: Dataset[] = [
   },
   {
     description:
-      "Every bidding exercise across Categories A to E, with quota and bids received.",
+      "Every bidding exercise across Categories A to E since January 2010, with yearly averages and record highs.",
     href: "/coe/results",
     icon: DollarSign,
     title: "COE premiums",

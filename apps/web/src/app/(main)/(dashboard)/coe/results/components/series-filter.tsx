@@ -9,22 +9,24 @@ import posthog from "posthog-js";
 import { useTransition } from "react";
 
 /**
- * One chart colour per category, in the order LTA lists them. Index-based
- * rather than hand-picked, per the colour rules in `apps/web/AGENTS.md`.
+ * One chart colour per category. A and B are the pair shown first, so they
+ * take the home page's two shades: `--chart-1` and `--chart-2` are too close
+ * to tell two long lines apart.
  */
-export const CATEGORY_COLOURS: Record<COECategory, string> = Object.fromEntries(
-  COE_CATEGORIES.map((category, index) => [
-    category,
-    `var(--chart-${index + 1})`,
-  ]),
-) as Record<COECategory, string>;
+export const CATEGORY_COLOURS: Record<COECategory, string> = {
+  "Category A": "var(--chart-1)",
+  "Category B": "var(--chart-4)",
+  "Category C": "var(--chart-3)",
+  "Category D": "var(--chart-2)",
+  "Category E": "var(--chart-5)",
+};
 
 /**
  * The Categories checklist in the sidebar, which adds and removes series from
  * the premium trend. At least one stays on.
  *
- * Writes to the URL with `shallow: false` so the chart stays server-rendered —
- * the premiums never reach the client bundle, only the series that are on.
+ * Writes to the URL with `shallow: false`, so the server sends only the series
+ * that are on to the chart.
  */
 export function SeriesFilter() {
   const [isPending, startTransition] = useTransition();

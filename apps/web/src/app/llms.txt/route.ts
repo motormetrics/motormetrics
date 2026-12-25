@@ -122,7 +122,7 @@ Singapore's public EV charger network, from LTA DataMall's EV Charging Points fe
 
 ## COE Bidding Results
 
-- [Historical Results](${SITE_URL}/coe/results): Complete bidding history
+- [COE Price History](${SITE_URL}/coe/results): Every bidding result for Cat A to E since January 2010, with 10-year charts, yearly averages and record highs
 - [PQP Rates](${SITE_URL}/coe/pqp): Prevailing Quota Premium rates
 
 ## Recent Blog Posts
@@ -160,7 +160,7 @@ ${recentPosts.map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})`).
 - [PARF Guide](${SITE_URL}/learn/parf): PARF rebate calculation and Budget 2026 changes
 - [ARF Guide](${SITE_URL}/learn/arf): Additional Registration Fee 5-tier structure (Feb 2023)
 - [OMV Guide](${SITE_URL}/learn/omv): Open Market Value — how Singapore Customs assesses your car
-- [PQP Guide](${SITE_URL}/learn/pqp): Prevailing Quota Premium — COE renewal costs explained
+- [COE Renewal Guide](${SITE_URL}/learn/pqp): What you pay (PQP), 5-year and 10-year terms, when to renew, late fees and what changes after renewal
 
 ## Optional
 

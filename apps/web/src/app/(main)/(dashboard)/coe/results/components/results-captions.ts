@@ -5,7 +5,6 @@ import {
   type CoeExercise,
   formatExercise,
   formatMonth,
-  successRate,
 } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
 import type { COECategory } from "@web/types";
 
@@ -46,48 +45,84 @@ export function demandLead(latest: CoeExercise): string | undefined {
 }
 
 /**
- * The caption over the premium chart, for the categories plotted, e.g. "Of
- * the categories shown, Category C rose 28.8% over the last 26 exercises, to
- * $92,144, and Category B fell 3.2%."
+ * The caption over the premium chart. Categories A and B read in dollars
+ * whenever both are plotted, as do any one or two categories, e.g. "Since January 2017, Category A went from $52,301 to $115,001 and
+ * Category B from $54,000 to $90,001." More name only the largest and smallest
+ * changes, e.g. "Since January 2017, of the categories shown, Category C rose
+ * 28.8% to $92,144 and Category B fell 3.2% to $90,001."
  */
 export function chartCaption(
   exercises: CoeExercise[],
   plotted: COECategory[],
 ): string | undefined {
-  const moves = plotted
-    .flatMap((category) => {
-      const first = exercises.find((exercise) => exercise.results[category])
-        ?.results[category]?.premium;
-      const last = exercises.at(-1)?.results[category]?.premium;
-      return first && last
-        ? [{ category, change: (last - first) / first, last }]
-        : [];
-    })
-    .sort((first, second) => second.change - first.change);
-  const top = moves[0];
-  const bottom = moves.at(-1);
-  if (!top || !bottom) {
+  const cars: COECategory[] = ["Category A", "Category B"];
+  const named = cars.every((category) => plotted.includes(category))
+    ? cars
+    : plotted;
+  const moves = named.flatMap((category) => {
+    const first = exercises.find((exercise) => exercise.results[category])
+      ?.results[category]?.premium;
+    const last = exercises.at(-1)?.results[category]?.premium;
+    return first && last
+      ? [{ category, change: (last - first) / first, first, last }]
+      : [];
+  });
+  const start = exercises[0];
+  if (!start || exercises.length < 2 || moves.length === 0) {
     return undefined;
   }
 
-  const verb = (change: number) =>
-    `${change >= 0 ? "rose" : "fell"} ${Math.abs(change * 100).toFixed(1)}%`;
-  const span = `over the last ${exercises.length} exercises, to ${formatCurrency(top.last)}`;
+  const since = `Since ${formatMonth(start.month)}, `;
+  if (moves.length <= 2) {
+    const [lead, other] = moves.map(
+      ({ category, first, last }, index) =>
+        `${category} ${index === 0 ? "went " : ""}from ${formatCurrency(first)} to ${formatCurrency(last)}`,
+    );
+    return `${since}${lead}${other ? ` and ${other}` : ""}.`;
+  }
 
-  return moves.length === 1
-    ? `${top.category} ${verb(top.change)} ${span}.`
-    : `Of the categories shown, ${top.category} ${verb(top.change)} ${span}, and ${bottom.category} ${verb(bottom.change)}.`;
+  const ranked = [...moves].sort(
+    (first, second) => second.change - first.change,
+  );
+  const [top, bottom] = [ranked[0], ranked[ranked.length - 1]].map(
+    ({ category, change, last }) =>
+      `${category} ${change >= 0 ? "rose" : "fell"} ${Math.abs(change * 100).toFixed(1)}% to ${formatCurrency(last)}`,
+  );
+  return `${since}of the categories shown, ${top} and ${bottom}.`;
 }
+
+const COUNT_WORDS = ["None", "One", "Two", "Three", "Four", "All"];
+
+/** "Category A peaked at $139,001 (November 2026)". */
+const peakOf = (
+  exercises: CoeExercise[],
+  category: COECategory,
+): string | undefined => {
+  const peak = exercises.reduce<CoeExercise | undefined>(
+    (best, exercise) =>
+      (exercise.results[category]?.premium ?? 0) >
+      (best?.results[category]?.premium ?? 0)
+        ? exercise
+        : best,
+    undefined,
+  );
+  const premium = peak?.results[category]?.premium;
+  return peak && premium
+    ? `${category} peaked at ${formatCurrency(premium)} (${formatMonth(peak.month)})`
+    : undefined;
+};
 
 /**
  * The caption over the results table, e.g. "All five categories closed lower
- * in the second bidding of September 2026 than the exercise before; Category A
- * peaked at $133,009 in the first bidding, September 2026."
+ * in the second bidding of September 2026 than the exercise before. Since
+ * January 2017, Category A peaked at $139,001 (November 2026) and Category B
+ * peaked at $150,001 (October 2023)."
  */
 export function exercisesCaption(exercises: CoeExercise[]): string | undefined {
+  const start = exercises[0];
   const latest = exercises.at(-1);
   const previous = exercises.at(-2);
-  if (!latest || !previous) {
+  if (!start || !latest || !previous) {
     return undefined;
   }
 
@@ -96,20 +131,16 @@ export function exercisesCaption(exercises: CoeExercise[]): string | undefined {
     const before = previous.results[category]?.premium;
     return now !== undefined && before !== undefined && now < before;
   }).length;
-  const peak = exercises.reduce<CoeExercise | undefined>(
-    (best, exercise) =>
-      (exercise.results["Category A"]?.premium ?? 0) >
-      (best?.results["Category A"]?.premium ?? 0)
-        ? exercise
-        : best,
-    undefined,
-  );
-  const lower = `${fell === COE_CATEGORIES.length ? "All five categories" : `${fell} of the five categories`} closed lower in ${exerciseOf(latest)} than the exercise before`;
-  const peakPremium = peak?.results["Category A"]?.premium;
+  const count = `${COUNT_WORDS[fell]}${fell === COE_CATEGORIES.length ? "" : " of the"} five categories`;
+  const lower = `${count} closed lower in ${exerciseOf(latest)} than the exercise before.`;
+  const peaks = [
+    peakOf(exercises, "Category A"),
+    peakOf(exercises, "Category B"),
+  ].filter((peak) => peak !== undefined);
 
-  return peak && peakPremium
-    ? `${lower}; Category A peaked at ${formatCurrency(peakPremium)} in the ${formatExercise(peak).charAt(0).toLowerCase()}${formatExercise(peak).slice(1)}.`
-    : `${lower}.`;
+  return peaks.length > 0
+    ? `${lower} Since ${formatMonth(start.month)}, ${peaks.join(" and ")}.`
+    : lower;
 }
 
 /**
@@ -142,38 +173,4 @@ export function recordsCaption(
       : `; ${listCategories(recent)} set ${recent.length === 1 ? "its record" : "their records"} in ${latestYear}`;
 
   return `${top.category} holds the highest premium on record, ${formatCurrency(top.premium)} in the ${formatExercise(top.exercise).charAt(0).toLowerCase()}${formatExercise(top.exercise).slice(1)}${recentNote}.`;
-}
-
-/**
- * The caption over quota and demand, e.g. "Categories C and E had the lowest
- * success rate, 59% of bids; Category D the highest, 82%."
- */
-export function quotaCaption(latest: CoeExercise): string | undefined {
-  const rates = COE_CATEGORIES.flatMap((category) => {
-    const figures = latest.results[category];
-    return figures?.bidsReceived
-      ? [
-          {
-            category,
-            rate: Math.round(
-              successRate(figures.bidsSuccess, figures.bidsReceived),
-            ),
-          },
-        ]
-      : [];
-  });
-  if (rates.length < 2) {
-    return undefined;
-  }
-
-  const low = Math.min(...rates.map(({ rate }) => rate));
-  const high = Math.max(...rates.map(({ rate }) => rate));
-  const lows = rates
-    .filter(({ rate }) => rate === low)
-    .map(({ category }) => category);
-  const highs = rates
-    .filter(({ rate }) => rate === high)
-    .map(({ category }) => category);
-
-  return `${listCategories(lows)} had the lowest success rate, ${low}% of bids; ${listCategories(highs)} the highest, ${high}%.`;
 }

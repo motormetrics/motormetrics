@@ -17,18 +17,28 @@ import { axisTicks } from "@web/app/(main)/(dashboard)/components/overview-serie
 import { LegendItem } from "@web/components/shared/legend-item";
 import { SourceNote } from "@web/components/shared/overview";
 import type { COECategory } from "@web/types";
+import type { Period } from "@web/types/coe";
 import { formatMonthShortName } from "@web/utils/dates/format-month";
+
+/** Months between x ticks: each January once a period spans several years. */
+const TICK_MONTHS: Record<Period, number> = {
+  "12m": 2,
+  "5y": 12,
+  "10y": 12,
+  ytd: 2,
+  all: 24,
+};
 
 /** The categories switched on, in LTA's order. */
 const plottedOf = (selected: string[]) =>
   COE_CATEGORIES.filter((category) => selected.includes(category));
 
-/** One swatch class per category, in the order of `CATEGORY_COLOURS`. */
+/** One swatch class per category, matching `CATEGORY_COLOURS`. */
 const LEGEND_CLASSES: Record<COECategory, string> = {
   "Category A": "bg-chart-1",
-  "Category B": "bg-chart-2",
+  "Category B": "bg-chart-4",
   "Category C": "bg-chart-3",
-  "Category D": "bg-chart-4",
+  "Category D": "bg-chart-2",
   "Category E": "bg-chart-5",
 };
 
@@ -61,7 +71,7 @@ export async function ResultsChartCaption({ searchParams }: RegionProps) {
  * with the source line, whose gridline step follows the plotted series.
  */
 export async function ResultsChartPanel({ searchParams }: RegionProps) {
-  const { exercises, selected } = await loadExercises(searchParams);
+  const { exercises, period, selected } = await loadExercises(searchParams);
 
   const plotted = plottedOf(selected);
 
@@ -92,13 +102,18 @@ export async function ResultsChartPanel({ searchParams }: RegionProps) {
 
   return (
     <>
-      <ResultsChart categories={plotted} data={chartData} ticks={ticks} />
+      <ResultsChart
+        categories={plotted}
+        data={chartData}
+        tickMonths={TICK_MONTHS[period]}
+        ticks={ticks}
+      />
       <SourceNote>
         Source: LTA via DataMall · Quota premium at the close of each exercise
         {first && latest
           ? `, ${formatMonth(first.month)} to ${formatMonth(latest.month)}`
           : ""}
-        . Y-axis does not start at zero
+        . Y-axis {ticks[0] === 0 ? "starts" : "does not start"} at zero
         {step ? `; gridlines every ${formatCurrency(step)}.` : "."} Category D
         premiums sit an order of magnitude below the car categories, so adding
         it flattens the other lines. Hover or tap for values.

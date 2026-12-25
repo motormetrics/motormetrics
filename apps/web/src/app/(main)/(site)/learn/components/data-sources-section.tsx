@@ -29,10 +29,11 @@ const FACTS: { detail: ReactNode; title: string }[] = [
   {
     detail: (
       <>
-        Car registrations, COE bidding results, deregistrations, vehicle
-        population and PQP rates, from{" "}
-        <strong className="font-bold">January 2015</strong> to the present, at
-        monthly granularity.
+        Monthly COE results and PQP rates from{" "}
+        <strong className="font-bold">2010</strong>, deregistrations from{" "}
+        <strong className="font-bold">2014</strong> and car registrations from{" "}
+        <strong className="font-bold">2016</strong>, and the vehicle population
+        each year from <strong className="font-bold">2006</strong>.
       </>
     ),
     title: "Coverage",

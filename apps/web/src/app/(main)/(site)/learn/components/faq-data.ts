@@ -105,7 +105,7 @@ export const FAQ_SECTIONS: FAQSectionData[] = [
       {
         question: "How can I access historical data?",
         answer:
-          "Historical data is available through our website's month selector feature on various pages. You can also access our API endpoints for programmatic access to historical car registration and COE data dating back to 2020.",
+          "Historical data is available through our website's month selector feature on various pages. You can also access our API endpoints for programmatic access. COE results go back to January 2010 and car registrations to January 2016.",
       },
     ],
   },
