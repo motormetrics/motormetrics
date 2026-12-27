@@ -22,6 +22,7 @@ import {
 const mockResult = (overrides?: Partial<UpdaterResult>): UpdaterResult => ({
   table: "ev_charging_points",
   recordsProcessed: 0,
+  periods: [],
   message: "",
   timestamp: new Date().toISOString(),
   ...overrides,

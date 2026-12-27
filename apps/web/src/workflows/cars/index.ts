@@ -2,14 +2,9 @@ import { redis } from "@motormetrics/utils/redis";
 import { LAST_UPDATED_CARS_KEY } from "@web/config/workflow";
 import { getCarsMonthlyRevalidationTags } from "@web/lib/cache-tags";
 import type { UpdaterResult } from "@web/lib/updater";
-import { getCarsLatestRecord } from "@web/queries/cars/latest-month";
 import { updateCars } from "@web/workflows/cars/steps/process-data";
 import { emitEvent } from "@web/workflows/shared";
 import { revalidateTag } from "next/cache";
-
-interface CarsWorkflowPayload {
-  month?: string;
-}
 
 interface CarsWorkflowResult {
   message: string;
@@ -19,9 +14,7 @@ interface CarsWorkflowResult {
  * Cars data workflow using Vercel WDK.
  * Processes car registration data and revalidates cache.
  */
-export async function carsWorkflow(
-  payload?: CarsWorkflowPayload,
-): Promise<CarsWorkflowResult> {
+export async function carsWorkflow(): Promise<CarsWorkflowResult> {
   "use workflow";
 
   await emitEvent({ type: "step:start", step: "processCarsData" });
@@ -36,17 +29,12 @@ export async function carsWorkflow(
     return { message: "No car records processed." };
   }
 
-  const month = payload?.month ?? (await getCarsLatestRegistrationMonth());
-  if (!month) {
-    return { message: "[CARS] No car records found" };
-  }
-
   await emitEvent({ type: "step:start", step: "revalidateCarsCache" });
-  await revalidateCarsCache(month);
+  await revalidateCarsCache(result.periods);
   await emitEvent({
     type: "cache:revalidated",
     step: "revalidateCarsCache",
-    data: { month },
+    data: { months: result.periods },
   });
 
   return {
@@ -66,17 +54,10 @@ async function processCarsData(): Promise<UpdaterResult> {
   return result;
 }
 
-async function getCarsLatestRegistrationMonth(): Promise<string | null> {
+async function revalidateCarsCache(months: string[]): Promise<void> {
   "use step";
 
-  const record = await getCarsLatestRecord();
-  return record?.month ?? null;
-}
-
-async function revalidateCarsCache(month: string): Promise<void> {
-  "use step";
-
-  const tags = getCarsMonthlyRevalidationTags(month);
+  const tags = new Set(months.flatMap(getCarsMonthlyRevalidationTags));
   for (const tag of tags) {
     revalidateTag(tag, "max");
   }

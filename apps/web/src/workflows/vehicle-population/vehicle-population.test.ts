@@ -53,6 +53,7 @@ describe("vehiclePopulationWorkflow", () => {
   it("should return early when no records are processed", async () => {
     vi.mocked(updateVehiclePopulation).mockResolvedValueOnce({
       recordsProcessed: 0,
+      periods: [],
       table: "vehicle_population",
       message: "",
       timestamp: "",
@@ -67,6 +68,7 @@ describe("vehiclePopulationWorkflow", () => {
   it("should process data and revalidate cache on success", async () => {
     vi.mocked(updateVehiclePopulation).mockResolvedValueOnce({
       recordsProcessed: 10,
+      periods: ["2024"],
       table: "vehicle_population",
       message: "",
       timestamp: "",
@@ -91,6 +93,7 @@ describe("vehiclePopulationWorkflow", () => {
   it("should update redis timestamp when records are processed", async () => {
     vi.mocked(updateVehiclePopulation).mockResolvedValueOnce({
       recordsProcessed: 5,
+      periods: ["2024"],
       table: "vehicle_population",
       message: "",
       timestamp: "",

@@ -23,13 +23,14 @@ sequenceDiagram
     Workflow->>+LTA: Download cars CSV file
     LTA-->>-Workflow: Return ZIP file with CSV
     
-    Workflow->>Workflow: Validate file checksum
+    Workflow->>Workflow: Extract & parse CSV
+    Workflow->>Workflow: Transform data (clean make, vehicle type)
+    Workflow->>Workflow: Compare file with stored rows
     
-    alt File has changes (new checksum)
-        Workflow->>Workflow: Extract & parse CSV
-        Workflow->>Workflow: Transform data (clean make, vehicle type)
-        Workflow->>+DB: Batch insert car records
-        DB-->>-Workflow: Insert confirmation
+    alt File differs from the table
+        Workflow->>Workflow: Check removal limits (a file past them fails the run, nothing is written)
+        Workflow->>+DB: Delete and insert the changed months of car records in one transaction
+        DB-->>-Workflow: Transaction committed
         Workflow->>+Redis: Update last_updated:cars timestamp
         Redis-->>-Workflow: Confirmation
         
@@ -45,7 +46,7 @@ sequenceDiagram
         Workflow->>+Social: Publish blog announcement
         Social-->>-Workflow: Publishing results
         
-    else File unchanged (same checksum)
+    else File matches the table
         Workflow->>Workflow: Skip processing
     end
     
@@ -66,13 +67,14 @@ sequenceDiagram
     Workflow->>+LTA: Download COE CSV file
     LTA-->>-Workflow: Return ZIP file with CSV
     
-    Workflow->>Workflow: Validate file checksum
+    Workflow->>Workflow: Extract & parse CSV
+    Workflow->>Workflow: Transform COE data
+    Workflow->>Workflow: Compare file with stored rows
     
-    alt File has changes (new checksum)
-        Workflow->>Workflow: Extract & parse CSV
-        Workflow->>Workflow: Transform COE data
-        Workflow->>+DB: Batch insert COE records
-        DB-->>-Workflow: Insert confirmation
+    alt File differs from the table
+        Workflow->>Workflow: Check removal limits (a file past them fails the run, nothing is written)
+        Workflow->>+DB: Delete and insert the changed months of COE records in one transaction
+        DB-->>-Workflow: Transaction committed
         Workflow->>+Redis: Update last_updated:coe timestamp
         Redis-->>-Workflow: Confirmation
         
@@ -90,7 +92,7 @@ sequenceDiagram
             Social-->>-Workflow: Publishing results
         end
         
-    else File unchanged (same checksum)
+    else File matches the table
         Workflow->>Workflow: Skip processing
     end
     
@@ -111,19 +113,20 @@ sequenceDiagram
     Workflow->>+LTA: Download deregistrations CSV file
     LTA-->>-Workflow: Return ZIP file with CSV
 
-    Workflow->>Workflow: Validate file checksum
+    Workflow->>Workflow: Extract & parse CSV
+    Workflow->>Workflow: Transform deregistration data
+    Workflow->>Workflow: Compare file with stored rows
 
-    alt File has changes (new checksum)
-        Workflow->>Workflow: Extract & parse CSV
-        Workflow->>Workflow: Transform deregistration data
-        Workflow->>+DB: Batch insert deregistration records
-        DB-->>-Workflow: Insert confirmation
+    alt File differs from the table
+        Workflow->>Workflow: Check removal limits (a file past them fails the run, nothing is written)
+        Workflow->>+DB: Delete and insert the changed months of deregistration records in one transaction
+        DB-->>-Workflow: Transaction committed
         Workflow->>+Redis: Update last_updated:deregistrations timestamp
         Redis-->>-Workflow: Confirmation
         Workflow->>+Redis: Invalidate deregistrations cache tags
         Redis-->>-Workflow: Cache invalidated
 
-    else File unchanged (same checksum)
+    else File matches the table
         Workflow->>Workflow: Skip processing
     end
 

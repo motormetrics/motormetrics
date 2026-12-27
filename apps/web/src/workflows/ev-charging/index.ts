@@ -11,8 +11,7 @@ export const LAST_UPDATED_EV_CHARGING_KEY = "last_updated:ev-charging";
  * EV charging points workflow using Vercel WDK.
  *
  * Ingests LTA DataMall's quarterly public charging point registry. The source
- * is quarterly, so most runs are no-ops short-circuited by the updater's
- * checksum cache.
+ * is quarterly, so most runs find every charging point in the table already.
  */
 export async function evChargingWorkflow(): Promise<{ message: string }> {
   "use workflow";

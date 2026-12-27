@@ -35,18 +35,14 @@ vi.mock("@web/workflows/deregistrations/steps/process-data", () => ({
   updateDeregistration: vi.fn(),
 }));
 
-vi.mock("@web/queries/deregistrations/latest-month", () => ({
-  getDeregistrationsLatestMonth: vi.fn(),
-}));
-
 vi.mock("next/cache", () => ({
   revalidateTag: vi.fn(),
 }));
 
 import { redis } from "@motormetrics/utils/redis";
-import { getDeregistrationsLatestMonth } from "@web/queries/deregistrations/latest-month";
 import { deregistrationsWorkflow } from "@web/workflows/deregistrations";
 import { updateDeregistration } from "@web/workflows/deregistrations/steps/process-data";
+import { revalidateTag } from "next/cache";
 
 describe("deregistrationsWorkflow", () => {
   beforeEach(() => {
@@ -58,45 +54,49 @@ describe("deregistrationsWorkflow", () => {
   it("should return early when no records are processed", async () => {
     vi.mocked(updateDeregistration).mockResolvedValueOnce({
       recordsProcessed: 0,
+      periods: [],
       table: "deregistrations",
       message: "",
       timestamp: "",
     });
 
-    const result = await deregistrationsWorkflow({});
+    const result = await deregistrationsWorkflow();
 
     expect(result.message).toBe("No deregistration records processed.");
-    expect(getDeregistrationsLatestMonth).not.toHaveBeenCalled();
+    expect(revalidateTag).not.toHaveBeenCalled();
   });
 
-  it("should return message when no deregistration data found", async () => {
+  it("should revalidate every changed month's tags", async () => {
     vi.mocked(updateDeregistration).mockResolvedValueOnce({
       recordsProcessed: 5,
+      periods: ["2024-01", "2024-02"],
       table: "deregistrations",
       message: "",
       timestamp: "",
     });
-    vi.mocked(getDeregistrationsLatestMonth).mockResolvedValueOnce({
-      month: null as unknown as string,
-    });
 
-    const result = await deregistrationsWorkflow({});
+    await deregistrationsWorkflow();
 
-    expect(result.message).toBe("No deregistration data found.");
+    expect(revalidateTag).toHaveBeenCalledWith(
+      "deregistrations:month:2024-01",
+      "max",
+    );
+    expect(revalidateTag).toHaveBeenCalledWith(
+      "deregistrations:month:2024-02",
+      "max",
+    );
   });
 
   it("should update redis timestamp when records are processed", async () => {
     vi.mocked(updateDeregistration).mockResolvedValueOnce({
       recordsProcessed: 5,
+      periods: ["2024-01", "2024-02"],
       table: "deregistrations",
       message: "",
       timestamp: "",
     });
-    vi.mocked(getDeregistrationsLatestMonth).mockResolvedValueOnce({
-      month: "2024-02",
-    });
 
-    await deregistrationsWorkflow({});
+    await deregistrationsWorkflow();
 
     expect(redis.set).toHaveBeenCalledWith(
       "last_updated:deregistrations",

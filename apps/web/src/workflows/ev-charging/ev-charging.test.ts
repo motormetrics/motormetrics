@@ -43,6 +43,7 @@ describe("evChargingWorkflow", () => {
   it("should return early without revalidating when no records are processed", async () => {
     vi.mocked(updateEvChargingPoints).mockResolvedValueOnce({
       recordsProcessed: 0,
+      periods: [],
       table: "ev_charging_points",
       message: "",
       timestamp: "",
@@ -58,6 +59,7 @@ describe("evChargingWorkflow", () => {
   it("should update redis timestamp and revalidate cache when records are processed", async () => {
     vi.mocked(updateEvChargingPoints).mockResolvedValueOnce({
       recordsProcessed: 42,
+      periods: [],
       table: "ev_charging_points",
       message: "",
       timestamp: "",

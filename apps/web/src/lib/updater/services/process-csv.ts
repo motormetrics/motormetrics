@@ -17,6 +17,23 @@ export interface CSVTransformOptions<T> {
   dynamicTyping?: boolean;
 }
 
+/**
+ * Reads a count as LTA writes it: "1,146", or blank or "-" for none. Throws on
+ * anything else rather than importing a wrong figure.
+ */
+export const parseCount = (value: string): number => {
+  const text = value.trim().replaceAll(",", "");
+  if (text === "" || text === "-") {
+    return 0;
+  }
+
+  const parsed = Number(text);
+  if (!Number.isInteger(parsed)) {
+    throw new Error(`Expected a count, got "${value}"`);
+  }
+  return parsed;
+};
+
 export async function processCsv<T>(
   filePath: string,
   options: CSVTransformOptions<T> = {},
@@ -51,7 +68,15 @@ export async function processCsv<T>(
     },
   };
 
-  const { data } = Papa.parse<T>(fileContent, parseConfig);
+  const { data, errors } = Papa.parse<T>(fileContent, parseConfig);
+
+  // An unquoted "1,146" splits into two fields and would import as 1.
+  const [firstError] = errors;
+  if (firstError) {
+    throw new Error(
+      `Malformed CSV ${filePath}, row ${firstError.row}: ${firstError.message}`,
+    );
+  }
 
   return data;
 }

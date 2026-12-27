@@ -1,14 +1,9 @@
 import { redis } from "@motormetrics/utils/redis";
 import { getCoeRevalidationMonthlyRevalidationTags } from "@web/lib/cache-tags/coe-revalidation";
 import type { UpdaterResult } from "@web/lib/updater";
-import { getCoeRevalidationLatestMonth } from "@web/queries/coe-revalidation/latest-month";
 import { updateCoeRevalidation } from "@web/workflows/coe-revalidation/steps/process-data";
 import { emitEvent } from "@web/workflows/shared";
 import { revalidateTag } from "next/cache";
-
-interface CoeRevalidationWorkflowPayload {
-  month?: string;
-}
 
 interface CoeRevalidationWorkflowResult {
   message: string;
@@ -18,9 +13,7 @@ interface CoeRevalidationWorkflowResult {
  * COE revalidation data workflow using Vercel WDK.
  * Processes monthly COE renewal counts and revalidates cache.
  */
-export async function coeRevalidationWorkflow(
-  payload?: CoeRevalidationWorkflowPayload,
-): Promise<CoeRevalidationWorkflowResult> {
+export async function coeRevalidationWorkflow(): Promise<CoeRevalidationWorkflowResult> {
   "use workflow";
 
   await emitEvent({ type: "step:start", step: "processCoeRevalidationData" });
@@ -35,20 +28,15 @@ export async function coeRevalidationWorkflow(
     return { message: "No COE revalidation records processed." };
   }
 
-  const latestMonth = payload?.month ?? (await getLatestCoeRevalidationMonth());
-  if (!latestMonth) {
-    return { message: "No COE revalidation data found." };
-  }
-
   await emitEvent({
     type: "step:start",
     step: "revalidateCoeRevalidationCache",
   });
-  await revalidateCoeRevalidationCache(latestMonth);
+  await revalidateCoeRevalidationCache(result.periods);
   await emitEvent({
     type: "cache:revalidated",
     step: "revalidateCoeRevalidationCache",
-    data: { month: latestMonth },
+    data: { months: result.periods },
   });
 
   return {
@@ -69,17 +57,12 @@ async function processCoeRevalidationData(): Promise<UpdaterResult> {
   return result;
 }
 
-async function getLatestCoeRevalidationMonth(): Promise<string | null> {
+async function revalidateCoeRevalidationCache(months: string[]): Promise<void> {
   "use step";
 
-  const { month } = await getCoeRevalidationLatestMonth();
-  return month ?? null;
-}
-
-async function revalidateCoeRevalidationCache(month: string): Promise<void> {
-  "use step";
-
-  const tags = getCoeRevalidationMonthlyRevalidationTags(month);
+  const tags = new Set(
+    months.flatMap(getCoeRevalidationMonthlyRevalidationTags),
+  );
   for (const tag of tags) {
     revalidateTag(tag, "max");
   }

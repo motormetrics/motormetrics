@@ -4,13 +4,9 @@ import { getCoeMonthlyRevalidationTags } from "@web/lib/cache-tags";
 import type { UpdaterResult } from "@web/lib/updater";
 import { getCOELatestRecord } from "@web/queries/coe/latest-month";
 import { evictInterimResults } from "@web/workflows/coe/steps/evict-interim-results";
-import { updateCoe } from "@web/workflows/coe/steps/process-data";
+import { updateCoe, updatePqp } from "@web/workflows/coe/steps/process-data";
 import { emitEvent } from "@web/workflows/shared";
 import { revalidateTag } from "next/cache";
-
-interface CoeWorkflowPayload {
-  month?: string;
-}
 
 interface CoeWorkflowResult {
   message: string;
@@ -20,9 +16,7 @@ interface CoeWorkflowResult {
  * COE data workflow using Vercel WDK.
  * Processes COE bidding data and revalidates cache.
  */
-export async function coeWorkflow(
-  payload?: CoeWorkflowPayload,
-): Promise<CoeWorkflowResult> {
+export async function coeWorkflow(): Promise<CoeWorkflowResult> {
   "use workflow";
 
   await emitEvent({ type: "step:start", step: "processCoeData" });
@@ -44,26 +38,43 @@ export async function coeWorkflow(
     data: { recordsEvicted: evicted },
   });
 
-  if (result.recordsProcessed === 0 && evicted === 0) {
+  // Evicted results belong to the latest month, whose CSV rows may have been
+  // added by an earlier run.
+  const latestMonth = evicted > 0 ? await getLatestCoeMonth() : null;
+  const coeMonths = [...result.periods, ...(latestMonth ? [latestMonth] : [])];
+  if (coeMonths.length > 0) {
+    await refreshCoePages(coeMonths);
+  }
+
+  // Last, so a fault in the PQP file cannot hold back the bidding results.
+  await emitEvent({ type: "step:start", step: "processPqpData" });
+  const pqpResult = await processPqpData();
+  await emitEvent({
+    type: "data:processed",
+    step: "processPqpData",
+    data: { recordsProcessed: pqpResult.recordsProcessed },
+  });
+  if (pqpResult.periods.length > 0) {
+    await refreshCoePages(pqpResult.periods);
+  }
+
+  if (coeMonths.length === 0 && pqpResult.periods.length === 0) {
     return { message: "No COE records processed." };
   }
-
-  const month = payload?.month ?? (await getLatestCoeMonth());
-  if (!month) {
-    return { message: "[COE] No COE records found" };
-  }
-
-  await emitEvent({ type: "step:start", step: "revalidateCoeCache" });
-  await revalidateCoeCache(month);
-  await emitEvent({
-    type: "cache:revalidated",
-    step: "revalidateCoeCache",
-    data: { month },
-  });
 
   return {
     message: "[COE] Data processed and cache revalidated successfully",
   };
+}
+
+async function refreshCoePages(months: string[]): Promise<void> {
+  await emitEvent({ type: "step:start", step: "revalidateCoeCache" });
+  await revalidateCoeCache(months);
+  await emitEvent({
+    type: "cache:revalidated",
+    step: "revalidateCoeCache",
+    data: { months },
+  });
 }
 
 async function processCoeData(): Promise<UpdaterResult> {
@@ -77,6 +88,19 @@ async function processCoeData(): Promise<UpdaterResult> {
 
   return result;
 }
+
+async function processPqpData(): Promise<UpdaterResult> {
+  "use step";
+
+  const result = await updatePqp();
+
+  if (result.recordsProcessed > 0) {
+    await redis.set(LAST_UPDATED_COE_KEY, Date.now());
+  }
+
+  return result;
+}
+
 async function evictInterimCoeResults(): Promise<number> {
   "use step";
 
@@ -90,10 +114,10 @@ async function getLatestCoeMonth(): Promise<string | null> {
   return record?.month ?? null;
 }
 
-async function revalidateCoeCache(month: string): Promise<void> {
+async function revalidateCoeCache(months: string[]): Promise<void> {
   "use step";
 
-  const tags = getCoeMonthlyRevalidationTags(month);
+  const tags = new Set(months.flatMap(getCoeMonthlyRevalidationTags));
   for (const tag of tags) {
     revalidateTag(tag, "max");
   }

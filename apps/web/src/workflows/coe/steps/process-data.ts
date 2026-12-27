@@ -1,31 +1,41 @@
 import { coe, pqp } from "@motormetrics/database/schema";
 import type { COE, PQP } from "@motormetrics/types";
 import { LTA_DATAMALL_BASE_URL } from "@web/config/workflow";
-import { update } from "@web/lib/updater";
+import { type UpdaterResult, update } from "@web/lib/updater";
 import { fetchAndExtractZip } from "@web/lib/updater/services/download-file";
+import { parseCount } from "@web/lib/updater/services/process-csv";
 
-export async function updateCoe() {
-  const filename = "COE Bidding Results.zip";
-  const url = `${LTA_DATAMALL_BASE_URL}/${filename}`;
+const COE_URL = `${LTA_DATAMALL_BASE_URL}/COE Bidding Results.zip`;
 
-  const parseNumericString = (value: string) =>
-    Number.parseInt(value.replace(/,/g, ""), 10);
+/** Unlike a count, a blank here is a fault: it would import as a $0 premium. */
+const parseFigure = (value: string): number => {
+  if (!/\d/.test(value)) {
+    throw new Error(`Expected a figure, got "${value}"`);
+  }
+  return parseCount(value);
+};
 
-  // Download and extract ZIP once for both tables
-  const extractedFiles = await fetchAndExtractZip(url);
-  const coeCsvPath = extractedFiles.get("M11-coe_results.csv");
-  const pqpCsvPath = extractedFiles.get("M11-coe_results_pqp.csv");
-
-  if (!coeCsvPath || !pqpCsvPath) {
+/**
+ * Extracts one CSV from the COE ZIP, which holds both results and PQP. Each
+ * runs in its own workflow step, and steps do not share a disk, so each
+ * downloads the ZIP itself.
+ */
+async function extractCsv(filename: string): Promise<string> {
+  const extractedFiles = await fetchAndExtractZip(COE_URL);
+  const csvPath = extractedFiles.get(filename);
+  if (!csvPath) {
     throw new Error(
-      `Expected CSV files not found in ZIP. Found: ${[...extractedFiles.keys()].join(", ")}`,
+      `Expected ${filename} in ZIP. Found: ${[...extractedFiles.keys()].join(", ")}`,
     );
   }
+  return csvPath;
+}
 
-  // Update COE bidding results
-  const coeResult = await update<COE>({
+export async function updateCoe(): Promise<UpdaterResult> {
+  return update<COE>({
     table: coe,
-    filePath: coeCsvPath,
+    period: "month",
+    filePath: await extractCsv("M11-coe_results.csv"),
     csvTransformOptions: {
       columnMapping: {
         bidding_no: "biddingNo",
@@ -34,29 +44,27 @@ export async function updateCoe() {
         bids_received: "bidsReceived",
       },
       fields: {
-        quota: parseNumericString,
-        bidsSuccess: parseNumericString,
-        bidsReceived: parseNumericString,
-        premium: parseNumericString,
+        quota: parseFigure,
+        bidsSuccess: parseFigure,
+        bidsReceived: parseFigure,
+        premium: parseFigure,
       },
     },
   });
-  console.log("[COE]", coeResult);
+}
 
-  // Update COE PQP (Prevailing Quota Premium)
-  const pqpResult = await update<PQP>({
+export async function updatePqp(): Promise<UpdaterResult> {
+  return update<PQP>({
     table: pqp,
-    filePath: pqpCsvPath,
+    period: "month",
+    filePath: await extractCsv("M11-coe_results_pqp.csv"),
     csvTransformOptions: {
       columnMapping: {
         vehicle_class: "vehicleClass",
       },
       fields: {
-        pqp: parseNumericString,
+        pqp: parseFigure,
       },
     },
   });
-  console.log("[COE PQP]", pqpResult);
-
-  return coeResult;
 }
