@@ -111,6 +111,12 @@ See `readme-updates` and `mermaid-diagrams` skills for documentation workflows.
 
 ## Issue Tracking
 
-Work is tracked as **GitHub issues** — there is no separate tracker. Do not add markdown TODO lists or
-introduce another tracker. Use the `github-issues` skill when creating or updating an issue; see
-**GitHub Operations** above for tool preferences.
+Work is tracked in **MotorMetrics planning**, a private claude.ai artifact with its own database. Find it by title
+with the claude-artifacts `list_artifacts` tool, then read and write items with the `db_*` tools. Each item is one
+document in the `issues` collection: `mm-<number>` was a GitHub issue here, `plan-<number>` came from the private
+planning repo, and `new-<number>` was added in the tracker. Milestones are in `meta/config`.
+
+GitHub issues are only for bug reports from the public. Do not open one for planned work, and do not add markdown
+TODO lists or introduce another tracker. Merging a pull request does not close a tracker item, so update its status
+(`open`, `doing`, `parked`, `done` or `dropped`) by hand. This repo is public: keep strategy and unfixed security
+findings in the tracker.
