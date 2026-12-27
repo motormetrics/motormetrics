@@ -306,7 +306,6 @@ export const ADMIN_SIDEBAR_GROUPS: readonly SidebarGroup[] = [
     icon: Settings,
     items: [
       { title: "General", url: "/admin/settings" },
-      { title: "Maintenance", url: "/admin/settings/maintenance" },
     ],
   },
 ];

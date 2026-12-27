@@ -1,6 +1,6 @@
 # MotorMetrics MCP
 
-A Model Context Protocol server for MotorMetrics blog and maintenance management. It exposes tools over stdio for MCP-compatible clients and calls the web application's REST routes.
+A Model Context Protocol server for managing the MotorMetrics blog. It exposes tools over stdio for MCP-compatible clients and calls the web application's REST routes.
 
 ## Tools
 
@@ -11,8 +11,6 @@ A Model Context Protocol server for MotorMetrics blog and maintenance management
 | `create_post` | Create a post; status defaults to draft |
 | `update_post` | Update a post by UUID |
 | `delete_post` | Permanently delete a post |
-| `get_maintenance_status` | Read the current maintenance status |
-| `update_maintenance_status` | Enable or disable maintenance mode with an optional message |
 
 Create and update tools require `title` and `content`; optional fields include excerpt, tags, highlights, month, data type and status. The update tool also requires an `id` and currently defaults status to `draft` when omitted. `list_posts` accepts a limit up to 100, with a default of 50.
 

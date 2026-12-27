@@ -1,6 +1,6 @@
 import { Button, Card, Chip } from "@heroui/react";
 import { WorkflowMonitor } from "@web/app/admin/components/workflow-monitor";
-import { Database, RefreshCw, Server, Settings, Wrench } from "lucide-react";
+import { Database, RefreshCw, Server, Settings } from "lucide-react";
 import Link from "next/link";
 
 const Dashboard = () => {
@@ -25,19 +25,6 @@ const Dashboard = () => {
             <p className="mt-2 text-muted text-xs">
               All systems running normally
             </p>
-          </Card.Content>
-        </Card>
-
-        <Card>
-          <Card.Header className="flex flex-row items-center justify-between pb-2">
-            <Card.Title>Maintenance Mode</Card.Title>
-            <Wrench className="size-4 text-muted" />
-          </Card.Header>
-          <Card.Content>
-            <div className="flex items-center gap-2">
-              <Chip>Inactive</Chip>
-            </div>
-            <p className="mt-2 text-muted text-xs">Services running normally</p>
           </Card.Content>
         </Card>
 
@@ -94,21 +81,6 @@ const Dashboard = () => {
                 <div className="text-muted text-xs">View application logs</div>
               </div>
             </Button>
-
-            <Link href="/settings/maintenance">
-              <Button
-                variant="outline"
-                className="flex h-20 w-full flex-col gap-2"
-              >
-                <Wrench className="size-6" />
-                <div className="text-center">
-                  <div className="font-medium">Maintenance Mode</div>
-                  <div className="text-muted text-xs">
-                    Configure maintenance settings
-                  </div>
-                </div>
-              </Button>
-            </Link>
 
             <Link href="/settings">
               <Button

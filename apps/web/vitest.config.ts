@@ -83,7 +83,6 @@ export default defineConfig({
 
         // Infrastructure/setup files (external service integration)
         "src/instrumentation.ts",
-        "src/app/(main)/(site)/maintenance/actions/maintenance.ts",
 
         // Presentational components (UI-only, no business logic)
         "src/components/loading-indicator.tsx",
