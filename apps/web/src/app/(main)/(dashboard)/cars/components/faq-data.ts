@@ -1,6 +1,13 @@
 import { summariseMonth } from "@web/app/(main)/(dashboard)/components/overview-series";
 import type { Faq } from "@web/components/shared/page-faq";
+import {
+  type DimensionStat,
+  getDimensionStats,
+} from "@web/queries/cars/dimension-stats";
+import { getCarsLatestMonth } from "@web/queries/cars/latest-month";
 import { getMonthlyRegistrationTotals } from "@web/queries/cars/monthly-registrations";
+import { makeLabel } from "@web/remotion/race";
+import { formatMonthName } from "@web/utils/dates/format-month";
 
 /** As deep as the hero reads, so "the most since" can reach as far back. */
 const HISTORY_LIMIT = 360;
@@ -32,17 +39,71 @@ export async function loadLatestRegistrationsSummary(): Promise<
   );
 }
 
+/** The year to date by make, largest first, up to the latest month on record. */
+export interface MakesThisYear {
+  month: string;
+  makes: Pick<DimensionStat, "count" | "name" | "share">[];
+}
+
+export async function loadMakesThisYear(): Promise<MakesThisYear | undefined> {
+  const month = await getCarsLatestMonth();
+  if (!month) {
+    return undefined;
+  }
+
+  const makes = await getDimensionStats("make", month);
+
+  return makes.length > 0 ? { makes, month } : undefined;
+}
+
+const formatCount = (value: number) => value.toLocaleString("en-SG");
+
+/**
+ * The search snippet for the page: the leading make this year against the
+ * whole market, e.g. "BYD leads Singapore's new car registrations in 2026,
+ * with 12,297 of 49,717 to November."
+ */
+export function describeMakesThisYear({ makes, month }: MakesThisYear): string {
+  const [leader] = makes;
+  const total = makes.reduce((sum, make) => sum + make.count, 0);
+
+  return `${makeLabel(leader.name)} leads Singapore's new car registrations in ${month.slice(0, 4)}, with ${formatCount(leader.count)} of ${formatCount(total)} to ${formatMonthName(month)}. See all ${makes.length} makes, fuel types and vehicle types, from LTA data.`;
+}
+
+/** "Which car make has the most new registrations …?", from the same rows. */
+function buildLeadingMakeFaq({ makes, month }: MakesThisYear): Faq {
+  const [leader, second, third] = makes;
+  const year = month.slice(0, 4);
+  const period = month.endsWith("-01")
+    ? `in January ${year}`
+    : `from January to ${formatMonthName(month)} ${year}`;
+  const runnersUp =
+    second && third
+      ? ` ${makeLabel(second.name)} is second with ${formatCount(second.count)} and ${makeLabel(third.name)} third with ${formatCount(third.count)}.`
+      : "";
+
+  return {
+    question: `Which car make has the most new registrations in Singapore in ${year}?`,
+    answer: `${makeLabel(leader.name)}, with ${formatCount(leader.count)} new cars ${period}, or ${leader.share.toFixed(1)}% of the total.${runnersUp} Source: LTA.`,
+  };
+}
+
 /**
  * Questions people search about Singapore car registrations, worded the way
  * they search them. Shared by the accordion and the FAQPage schema so the two
  * always match. The first answer leads with `summary`, the latest month in a
- * sentence built from the same data as the page.
+ * sentence built from the same data as the page, and the leading make is left
+ * out when there are no figures for the year.
  */
-export const buildCarsFaqs = (summary?: string): Faq[] => [
+export const buildCarsFaqs = (
+  summary?: string,
+  makesThisYear?: MakesThisYear,
+): Faq[] => [
   {
     question: "How many new cars are registered in Singapore each month?",
     answer: `${summary ? `${summary} Source: LTA. ` : ""}The figures beside the trend chart give the number of new car registrations for the selected month, broken down below by fuel type, vehicle type and make, and the trend chart shows the months before. A car counts in the month it is registered.`,
   },
+  ...(makesThisYear ? [buildLeadingMakeFaq(makesThisYear)] : []),
   {
     question:
       "What is the difference between new registrations and the vehicle population?",
@@ -58,11 +119,6 @@ export const buildCarsFaqs = (summary?: string): Faq[] => [
     question: "Why do some months show higher car registrations?",
     answer:
       "Car registration patterns vary with COE price movements, new model launches, promotional periods by dealers, economic conditions and seasonal buying. Lower COE prices or attractive financing options typically lead to higher registrations.",
-  },
-  {
-    question: "Can I see car registrations for an earlier month?",
-    answer:
-      "Yes. Use the Month select at the top of the page to switch to an earlier month, and the registration figures on the page follow it.",
   },
   {
     question: "Can I compare car registrations between two months?",

@@ -90,7 +90,9 @@ describe("DimensionTable", () => {
   it("should render every row with its rank, value and share", async () => {
     const screen = await renderTable();
 
-    await expect.element(screen.getByText("Top makes")).toBeVisible();
+    await expect
+      .element(screen.getByText("New car registrations by make"))
+      .toBeVisible();
     await expect
       .element(screen.getByText(/Year to date through October 2025 · 3 rows/))
       .toBeVisible();

@@ -7,7 +7,9 @@ import {
 import { DimensionPanel } from "@web/app/(main)/(dashboard)/cars/components/dimension-panel";
 import {
   buildCarsFaqs,
+  describeMakesThisYear,
   loadLatestRegistrationsSummary,
+  loadMakesThisYear,
 } from "@web/app/(main)/(dashboard)/cars/components/faq-data";
 import { RangeTabs } from "@web/app/(main)/(dashboard)/cars/components/filters";
 import { MoversRail } from "@web/app/(main)/(dashboard)/cars/components/movers-rail";
@@ -57,32 +59,51 @@ import { baseOpenGraph, baseTwitter } from "@web/lib/metadata/social";
 import type { Metadata } from "next";
 import { type ReactNode, Suspense } from "react";
 
-const title = "Singapore Car Registration Data";
-const description =
-  "Explore Singapore vehicle data including new registrations, deregistrations, makes, fuel types, vehicle types, and PARF calculator.";
+const fallbackTitle = "Singapore New Car Registrations by Make";
+const fallbackDescription =
+  "New car registrations in Singapore by make, fuel type and vehicle type, updated monthly from LTA data.";
 
-export const metadata: Metadata = {
-  title,
-  description,
-  openGraph: {
-    ...baseOpenGraph,
+/**
+ * Worded for what people search ("car registration by make", "new car
+ * registration 2026"). The year and figures follow the latest month on record,
+ * so the snippet stays current without an edit each January.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const makesThisYear = await loadMakesThisYear();
+  const title = makesThisYear
+    ? `${fallbackTitle} ${makesThisYear.month.slice(0, 4)}`
+    : fallbackTitle;
+  const description = makesThisYear
+    ? describeMakesThisYear(makesThisYear)
+    : fallbackDescription;
+
+  return {
     title,
     description,
-    url: `${SITE_URL}/cars`,
-  },
-  twitter: {
-    ...baseTwitter,
-    title,
-    description,
-  },
-  alternates: {
-    canonical: "/cars",
-  },
-};
+    openGraph: {
+      ...baseOpenGraph,
+      title,
+      description,
+      url: `${SITE_URL}/cars`,
+    },
+    twitter: {
+      ...baseTwitter,
+      title,
+      description,
+    },
+    alternates: {
+      canonical: "/cars",
+    },
+  };
+}
 
 /** The questions and their FAQPage schema, with the latest figures quoted. */
 async function CarsFaq() {
-  const faqs = buildCarsFaqs(await loadLatestRegistrationsSummary());
+  const [summary, makesThisYear] = await Promise.all([
+    loadLatestRegistrationsSummary(),
+    loadMakesThisYear(),
+  ]);
+  const faqs = buildCarsFaqs(summary, makesThisYear);
 
   return (
     <>
@@ -152,7 +173,7 @@ export default function CarsPage({ searchParams }: ReportProps) {
             <ReportMonth {...props} />
           </Suspense>
         }
-        title="New registrations"
+        title="New car registrations"
       />
 
       <PageBody

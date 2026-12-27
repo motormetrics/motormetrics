@@ -30,7 +30,7 @@ export const DIMENSION_LABELS: Record<
     href: "/cars/makes",
     searchLabel: "Search makes",
     tab: "Makes",
-    title: "Top makes",
+    title: "New car registrations by make",
   },
   vehicleType: {
     column: "Vehicle type",
