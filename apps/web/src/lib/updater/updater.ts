@@ -1,10 +1,5 @@
-import path from "node:path";
+import { createHash } from "node:crypto";
 import { db } from "@motormetrics/database/client";
-import { Checksum } from "@web/lib/updater/checksum";
-import {
-  calculateBufferChecksum,
-  calculateChecksum,
-} from "@web/lib/updater/services/calculate-checksum";
 import {
   extractZip,
   fetchZipBuffer,
@@ -13,8 +8,8 @@ import {
   type CSVTransformOptions,
   processCsv,
 } from "@web/lib/updater/services/process-csv";
-import { getTableColumns, getTableName } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
+import { getColumns, getTableName, inArray, sql } from "drizzle-orm";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 
 type UpdaterSource =
   | { url: string; filePath?: never }
@@ -22,132 +17,222 @@ type UpdaterSource =
 
 export type UpdaterConfig<T> = UpdaterSource & {
   table: PgTable;
+  /**
+   * The table's date column. Set it when every file is LTA's full history: the
+   * table then follows the file, including corrected and withdrawn rows.
+   * Without it, `update` only adds rows that are not in the table yet.
+   */
+  period?: "month" | "year";
   csvTransformOptions?: CSVTransformOptions<T>;
 };
 
 export interface UpdaterResult {
   table: string;
+  /** Rows added plus rows removed. A corrected row counts as one of each. */
   recordsProcessed: number;
+  /** The months or years that changed, for tables with a `period`. */
+  periods: string[];
   message: string;
   timestamp: string;
-  checksum?: string;
 }
 
-export interface UpdaterOptions {
-  /** Rows per INSERT. Defaults to the largest batch that fits Neon's limit. */
-  batchSize?: number;
-  checksum?: Checksum;
+type Row = Record<string, unknown>;
+
+interface Changes {
+  added: number;
+  removed: number;
+  periods: string[];
 }
 
 // Neon's HTTP endpoint rejects statements with more than 32,767 bound
 // parameters (a signed 16-bit count). Leave headroom below that.
 const MAX_BOUND_PARAMETERS = 30_000;
 
+// A file that goes past either limit is treated as broken or out of date. LTA's
+// real corrections are far smaller: the one in August 2026 touched 2 rows.
+const MAX_REMOVED_ROWS = 50;
+// Corrections replace rows, so the table should barely shrink. A COE exercise is
+// 5 rows, so this also stops a copy of the file from before the latest one.
+const MAX_NET_LOSS = 4;
+
+const PERIOD_FORMATS = { month: /^\d{4}-\d{2}$/, year: /^\d{4}$/ };
+
 export async function update<T>(
   config: UpdaterConfig<T>,
-  options: UpdaterOptions = {},
 ): Promise<UpdaterResult> {
-  const { table, csvTransformOptions = {} } = config;
-  const checksumService = options.checksum ?? new Checksum();
-  const columnCount = Object.keys(getTableColumns(table)).length;
-  const batchSize =
-    options.batchSize ?? Math.floor(MAX_BOUND_PARAMETERS / columnCount);
+  const { table, period, csvTransformOptions } = config;
   const tableName = getTableName(table);
+  const filePath = config.filePath ?? (await downloadCsv(config.url));
 
-  // === Download and verify ===
-  // For URL sources, hash the raw ZIP bytes and compare before extracting so
-  // unchanged runs skip extraction, parsing and database work entirely.
-  let checksumKey: string;
-  let checksum: string;
-  let resolveCsvPath: () => string;
+  const rows = (await processCsv<T>(filePath, csvTransformOptions)) as Row[];
+  assertComplete(table, rows);
 
-  if (config.url === undefined) {
-    const { filePath } = config;
-    checksumKey = path.basename(filePath);
-    checksum = await calculateChecksum(filePath);
-    resolveCsvPath = () => filePath;
-  } else {
-    const { url } = config;
-    const zipBuffer = await fetchZipBuffer(url);
-    checksumKey = path.basename(new URL(url).pathname);
-    checksum = calculateBufferChecksum(zipBuffer);
-    resolveCsvPath = () => {
-      const [firstFile] = extractZip(zipBuffer).values();
-      if (!firstFile) {
-        throw new Error(`No files found in ZIP at ${url}`);
-      }
-      return firstFile;
-    };
-  }
-  console.log("Checksum:", checksum);
+  const { added, removed, periods } = period
+    ? await followFile(table, period, rows)
+    : await addMissing(table, rows);
 
-  const cachedChecksum = await checksumService.getCachedChecksum(checksumKey);
-  console.log("Cached checksum:", cachedChecksum);
-
-  if (!cachedChecksum) {
-    console.log("No cached checksum found. This might be the first run.");
-  } else if (cachedChecksum === checksum) {
-    console.log(
-      `File has not changed since last update (Checksum: ${checksum})`,
-    );
-    return {
-      table: tableName,
-      recordsProcessed: 0,
-      message: "File has not changed since last update",
-      timestamp: new Date().toISOString(),
-    };
-  } else {
-    console.log("Checksum has been changed.");
-  }
-
-  const destinationPath = resolveCsvPath();
-  console.log("Destination path:", destinationPath);
-
-  // === Process CSV ===
-  const processedData = await processCsv<T>(
-    destinationPath,
-    csvTransformOptions,
-  );
-
-  // === Insert records (idempotent via unique constraints) ===
-  let totalInserted = 0;
-  const start = performance.now();
-
-  for (let index = 0; index < processedData.length; index += batchSize) {
-    const batch = processedData.slice(index, index + batchSize);
-    const { rowCount } = await db
-      .insert(table)
-      .values(batch)
-      .onConflictDoNothing();
-    totalInserted += rowCount;
-    console.log(
-      `Inserted batch of ${rowCount} records. Total: ${totalInserted}`,
-    );
-  }
-
-  const end = performance.now();
-  console.log(
-    `Inserted ${totalInserted} record(s) in ${Math.round(end - start)}ms`,
-  );
-
-  // Cache the checksum only after the insert succeeds, so a failed run is
-  // retried instead of being skipped as "unchanged" next time.
-  await checksumService.cacheChecksum(checksumKey, checksum);
-
-  if (totalInserted === 0) {
-    return {
-      table: tableName,
-      recordsProcessed: 0,
-      message:
-        "No new data to insert. The provided data matches the existing records.",
-      timestamp: new Date().toISOString(),
-    };
-  }
+  const message = `${added} row(s) added, ${removed} removed`;
+  console.log(`[UPDATER] ${tableName}: ${message}`, periods);
 
   return {
     table: tableName,
-    recordsProcessed: totalInserted,
-    message: `${totalInserted} record(s) inserted`,
+    recordsProcessed: added + removed,
+    periods,
+    message,
     timestamp: new Date().toISOString(),
   };
+}
+
+async function downloadCsv(url: string): Promise<string> {
+  const [firstFile] = extractZip(await fetchZipBuffer(url)).values();
+  if (!firstFile) {
+    throw new Error(`No files found in ZIP at ${url}`);
+  }
+  return firstFile;
+}
+
+/** Every column the file must fill: all of them except the generated `id`. */
+function getFileColumns(table: PgTable): Record<string, PgColumn> {
+  const { id: _id, ...columns } = getColumns(table) as Record<string, PgColumn>;
+  return columns;
+}
+
+/** Stops on a renamed header or a cut-off row, which would import as blanks. */
+function assertComplete(table: PgTable, rows: Row[]): void {
+  if (rows.length === 0) {
+    throw new Error(`No rows in the file for ${getTableName(table)}`);
+  }
+
+  const missing = Object.keys(getFileColumns(table)).filter((name) =>
+    rows.some((row) => row[name] === undefined),
+  );
+  if (missing.length > 0) {
+    throw new Error(
+      `The file for ${getTableName(table)} has rows without: ${missing.join(", ")}`,
+    );
+  }
+}
+
+function toInserts(table: PgTable, rows: Row[]) {
+  const batchSize = Math.floor(
+    MAX_BOUND_PARAMETERS / Object.keys(getColumns(table)).length,
+  );
+  const inserts = [];
+  for (let index = 0; index < rows.length; index += batchSize) {
+    inserts.push(db.insert(table).values(rows.slice(index, index + batchSize)));
+  }
+  return inserts;
+}
+
+async function addMissing(table: PgTable, rows: Row[]): Promise<Changes> {
+  let added = 0;
+  for (const insert of toInserts(table, rows)) {
+    const { rowCount } = await insert.onConflictDoNothing();
+    added += rowCount;
+  }
+  return { added, removed: 0, periods: [] };
+}
+
+/**
+ * Makes the table match the file, for every period the file contains.
+ *
+ * Postgres returns one digest per period, so an unchanged file costs a single
+ * small query. Rows are read only for the periods whose digests differ, and
+ * compared whole: a corrected figure is the old row out and the new row in.
+ * Periods missing from the file are left alone.
+ */
+async function followFile(
+  table: PgTable,
+  period: "month" | "year",
+  rows: Row[],
+): Promise<Changes> {
+  const tableName = getTableName(table);
+  const columns = getFileColumns(table);
+  const toText = (row: Row) =>
+    Object.keys(columns)
+      .map((name) => row[name] ?? "")
+      .join("|");
+
+  // Drizzle has no helpers for concat_ws(), md5() or an ordered string_agg().
+  // Must build the same text as `toText`; "C" orders by bytes, as sort() does.
+  const rowText = sql`concat_ws('|', ${sql.join(
+    Object.values(columns).map((column) => sql`coalesce(${column}::text, '')`),
+    sql`, `,
+  )})`;
+  const stored = await db
+    .select({
+      period: sql<string>`${columns[period]}`,
+      digest: sql<string>`md5(string_agg(${rowText}, ',' order by ${rowText} collate "C"))`,
+    })
+    .from(table)
+    .groupBy(columns[period]);
+
+  // Keyed by text, so a line LTA repeats counts once.
+  const uniqueRows = new Map(rows.map((row) => [toText(row), row])).values();
+  const fileRows = Map.groupBy(uniqueRows, (row) => String(row[period]));
+  const oddPeriod = [...fileRows.keys()].find(
+    (name) => !PERIOD_FORMATS[period].test(name),
+  );
+  if (oddPeriod !== undefined) {
+    throw new Error(
+      `The file for ${tableName} has "${oddPeriod}" as a ${period}`,
+    );
+  }
+
+  const latest = (values: Iterable<string>) => [...values].sort().at(-1) ?? "";
+  const latestInFile = latest(fileRows.keys());
+  const latestStored = latest(stored.map((entry) => entry.period));
+  if (latestInFile < latestStored) {
+    throw new Error(
+      `The file for ${tableName} ends at ${latestInFile}, before the table's ${latestStored}`,
+    );
+  }
+
+  const storedDigests = new Map(
+    stored.map((entry) => [entry.period, entry.digest]),
+  );
+  const periods = [...fileRows]
+    .filter(([name, periodRows]) => {
+      const text = periodRows.map(toText).sort().join(",");
+      const digest = createHash("md5").update(text).digest("hex");
+      return digest !== storedDigests.get(name);
+    })
+    .map(([name]) => name)
+    .sort();
+  if (periods.length === 0) {
+    return { added: 0, removed: 0, periods };
+  }
+
+  const current = (await db
+    .select()
+    .from(table)
+    .where(inArray(columns[period], periods))) as Row[];
+  const changedRows = periods.flatMap((name) => fileRows.get(name) ?? []);
+  const currentTexts = new Set(current.map(toText));
+  const fileTexts = new Set(changedRows.map(toText));
+  const added = changedRows.filter((row) => !currentTexts.has(toText(row)));
+  const removed = current.filter((row) => !fileTexts.has(toText(row)));
+
+  if (
+    removed.length > MAX_REMOVED_ROWS ||
+    removed.length - added.length > MAX_NET_LOSS
+  ) {
+    throw new Error(
+      `The file for ${tableName} would remove ${removed.length} rows and add ${added.length}, which is more than a correction`,
+    );
+  }
+  if (added.length === 0 && removed.length === 0) {
+    return { added: 0, removed: 0, periods: [] };
+  }
+
+  // One batch is one transaction, so a failure cannot leave a month half
+  // corrected. Old rows go first, or the new ones would break the unique key.
+  const { id } = getColumns(table) as Record<string, PgColumn>;
+  const removedIds = removed.map((row) => row.id);
+  await db.batch([
+    db.delete(table).where(inArray(id, removedIds)),
+    ...toInserts(table, added),
+  ]);
+
+  return { added: added.length, removed: removed.length, periods };
 }

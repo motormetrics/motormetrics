@@ -2,6 +2,7 @@ import { deregistrations } from "@motormetrics/database/schema";
 import type { Deregistration } from "@motormetrics/types";
 import { LTA_DATAMALL_BASE_URL } from "@web/config/workflow";
 import { update } from "@web/lib/updater";
+import { parseCount } from "@web/lib/updater/services/process-csv";
 
 export const updateDeregistration = () => {
   const filename =
@@ -10,10 +11,11 @@ export const updateDeregistration = () => {
 
   return update<Deregistration>({
     table: deregistrations,
+    period: "month",
     url,
     csvTransformOptions: {
       fields: {
-        number: (value: string) => (value === "" ? 0 : Number(value)),
+        number: parseCount,
       },
     },
   });

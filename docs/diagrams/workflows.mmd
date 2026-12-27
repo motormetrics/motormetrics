@@ -23,11 +23,11 @@ sequenceDiagram
     Workflow->>+LTA: Download cars CSV file
     LTA-->>-Workflow: Return ZIP file with CSV
     
-    Workflow->>Workflow: Validate file checksum
+    Workflow->>Workflow: Extract & parse CSV
+    Workflow->>Workflow: Transform data (clean make, vehicle type)
+    Workflow->>Workflow: Compare file with stored rows
     
-    alt File has changes (new checksum)
-        Workflow->>Workflow: Extract & parse CSV
-        Workflow->>Workflow: Transform data (clean make, vehicle type)
+    alt File differs from the table
         Workflow->>+DB: Batch insert car records
         DB-->>-Workflow: Insert confirmation
         Workflow->>+Redis: Update last_updated:cars timestamp
@@ -45,7 +45,7 @@ sequenceDiagram
         Workflow->>+Social: Publish blog announcement
         Social-->>-Workflow: Publishing results
         
-    else File unchanged (same checksum)
+    else File matches the table
         Workflow->>Workflow: Skip processing
     end
     
@@ -66,11 +66,11 @@ sequenceDiagram
     Workflow->>+LTA: Download COE CSV file
     LTA-->>-Workflow: Return ZIP file with CSV
     
-    Workflow->>Workflow: Validate file checksum
+    Workflow->>Workflow: Extract & parse CSV
+    Workflow->>Workflow: Transform COE data
+    Workflow->>Workflow: Compare file with stored rows
     
-    alt File has changes (new checksum)
-        Workflow->>Workflow: Extract & parse CSV
-        Workflow->>Workflow: Transform COE data
+    alt File differs from the table
         Workflow->>+DB: Batch insert COE records
         DB-->>-Workflow: Insert confirmation
         Workflow->>+Redis: Update last_updated:coe timestamp
@@ -90,7 +90,7 @@ sequenceDiagram
             Social-->>-Workflow: Publishing results
         end
         
-    else File unchanged (same checksum)
+    else File matches the table
         Workflow->>Workflow: Skip processing
     end
     
@@ -111,11 +111,11 @@ sequenceDiagram
     Workflow->>+LTA: Download deregistrations CSV file
     LTA-->>-Workflow: Return ZIP file with CSV
 
-    Workflow->>Workflow: Validate file checksum
+    Workflow->>Workflow: Extract & parse CSV
+    Workflow->>Workflow: Transform deregistration data
+    Workflow->>Workflow: Compare file with stored rows
 
-    alt File has changes (new checksum)
-        Workflow->>Workflow: Extract & parse CSV
-        Workflow->>Workflow: Transform deregistration data
+    alt File differs from the table
         Workflow->>+DB: Batch insert deregistration records
         DB-->>-Workflow: Insert confirmation
         Workflow->>+Redis: Update last_updated:deregistrations timestamp
@@ -123,7 +123,7 @@ sequenceDiagram
         Workflow->>+Redis: Invalidate deregistrations cache tags
         Redis-->>-Workflow: Cache invalidated
 
-    else File unchanged (same checksum)
+    else File matches the table
         Workflow->>Workflow: Skip processing
     end
 

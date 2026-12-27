@@ -16,6 +16,7 @@ import { updateVehiclePopulation } from "@web/workflows/vehicle-population/steps
 const mockResult = (overrides?: Partial<UpdaterResult>): UpdaterResult => ({
   table: "vehicle_population",
   recordsProcessed: 0,
+  periods: [],
   message: "",
   timestamp: new Date().toISOString(),
   ...overrides,

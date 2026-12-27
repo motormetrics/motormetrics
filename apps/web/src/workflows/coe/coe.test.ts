@@ -8,6 +8,7 @@ vi.mock("@motormetrics/utils/redis", () => ({
 
 vi.mock("@web/workflows/coe/steps/process-data", () => ({
   updateCoe: vi.fn(),
+  updatePqp: vi.fn(),
 }));
 
 vi.mock("@web/workflows/coe/steps/evict-interim-results", () => ({
@@ -51,13 +52,20 @@ import { redis } from "@motormetrics/utils/redis";
 import { getCOELatestRecord } from "@web/queries/coe/latest-month";
 import { coeWorkflow } from "@web/workflows/coe";
 import { evictInterimResults } from "@web/workflows/coe/steps/evict-interim-results";
-import { updateCoe } from "@web/workflows/coe/steps/process-data";
+import { updateCoe, updatePqp } from "@web/workflows/coe/steps/process-data";
 import { revalidateTag } from "next/cache";
 
 describe("coeWorkflow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(evictInterimResults).mockResolvedValue(0);
+    vi.mocked(updatePqp).mockResolvedValue({
+      recordsProcessed: 0,
+      periods: [],
+      table: "pqp",
+      message: "",
+      timestamp: "",
+    });
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -65,12 +73,13 @@ describe("coeWorkflow", () => {
   it("should return early when no records are processed", async () => {
     vi.mocked(updateCoe).mockResolvedValueOnce({
       recordsProcessed: 0,
+      periods: [],
       table: "coe",
       message: "",
       timestamp: "",
     });
 
-    const result = await coeWorkflow({});
+    const result = await coeWorkflow();
 
     expect(result.message).toBe("No COE records processed.");
     expect(getCOELatestRecord).not.toHaveBeenCalled();
@@ -79,6 +88,7 @@ describe("coeWorkflow", () => {
   it("should evict interim results even when no records are processed", async () => {
     vi.mocked(updateCoe).mockResolvedValueOnce({
       recordsProcessed: 0,
+      periods: [],
       table: "coe",
       message: "",
       timestamp: "",
@@ -95,7 +105,7 @@ describe("coeWorkflow", () => {
       premium: 130100,
     });
 
-    const result = await coeWorkflow({});
+    const result = await coeWorkflow();
 
     expect(evictInterimResults).toHaveBeenCalledOnce();
     expect(result.message).toBe(
@@ -105,70 +115,76 @@ describe("coeWorkflow", () => {
     expect(redis.set).not.toHaveBeenCalled();
   });
 
-  it("should return message when no COE records found", async () => {
-    vi.mocked(updateCoe).mockResolvedValueOnce({
-      recordsProcessed: 5,
-      table: "coe",
-      message: "",
-      timestamp: "",
-    });
-    vi.mocked(getCOELatestRecord).mockResolvedValueOnce(undefined);
-
-    const result = await coeWorkflow({});
-
-    expect(result.message).toBe("[COE] No COE records found");
-  });
-
   it("should revalidate cache after the first bidding exercise", async () => {
     vi.mocked(updateCoe).mockResolvedValueOnce({
       recordsProcessed: 10,
+      periods: ["2024-01"],
       table: "coe",
       message: "",
       timestamp: "",
     });
-    vi.mocked(getCOELatestRecord).mockResolvedValueOnce({
-      id: "test-id",
-      month: "2024-01",
-      biddingNo: 1,
-      vehicleClass: "A",
-      quota: 100,
-      bidsSuccess: 100,
-      bidsReceived: 200,
-      premium: 100000,
-    });
 
-    const result = await coeWorkflow({});
+    const result = await coeWorkflow();
 
     expect(result.message).toBe(
       "[COE] Data processed and cache revalidated successfully",
     );
     expect(revalidateTag).toHaveBeenCalledWith("coe:month:2024-01", "max");
     expect(revalidateTag).toHaveBeenCalledWith("coe:year:2024", "max");
+    expect(getCOELatestRecord).not.toHaveBeenCalled();
   });
 
   it("should update redis timestamp when records are processed", async () => {
     vi.mocked(updateCoe).mockResolvedValueOnce({
       recordsProcessed: 5,
+      periods: ["2024-01"],
       table: "coe",
       message: "",
       timestamp: "",
     });
-    vi.mocked(getCOELatestRecord).mockResolvedValueOnce({
-      id: "test-id",
-      month: "2024-02",
-      biddingNo: 1,
-      vehicleClass: "A",
-      quota: 100,
-      bidsSuccess: 100,
-      bidsReceived: 200,
-      premium: 100000,
-    });
 
-    await coeWorkflow({});
+    await coeWorkflow();
 
     expect(redis.set).toHaveBeenCalledWith(
       "last_updated:coe",
       expect.any(Number),
     );
+  });
+
+  it("should refresh the pages when only PQP changed", async () => {
+    vi.mocked(updateCoe).mockResolvedValueOnce({
+      recordsProcessed: 0,
+      periods: [],
+      table: "coe",
+      message: "",
+      timestamp: "",
+    });
+    vi.mocked(updatePqp).mockResolvedValueOnce({
+      recordsProcessed: 4,
+      periods: ["2027-01"],
+      table: "pqp",
+      message: "",
+      timestamp: "",
+    });
+
+    await coeWorkflow();
+
+    expect(revalidateTag).toHaveBeenCalledWith("coe:month:2027-01", "max");
+    expect(revalidateTag).toHaveBeenCalledWith("coe:pqp", "max");
+    expect(redis.set).toHaveBeenCalledOnce();
+  });
+
+  it("should refresh the bidding results before a failing PQP import", async () => {
+    vi.mocked(updateCoe).mockResolvedValueOnce({
+      recordsProcessed: 5,
+      periods: ["2026-12"],
+      table: "coe",
+      message: "",
+      timestamp: "",
+    });
+    vi.mocked(updatePqp).mockRejectedValueOnce(new Error("bad PQP file"));
+
+    await expect(coeWorkflow()).rejects.toThrow("bad PQP file");
+    expect(revalidateTag).toHaveBeenCalledWith("coe:month:2026-12", "max");
   });
 });

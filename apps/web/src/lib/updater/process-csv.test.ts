@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { processCsv } from "@web/lib/updater/services/process-csv";
+import { parseCount, processCsv } from "@web/lib/updater/services/process-csv";
 import Papa from "papaparse";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -229,5 +229,19 @@ describe("processCSV", () => {
     const result = await processCsv(filePath);
 
     expect(result).toHaveLength(0);
+  });
+});
+
+describe("parseCount", () => {
+  it("should read counts as LTA writes them", () => {
+    expect(parseCount("42")).toBe(42);
+    expect(parseCount("1,146")).toBe(1146);
+    expect(parseCount("")).toBe(0);
+    expect(parseCount(" - ")).toBe(0);
+  });
+
+  it("should throw on anything else", () => {
+    expect(() => parseCount("n.a.")).toThrow('Expected a count, got "n.a."');
+    expect(() => parseCount("1.5")).toThrow("Expected a count");
   });
 });

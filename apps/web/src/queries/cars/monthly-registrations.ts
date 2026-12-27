@@ -60,7 +60,8 @@ export async function getCarsData(month: string): Promise<Registration> {
 export async function getCarsComparison(month: string): Promise<Comparison> {
   "use cache: remote";
   cacheLife("max");
-  cacheTag(`cars:month:${month}`);
+  // It reads two earlier months too, so any corrected month must refresh it.
+  cacheTag(`cars:month:${month}`, "cars:annual");
 
   const currentDate = new Date(`${month}-01`);
   const previousMonthStr = format(subMonths(currentDate, 1), "yyyy-MM");

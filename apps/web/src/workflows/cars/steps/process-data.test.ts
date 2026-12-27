@@ -34,6 +34,7 @@ import { updateCars } from "@web/workflows/cars/steps/process-data";
 const mockResult = (overrides?: Partial<UpdaterResult>): UpdaterResult => ({
   table: "cars",
   recordsProcessed: 0,
+  periods: [],
   message: "",
   timestamp: new Date().toISOString(),
   ...overrides,
@@ -127,14 +128,13 @@ describe("updateCars", () => {
 
     const config = vi.mocked(update).mock.calls[0][0] as {
       csvTransformOptions?: {
-        fields?: Record<string, (value: string | number) => number>;
+        fields?: Record<string, (value: string) => number>;
       };
     };
     const numberTransform = config.csvTransformOptions?.fields?.number;
 
     expect(numberTransform).toBeDefined();
     expect(numberTransform?.("")).toBe(0);
-    expect(numberTransform?.(42)).toBe(42);
     expect(numberTransform?.("100")).toBe(100);
   });
 });

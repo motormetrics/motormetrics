@@ -30,11 +30,11 @@ sequenceDiagram
     Workflow->>+LTA: Download cars CSV file
     LTA-->>-Workflow: Return ZIP file with CSV
     
-    Workflow->>Workflow: Validate file checksum
+    Workflow->>Workflow: Extract & parse CSV
+    Workflow->>Workflow: Transform data (clean make, vehicle type)
+    Workflow->>Workflow: Compare file with stored rows
     
-    alt File has changes (new checksum)
-        Workflow->>Workflow: Extract & parse CSV
-        Workflow->>Workflow: Transform data (clean make, vehicle type)
+    alt File differs from the table
         Workflow->>+DB: Batch insert car records
         DB-->>-Workflow: Insert confirmation
         Workflow->>+Redis: Update last_updated:cars timestamp
@@ -52,7 +52,7 @@ sequenceDiagram
         Workflow->>+Social: Publish blog announcement
         Social-->>-Workflow: Publishing results
         
-    else File unchanged (same checksum)
+    else File matches the table
         Workflow->>Workflow: Skip processing
     end
     
@@ -73,11 +73,11 @@ sequenceDiagram
     Workflow->>+LTA: Download COE CSV file
     LTA-->>-Workflow: Return ZIP file with CSV
     
-    Workflow->>Workflow: Validate file checksum
+    Workflow->>Workflow: Extract & parse CSV
+    Workflow->>Workflow: Transform COE data
+    Workflow->>Workflow: Compare file with stored rows
     
-    alt File has changes (new checksum)
-        Workflow->>Workflow: Extract & parse CSV
-        Workflow->>Workflow: Transform COE data
+    alt File differs from the table
         Workflow->>+DB: Batch insert COE records
         DB-->>-Workflow: Insert confirmation
         Workflow->>+Redis: Update last_updated:coe timestamp
@@ -97,7 +97,7 @@ sequenceDiagram
             Social-->>-Workflow: Publishing results
         end
         
-    else File unchanged (same checksum)
+    else File matches the table
         Workflow->>Workflow: Skip processing
     end
     
@@ -142,13 +142,13 @@ sequenceDiagram
 
 1. **Timestamp Check**: Query Redis for `last_updated:cars` to determine if processing is needed
 2. **File Download**: Fetch "Monthly New Registration of Cars by Make.zip" from LTA DataMall
-3. **Checksum Validation**: Compare file checksum with previous version to detect changes
-4. **Data Extraction**: Extract and parse CSV files if changes detected
-5. **Data Transformation**:
+3. **Data Extraction**: Extract and parse the CSV file
+4. **Data Transformation**:
    - Clean special characters from make names
    - Normalize vehicle type classifications
    - Convert string numbers to integers
-6. **Database Insert**: Batch insert new records with conflict resolution
+5. **Change Detection**: Compare the file with the stored rows, one digest per month
+6. **Database Update**: For months that differ, delete old rows and insert new ones in one transaction. Files that would remove more than a correction are refused
 7. **Cache Update**: Update Redis timestamp for successful processing
 8. **Blog Generation**: Create AI-powered blog post analyzing latest data
 9. **Social Media**: Announce new blog post across configured platforms
@@ -173,9 +173,9 @@ sequenceDiagram
 
 1. **Timestamp Check**: Query Redis for `last_updated:coe`
 2. **File Download**: Fetch COE bidding results from LTA DataMall
-3. **Checksum Validation**: Detect file changes
-4. **Data Processing**: Parse COE bidding data and PQP rates
-5. **Database Updates**: Insert bidding results and premium rates
+3. **Data Processing**: Parse COE bidding data and PQP rates, each in its own step
+4. **Change Detection**: Compare each file with the stored rows
+5. **Database Updates**: Replace the rows that differ, in one transaction per table
 6. **Conditional Blog Generation**: 
    - Generate blog posts only when both bidding exercises are complete (`bidding_no = 2`)
    - Provides comprehensive monthly COE analysis
@@ -236,7 +236,7 @@ sequenceDiagram
 
 ### Redundancy Prevention
 
-**Checksum Validation**: Files are only processed if checksums differ from previous versions
+**Change Detection**: Rows are written only for months where the file and the table differ, including figures LTA corrects later
 **Timestamp Tracking**: Redis timestamps prevent duplicate processing
 **Database Constraints**: Unique key constraints prevent duplicate records
 

@@ -1,304 +1,340 @@
+import { createHash } from "node:crypto";
 import { db } from "@motormetrics/database/client";
-import {
-  type UpdaterConfig,
-  type UpdaterOptions,
-  update,
-} from "@web/lib/updater";
-import type { Checksum } from "@web/lib/updater/checksum";
-import {
-  calculateBufferChecksum,
-  calculateChecksum,
-} from "@web/lib/updater/services/calculate-checksum";
+import { type UpdaterConfig, update } from "@web/lib/updater";
 import {
   extractZip,
   fetchZipBuffer,
 } from "@web/lib/updater/services/download-file";
 import { processCsv } from "@web/lib/updater/services/process-csv";
-import type { PgTable } from "drizzle-orm/pg-core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { integer, snakeCase, text, uuid } from "drizzle-orm/pg-core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Mock all dependencies
 vi.mock("@web/lib/updater/services/download-file");
-vi.mock("@web/lib/updater/services/calculate-checksum");
 vi.mock("@web/lib/updater/services/process-csv");
-vi.mock("@web/lib/updater/checksum");
-vi.mock("@neondatabase/serverless", () => ({
-  neon: vi.fn(() => vi.fn()),
-}));
 vi.mock("@motormetrics/database/client", () => ({
-  db: {
-    insert: vi.fn(),
-    $cache: {
-      invalidate: vi.fn(),
-    },
-  },
+  db: { batch: vi.fn(), delete: vi.fn(), insert: vi.fn(), select: vi.fn() },
 }));
 
-vi.mock("drizzle-orm", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("drizzle-orm")>()),
-  getTableName: vi.fn(() => "test_table"),
-  getTableColumns: vi.fn(() => ({ month: {}, make: {}, fuel_type: {} })),
-}));
-
-// Mock table object
-const mockTable = {
-  month: "month",
-  make: "make",
-  fuel_type: "fuel_type",
-} as unknown as PgTable;
-
-type TestRecord = {
-  month: string;
-  make: string;
-  fuel_type: string;
-};
-
-const createInsertMock = (rowCount = 2) => ({
-  values: vi.fn().mockReturnThis(),
-  onConflictDoNothing: vi.fn().mockResolvedValue({ rowCount }),
+const registrations = snakeCase.table("registrations", {
+  id: uuid().defaultRandom().primaryKey(),
+  month: text().notNull(),
+  fuelType: text(),
+  number: integer().default(0),
 });
 
-type InsertMock = ReturnType<typeof createInsertMock>;
+interface Registration {
+  month: string;
+  fuelType: string | null;
+  number: number;
+}
+
+const row = (
+  month: string,
+  fuelType: string | null,
+  number: number,
+): Registration => ({ month, fuelType, number });
+
+const stored = (id: string, registration: Registration) => ({
+  id,
+  ...registration,
+});
+
+const config: UpdaterConfig<Registration> = {
+  table: registrations,
+  url: "https://example.com/data.zip",
+};
+const monthlyConfig: UpdaterConfig<Registration> = {
+  ...config,
+  period: "month",
+};
+
+const onConflictDoNothing = vi.fn();
+
+/** Answers the updater's two reads: a digest per month, then changed rows. */
+function mockTable(rows: Registration[], changedRows = rows) {
+  const digests = [...Map.groupBy(rows, ({ month }) => month)].map(
+    ([period, periodRows]) => ({
+      period,
+      digest: createHash("md5")
+        .update(
+          periodRows
+            .map((r) => `${r.month}|${r.fuelType ?? ""}|${r.number}`)
+            .sort()
+            .join(","),
+        )
+        .digest("hex"),
+    }),
+  );
+  vi.mocked(db.select)
+    .mockReturnValueOnce({
+      from: () => ({ groupBy: async () => digests }),
+    } as never)
+    .mockReturnValueOnce({
+      from: () => ({ where: async () => changedRows }),
+    } as never);
+}
+
+const insertedRows = () =>
+  vi
+    .mocked(db.insert)
+    .mock.results.flatMap(({ value }) => value.values.mock.calls[0][0]);
 
 describe("update", () => {
-  let mockChecksum: Checksum;
-  let updaterConfig: UpdaterConfig<TestRecord>;
-  let updaterOptions: UpdaterOptions;
-
-  const mockData = [
-    { month: "2024-01", make: "TOYOTA", fuel_type: "Petrol" },
-    { month: "2024-01", make: "HONDA", fuel_type: "Hybrid" },
-  ];
-
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.spyOn(console, "log").mockImplementation(() => {});
 
-    // Mock Checksum
-    mockChecksum = {
-      getCachedChecksum: vi.fn(),
-      cacheChecksum: vi.fn(),
-    } as unknown as Checksum;
-
-    // Setup basic config
-    updaterConfig = {
-      table: mockTable,
-      url: "https://example.com/data.zip",
-      csvTransformOptions: {},
-    };
-
-    updaterOptions = {
-      checksum: mockChecksum,
-      batchSize: 2,
-    };
-
-    // Default mock implementations
     vi.mocked(fetchZipBuffer).mockResolvedValue(Buffer.from("zip-bytes"));
     vi.mocked(extractZip).mockReturnValue(
-      new Map([["test-file.csv", "/tmp/test-file.csv"]]),
+      new Map([["data.csv", "/tmp/data.csv"]]),
     );
-    vi.mocked(calculateBufferChecksum).mockReturnValue("abc123");
-    vi.mocked(calculateChecksum).mockResolvedValue("abc123");
-    vi.mocked(processCsv).mockResolvedValue(mockData);
-
-    // Mock database insert with onConflictDoNothing chain
-    const mockInsert = createInsertMock();
-    vi.mocked(db.insert).mockReturnValue(mockInsert as never);
-
-    vi.mocked(db.$cache.invalidate).mockResolvedValue(undefined);
+    vi.mocked(db.insert).mockImplementation(
+      () =>
+        ({ values: vi.fn().mockReturnValue({ onConflictDoNothing }) }) as never,
+    );
+    vi.mocked(db.delete).mockReturnValue({
+      where: vi.fn().mockReturnValue("delete"),
+    } as never);
   });
 
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
+  describe("reading the file", () => {
+    it("should download and extract the ZIP", async () => {
+      vi.mocked(processCsv).mockResolvedValue([row("2024-01", "Petrol", 1)]);
+      onConflictDoNothing.mockResolvedValue({ rowCount: 1 });
 
-  it("should successfully process new data", async () => {
-    vi.mocked(mockChecksum.getCachedChecksum).mockResolvedValue(null);
-    vi.mocked(mockChecksum.cacheChecksum).mockResolvedValue(null);
+      await update(config);
 
-    const result = await update(updaterConfig, updaterOptions);
-
-    expect(result).toEqual({
-      table: "test_table",
-      recordsProcessed: 2,
-      message: "2 record(s) inserted",
-      timestamp: expect.any(String),
+      expect(fetchZipBuffer).toHaveBeenCalledWith(
+        "https://example.com/data.zip",
+      );
+      expect(processCsv).toHaveBeenCalledWith("/tmp/data.csv", undefined);
     });
 
-    expect(fetchZipBuffer).toHaveBeenCalledWith("https://example.com/data.zip");
-    expect(calculateBufferChecksum).toHaveBeenCalledWith(
-      Buffer.from("zip-bytes"),
-    );
-    expect(extractZip).toHaveBeenCalledWith(Buffer.from("zip-bytes"));
-    expect(calculateChecksum).not.toHaveBeenCalled();
-    expect(mockChecksum.cacheChecksum).toHaveBeenCalledWith(
-      "data.zip",
-      "abc123",
-    );
-  });
+    it("should skip the download when given a file path", async () => {
+      vi.mocked(processCsv).mockResolvedValue([row("2024-01", "Petrol", 1)]);
+      onConflictDoNothing.mockResolvedValue({ rowCount: 1 });
 
-  it("should return early when file hasn't changed", async () => {
-    vi.mocked(mockChecksum.getCachedChecksum).mockResolvedValue("abc123");
+      await update({ table: registrations, filePath: "/tmp/given.csv" });
 
-    const result = await update(updaterConfig, updaterOptions);
-
-    expect(result).toEqual({
-      table: "test_table",
-      recordsProcessed: 0,
-      message: "File has not changed since last update",
-      timestamp: expect.any(String),
+      expect(fetchZipBuffer).not.toHaveBeenCalled();
+      expect(processCsv).toHaveBeenCalledWith("/tmp/given.csv", undefined);
     });
 
-    expect(extractZip).not.toHaveBeenCalled();
-    expect(processCsv).not.toHaveBeenCalled();
-    expect(db.insert).not.toHaveBeenCalled();
-  });
+    it("should throw when the ZIP contains no files", async () => {
+      vi.mocked(extractZip).mockReturnValue(new Map());
 
-  it("should use onConflictDoNothing for idempotent inserts", async () => {
-    vi.mocked(mockChecksum.getCachedChecksum).mockResolvedValue(null);
+      await expect(update(config)).rejects.toThrow("No files found in ZIP");
+    });
 
-    await update(updaterConfig, updaterOptions);
+    it("should throw when the file has no rows", async () => {
+      vi.mocked(processCsv).mockResolvedValue([]);
 
-    const insertMock = vi.mocked(db.insert).mock.results[0].value as InsertMock;
-    expect(insertMock.values).toHaveBeenCalled();
-    expect(insertMock.onConflictDoNothing).toHaveBeenCalled();
-  });
+      await expect(update(monthlyConfig)).rejects.toThrow(
+        "No rows in the file",
+      );
+      expect(db.select).not.toHaveBeenCalled();
+    });
 
-  it("should return 0 when all records conflict", async () => {
-    vi.mocked(mockChecksum.getCachedChecksum).mockResolvedValue("different123");
+    it("should refuse a row that is cut short", async () => {
+      vi.mocked(processCsv).mockResolvedValue([
+        row("2024-01", "Petrol", 1),
+        { month: "2024-01", fuelType: "Diesel" },
+      ]);
 
-    const mockInsert = createInsertMock(0);
-    vi.mocked(db.insert).mockReturnValue(mockInsert as never);
+      await expect(update(monthlyConfig)).rejects.toThrow(
+        "has rows without: number",
+      );
+    });
 
-    const result = await update(updaterConfig, updaterOptions);
+    it("should name a column the file no longer has", async () => {
+      vi.mocked(processCsv).mockResolvedValue([
+        { month: "2024-01", fuel: "Petrol", number: 1 },
+      ]);
 
-    expect(result).toEqual({
-      table: "test_table",
-      recordsProcessed: 0,
-      message:
-        "No new data to insert. The provided data matches the existing records.",
-      timestamp: expect.any(String),
+      await expect(update(monthlyConfig)).rejects.toThrow(
+        "The file for registrations has rows without: fuelType",
+      );
+      expect(db.select).not.toHaveBeenCalled();
     });
   });
 
-  it("should still cache the checksum when all records conflict", async () => {
-    vi.mocked(mockChecksum.getCachedChecksum).mockResolvedValue("different123");
+  describe("without a period", () => {
+    it("should only add rows that are missing", async () => {
+      vi.mocked(processCsv).mockResolvedValue([
+        row("2024-01", "Petrol", 1),
+        row("2024-01", "Electric", 2),
+      ]);
+      onConflictDoNothing.mockResolvedValue({ rowCount: 1 });
 
-    const mockInsert = createInsertMock(0);
-    vi.mocked(db.insert).mockReturnValue(mockInsert as never);
+      const result = await update(config);
 
-    await update(updaterConfig, updaterOptions);
+      expect(result).toEqual({
+        table: "registrations",
+        recordsProcessed: 1,
+        periods: [],
+        message: "1 row(s) added, 0 removed",
+        timestamp: expect.any(String),
+      });
+      expect(db.select).not.toHaveBeenCalled();
+      expect(db.delete).not.toHaveBeenCalled();
+    });
 
-    expect(mockChecksum.cacheChecksum).toHaveBeenCalledWith(
-      "data.zip",
-      "abc123",
-    );
+    it("should split inserts to stay under Neon's parameter limit", async () => {
+      // 4 columns -> 30,000 / 4 = 7,500 rows per statement
+      vi.mocked(processCsv).mockResolvedValue(
+        Array.from({ length: 15_001 }, (_, index) =>
+          row("2024-01", `Fuel ${index}`, 1),
+        ),
+      );
+      onConflictDoNothing.mockResolvedValue({ rowCount: 1 });
+
+      await update(config);
+
+      expect(db.insert).toHaveBeenCalledTimes(3);
+    });
   });
 
-  it("should not cache the checksum when the insert fails", async () => {
-    vi.mocked(mockChecksum.getCachedChecksum).mockResolvedValue("different123");
+  describe("with a period", () => {
+    const january = [row("2024-01", "Petrol", 10), row("2024-01", null, 5)];
+    const february = [row("2024-02", "Petrol", 20)];
 
-    const mockInsert = createInsertMock();
-    mockInsert.onConflictDoNothing.mockRejectedValue(
-      new Error("Database request failed"),
-    );
-    vi.mocked(db.insert).mockReturnValue(mockInsert as never);
+    it("should write nothing when the table matches the file", async () => {
+      mockTable([...january, ...february]);
+      // A different order and a blank for the null are still a match.
+      vi.mocked(processCsv).mockResolvedValue([
+        ...february,
+        row("2024-01", "", 5),
+        row("2024-01", "Petrol", 10),
+      ]);
 
-    await expect(update(updaterConfig, updaterOptions)).rejects.toThrow(
-      "Database request failed",
-    );
+      const result = await update(monthlyConfig);
 
-    expect(mockChecksum.cacheChecksum).not.toHaveBeenCalled();
-  });
+      expect(result).toMatchObject({ recordsProcessed: 0, periods: [] });
+      expect(db.select).toHaveBeenCalledOnce();
+      expect(db.batch).not.toHaveBeenCalled();
+    });
 
-  it("should not cache the checksum when CSV processing fails", async () => {
-    vi.mocked(mockChecksum.getCachedChecksum).mockResolvedValue(null);
-    vi.mocked(processCsv).mockRejectedValue(new Error("Malformed CSV"));
+    it("should add a new month", async () => {
+      mockTable(january, []);
+      vi.mocked(processCsv).mockResolvedValue([...january, ...february]);
 
-    await expect(update(updaterConfig, updaterOptions)).rejects.toThrow(
-      "Malformed CSV",
-    );
+      const result = await update(monthlyConfig);
 
-    expect(mockChecksum.cacheChecksum).not.toHaveBeenCalled();
-    expect(db.insert).not.toHaveBeenCalled();
-  });
+      expect(result).toMatchObject({
+        recordsProcessed: 1,
+        periods: ["2024-02"],
+      });
+      expect(insertedRows()).toEqual(february);
+      expect(db.batch).toHaveBeenCalledOnce();
+    });
 
-  it("should process data in batches", async () => {
-    const largeDataSet = Array(5)
-      .fill(null)
-      .map((_, i) => ({
-        month: "2024-01",
-        make: `MAKE_${i}`,
-        fuel_type: "Petrol",
-      }));
+    it("should replace a corrected row, deleting before inserting", async () => {
+      mockTable([
+        stored("old-id", row("2024-01", "Petrol", 9)),
+        stored("kept-id", row("2024-01", null, 5)),
+      ]);
+      vi.mocked(processCsv).mockResolvedValue(january);
 
-    vi.mocked(processCsv).mockResolvedValue(largeDataSet);
-    vi.mocked(mockChecksum.getCachedChecksum).mockResolvedValue(null);
+      const result = await update(monthlyConfig);
 
-    const mockInsert = createInsertMock();
-    mockInsert.onConflictDoNothing
-      .mockResolvedValueOnce({ rowCount: 2 })
-      .mockResolvedValueOnce({ rowCount: 2 })
-      .mockResolvedValueOnce({ rowCount: 1 });
-    vi.mocked(db.insert).mockReturnValue(mockInsert as never);
+      expect(result).toMatchObject({
+        recordsProcessed: 2,
+        periods: ["2024-01"],
+        message: "1 row(s) added, 1 removed",
+      });
+      expect(insertedRows()).toEqual([row("2024-01", "Petrol", 10)]);
+      const [statements] = vi.mocked(db.batch).mock.calls[0];
+      expect(statements).toHaveLength(2);
+      expect(statements[0]).toBe("delete");
+    });
 
-    const result = await update(updaterConfig, updaterOptions);
+    it("should remove a row LTA has withdrawn", async () => {
+      mockTable([...january, row("2024-01", "Disel", 5)]);
+      vi.mocked(processCsv).mockResolvedValue(january);
 
-    expect(result.recordsProcessed).toBe(5);
-    expect(db.insert).toHaveBeenCalledTimes(3);
-  });
+      const result = await update(monthlyConfig);
 
-  it("should derive the batch size from the column count when not given", async () => {
-    const largeDataSet = Array(20_001)
-      .fill(null)
-      .map((_, index) => ({
-        month: "2024-01",
-        make: `MAKE_${index}`,
-        fuel_type: "Petrol",
-      }));
+      expect(result).toMatchObject({
+        recordsProcessed: 1,
+        periods: ["2024-01"],
+      });
+      expect(db.insert).not.toHaveBeenCalled();
+      expect(vi.mocked(db.batch).mock.calls[0][0]).toEqual(["delete"]);
+    });
 
-    vi.mocked(processCsv).mockResolvedValue(largeDataSet);
-    vi.mocked(mockChecksum.getCachedChecksum).mockResolvedValue(null);
+    it("should leave months the file does not contain alone", async () => {
+      mockTable([...january, ...february]);
+      vi.mocked(processCsv).mockResolvedValue(february);
 
-    // 3 mocked columns -> floor(30,000 / 3) = 10,000 rows per batch
-    await update(updaterConfig, { checksum: mockChecksum });
+      const result = await update(monthlyConfig);
 
-    expect(db.insert).toHaveBeenCalledTimes(3);
-  });
+      expect(result.recordsProcessed).toBe(0);
+      expect(db.batch).not.toHaveBeenCalled();
+    });
 
-  it("should throw when the ZIP contains no files", async () => {
-    vi.mocked(mockChecksum.getCachedChecksum).mockResolvedValue(null);
-    vi.mocked(extractZip).mockReturnValue(new Map());
+    it("should refuse a file older than the table", async () => {
+      mockTable([...january, ...february]);
+      vi.mocked(processCsv).mockResolvedValue(january);
 
-    await expect(update(updaterConfig, updaterOptions)).rejects.toThrow(
-      "No files found in ZIP",
-    );
-  });
+      await expect(update(monthlyConfig)).rejects.toThrow(
+        "ends at 2024-01, before the table's 2024-02",
+      );
+      expect(db.batch).not.toHaveBeenCalled();
+    });
 
-  it("should propagate errors from download", async () => {
-    vi.mocked(fetchZipBuffer).mockRejectedValue(new Error("Download failed"));
+    it("should refuse a file that would rewrite the table", async () => {
+      const rows = Array.from({ length: 51 }, (_, index) =>
+        row("2024-01", `Fuel ${index}`, 1),
+      );
+      mockTable(rows);
+      vi.mocked(processCsv).mockResolvedValue(
+        rows.map((registration) => ({ ...registration, number: 2 })),
+      );
 
-    await expect(update(updaterConfig, updaterOptions)).rejects.toThrow(
-      "Download failed",
-    );
-  });
+      await expect(update(monthlyConfig)).rejects.toThrow(
+        "would remove 51 rows and add 51",
+      );
+      expect(db.batch).not.toHaveBeenCalled();
+    });
 
-  it("should skip download when filePath is provided", async () => {
-    vi.mocked(mockChecksum.getCachedChecksum).mockResolvedValue(null);
+    it("should refuse a file that has lost several rows", async () => {
+      const rows = Array.from({ length: 10 }, (_, index) =>
+        row("2024-01", `Fuel ${index}`, 1),
+      );
+      mockTable(rows);
+      vi.mocked(processCsv).mockResolvedValue(rows.slice(0, 5));
 
-    const configWithFilePath: UpdaterConfig<TestRecord> = {
-      table: mockTable,
-      filePath: "/tmp/pre-extracted.csv",
-      csvTransformOptions: {},
-    };
+      await expect(update(monthlyConfig)).rejects.toThrow(
+        "would remove 5 rows and add 0",
+      );
+      expect(db.batch).not.toHaveBeenCalled();
+    });
 
-    await update(configWithFilePath, updaterOptions);
+    it("should count a repeated line once", async () => {
+      mockTable(january);
+      vi.mocked(processCsv).mockResolvedValue([...january, january[0]]);
 
-    expect(fetchZipBuffer).not.toHaveBeenCalled();
-    expect(extractZip).not.toHaveBeenCalled();
-    expect(calculateChecksum).toHaveBeenCalledWith("/tmp/pre-extracted.csv");
-    expect(mockChecksum.cacheChecksum).toHaveBeenCalledWith(
-      "pre-extracted.csv",
-      "abc123",
-    );
+      const result = await update(monthlyConfig);
+
+      expect(result.recordsProcessed).toBe(0);
+      expect(db.batch).not.toHaveBeenCalled();
+    });
+
+    it("should refuse an unexpected date format", async () => {
+      mockTable(january);
+      vi.mocked(processCsv).mockResolvedValue([row("2024/02", "Petrol", 1)]);
+
+      await expect(update(monthlyConfig)).rejects.toThrow(
+        'has "2024/02" as a month',
+      );
+    });
+
+    it("should pass on a failed write", async () => {
+      mockTable(january, []);
+      vi.mocked(processCsv).mockResolvedValue([...january, ...february]);
+      vi.mocked(db.batch).mockRejectedValue(new Error("duplicate key"));
+
+      await expect(update(monthlyConfig)).rejects.toThrow("duplicate key");
+    });
   });
 });

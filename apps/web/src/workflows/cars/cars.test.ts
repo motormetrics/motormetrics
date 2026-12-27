@@ -10,10 +10,6 @@ vi.mock("@web/workflows/cars/steps/process-data", () => ({
   updateCars: vi.fn(),
 }));
 
-vi.mock("@web/queries/cars/latest-month", () => ({
-  getCarsLatestRecord: vi.fn(),
-}));
-
 vi.mock("next/cache", () => ({
   revalidateTag: vi.fn(),
   cacheLife: vi.fn(),
@@ -46,7 +42,6 @@ vi.mock("workflow", () => ({
 }));
 
 import { redis } from "@motormetrics/utils/redis";
-import { getCarsLatestRecord } from "@web/queries/cars/latest-month";
 import { carsWorkflow } from "@web/workflows/cars";
 import { updateCars } from "@web/workflows/cars/steps/process-data";
 import { revalidateTag } from "next/cache";
@@ -61,41 +56,28 @@ describe("carsWorkflow", () => {
   it("should return early when no records are processed", async () => {
     vi.mocked(updateCars).mockResolvedValueOnce({
       recordsProcessed: 0,
+      periods: [],
       table: "cars",
       message: "",
       timestamp: "",
     });
 
-    const result = await carsWorkflow({});
+    const result = await carsWorkflow();
 
     expect(result.message).toBe("No car records processed.");
-    expect(getCarsLatestRecord).not.toHaveBeenCalled();
-  });
-
-  it("should return message when no car records found", async () => {
-    vi.mocked(updateCars).mockResolvedValueOnce({
-      recordsProcessed: 5,
-      table: "cars",
-      message: "",
-      timestamp: "",
-    });
-    vi.mocked(getCarsLatestRecord).mockResolvedValueOnce(undefined);
-
-    const result = await carsWorkflow({});
-
-    expect(result.message).toBe("[CARS] No car records found");
+    expect(revalidateTag).not.toHaveBeenCalled();
   });
 
   it("should update redis timestamp when records are processed", async () => {
     vi.mocked(updateCars).mockResolvedValueOnce({
       recordsProcessed: 5,
+      periods: ["2024-01", "2024-02"],
       table: "cars",
       message: "",
       timestamp: "",
     });
-    vi.mocked(getCarsLatestRecord).mockResolvedValueOnce({ month: "2024-02" });
 
-    await carsWorkflow({});
+    await carsWorkflow();
 
     expect(redis.set).toHaveBeenCalledWith(
       "last_updated:cars",
@@ -103,17 +85,18 @@ describe("carsWorkflow", () => {
     );
   });
 
-  it("should revalidate the ingested month's tags", async () => {
+  it("should revalidate every changed month's tags", async () => {
     vi.mocked(updateCars).mockResolvedValueOnce({
       recordsProcessed: 5,
+      periods: ["2024-01", "2024-02"],
       table: "cars",
       message: "",
       timestamp: "",
     });
-    vi.mocked(getCarsLatestRecord).mockResolvedValueOnce({ month: "2024-02" });
 
-    await carsWorkflow({});
+    await carsWorkflow();
 
+    expect(revalidateTag).toHaveBeenCalledWith("cars:month:2024-01", "max");
     expect(revalidateTag).toHaveBeenCalledWith("cars:month:2024-02", "max");
     expect(revalidateTag).toHaveBeenCalledWith("cars:year:2024", "max");
   });

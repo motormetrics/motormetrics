@@ -104,7 +104,10 @@ describe("monthly registration queries", () => {
       fuelType: [],
       vehicleType: [],
     });
-    expect(cacheTagMock).toHaveBeenCalledWith("cars:month:2024-06");
+    expect(cacheTagMock).toHaveBeenCalledWith(
+      "cars:month:2024-06",
+      "cars:annual",
+    );
   });
 
   it("should return 0 totals when no data exists for comparison periods", async () => {

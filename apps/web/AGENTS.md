@@ -65,7 +65,7 @@ Cache until the next deployment or `revalidateTag()`.
 - The Runtime Cache limit is 2 MB per item and a larger one is not stored. Keep entries well under it: group in SQL, or
   split the query as `queries/ev-charging/snapshot.ts` does.
 - Workflows must not use a remotely cached query to pick the month they revalidate: it still holds the month before the
-  ingest. Use the uncached `getCarsLatestRecord()` and `getCOELatestRecord()`.
+  ingest. Use the `periods` that `update()` returns, or the uncached `getCOELatestRecord()`.
 - Do not cache a fallback for a failed read inside a remote entry, or every visitor gets the fallback until the tag is
   revalidated. `loadMakeRows` joins the logos outside its cached totals for this reason.
 - Check free text from the URL against known values before passing it to a remote query. Each distinct argument is a
