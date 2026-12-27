@@ -101,7 +101,9 @@ describe("update", () => {
       () =>
         ({ values: vi.fn().mockReturnValue({ onConflictDoNothing }) }) as never,
     );
-    vi.mocked(db.execute).mockReturnValue("lock" as never);
+    vi.mocked(db.execute)
+      .mockReturnValueOnce("lock" as never)
+      .mockReturnValueOnce("check" as never);
     vi.mocked(db.delete).mockReturnValue({
       where: vi.fn().mockReturnValue("delete"),
     } as never);
@@ -238,7 +240,7 @@ describe("update", () => {
       expect(db.batch).toHaveBeenCalledOnce();
     });
 
-    it("should replace a corrected month under a lock", async () => {
+    it("should lock and re-check the table before replacing a month", async () => {
       mockTable([
         stored("old-id", row("2024-01", "Petrol", 9)),
         stored("kept-id", row("2024-01", null, 5)),
@@ -254,8 +256,8 @@ describe("update", () => {
       });
       expect(insertedRows()).toEqual(january);
       const [statements] = vi.mocked(db.batch).mock.calls[0];
-      expect(statements).toHaveLength(3);
-      expect(statements.slice(0, 2)).toEqual(["lock", "delete"]);
+      expect(statements).toHaveLength(4);
+      expect(statements.slice(0, 3)).toEqual(["lock", "check", "delete"]);
     });
 
     it("should remove a row LTA has withdrawn", async () => {

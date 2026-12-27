@@ -160,10 +160,11 @@ async function followFile(
     Object.values(columns).map((column) => sql`coalesce(${column}::text, '')`),
     sql`, `,
   )})`;
+  const periodDigest = sql<string>`md5(string_agg(${rowText}, ',' order by ${rowText} collate "C"))`;
   const stored = await db
     .select({
       period: sql<string>`${columns[period]}`,
-      digest: sql<string>`md5(string_agg(${rowText}, ',' order by ${rowText} collate "C"))`,
+      digest: periodDigest,
     })
     .from(table)
     .groupBy(columns[period]);
@@ -226,11 +227,25 @@ async function followFile(
     return { added: 0, removed: 0, periods: [] };
   }
 
+  // Everything above was decided from rows read before the lock. If another
+  // import has written since, casting this text to a number fails the batch,
+  // and the step retries with a fresh file. HTTP batches cannot branch in code.
+  const digestBefore = createHash("md5")
+    .update(
+      stored
+        .map((entry) => entry.digest)
+        .sort()
+        .join(","),
+    )
+    .digest("hex");
+  const digestNow = sql`(select md5(coalesce(string_agg(digest, ',' order by digest collate "C"), '')) from (select ${periodDigest} as digest from ${table} group by ${columns[period]}) as periods)`;
+  const assertUnchanged = sql`select case when ${digestNow} <> ${digestBefore} then (${digestNow} || ': another import changed the table')::int end`;
+
   // One batch is one transaction, so a failure cannot leave a month half
-  // corrected. The lock makes a second import wait, and replacing whole periods
-  // means it cannot leave its rows beside the ones the first import wrote.
+  // corrected. The lock lets pages keep reading but makes other imports wait.
   await db.batch([
     db.execute(sql`lock table ${table} in share row exclusive mode`),
+    db.execute(assertUnchanged),
     db.delete(table).where(inArray(columns[period], periods)),
     ...toInserts(table, changedRows),
   ]);
