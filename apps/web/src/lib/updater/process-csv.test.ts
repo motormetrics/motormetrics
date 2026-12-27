@@ -216,6 +216,13 @@ describe("processCSV", () => {
     expect(config.transform(42, "age")).toBe(42);
   });
 
+  it("should refuse an unquoted thousands separator", async () => {
+    vi.restoreAllMocks();
+    vi.spyOn(fs, "readFile").mockResolvedValue("month,number\n2024-01,1,146");
+
+    await expect(processCsv(filePath)).rejects.toThrow("Malformed CSV");
+  });
+
   it("should return an empty array if no records are found", async () => {
     const _readFileMock = vi
       .spyOn(fs, "readFile")

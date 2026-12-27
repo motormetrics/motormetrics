@@ -68,7 +68,15 @@ export async function processCsv<T>(
     },
   };
 
-  const { data } = Papa.parse<T>(fileContent, parseConfig);
+  const { data, errors } = Papa.parse<T>(fileContent, parseConfig);
+
+  // An unquoted "1,146" splits into two fields and would import as 1.
+  const [firstError] = errors;
+  if (firstError) {
+    throw new Error(
+      `Malformed CSV ${filePath}, row ${firstError.row}: ${firstError.message}`,
+    );
+  }
 
   return data;
 }

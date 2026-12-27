@@ -35,8 +35,9 @@ sequenceDiagram
     Workflow->>Workflow: Compare file with stored rows
     
     alt File differs from the table
-        Workflow->>+DB: Batch insert car records
-        DB-->>-Workflow: Insert confirmation
+        Workflow->>Workflow: Check removal limits (a file past them fails the run, nothing is written)
+        Workflow->>+DB: Delete and insert the changed months of car records in one transaction
+        DB-->>-Workflow: Transaction committed
         Workflow->>+Redis: Update last_updated:cars timestamp
         Redis-->>-Workflow: Confirmation
         
@@ -78,8 +79,9 @@ sequenceDiagram
     Workflow->>Workflow: Compare file with stored rows
     
     alt File differs from the table
-        Workflow->>+DB: Batch insert COE records
-        DB-->>-Workflow: Insert confirmation
+        Workflow->>Workflow: Check removal limits (a file past them fails the run, nothing is written)
+        Workflow->>+DB: Delete and insert the changed months of COE records in one transaction
+        DB-->>-Workflow: Transaction committed
         Workflow->>+Redis: Update last_updated:coe timestamp
         Redis-->>-Workflow: Confirmation
         
@@ -148,7 +150,7 @@ sequenceDiagram
    - Normalize vehicle type classifications
    - Convert string numbers to integers
 5. **Change Detection**: Compare the file with the stored rows, one digest per month
-6. **Database Update**: For months that differ, delete old rows and insert new ones in one transaction. Files that would remove more than a correction are refused
+6. **Database Update**: Replace the months that differ, deleting and inserting in one transaction. Files that would remove more than a correction are refused
 7. **Cache Update**: Update Redis timestamp for successful processing
 8. **Blog Generation**: Create AI-powered blog post analyzing latest data
 9. **Social Media**: Announce new blog post across configured platforms
@@ -175,7 +177,7 @@ sequenceDiagram
 2. **File Download**: Fetch COE bidding results from LTA DataMall
 3. **Data Processing**: Parse COE bidding data and PQP rates, each in its own step
 4. **Change Detection**: Compare each file with the stored rows
-5. **Database Updates**: Replace the rows that differ, in one transaction per table
+5. **Database Updates**: Replace the months that differ, deleting and inserting in one transaction per table
 6. **Conditional Blog Generation**: 
    - Generate blog posts only when both bidding exercises are complete (`bidding_no = 2`)
    - Provides comprehensive monthly COE analysis

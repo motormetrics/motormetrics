@@ -3,11 +3,17 @@ import type { COE, PQP } from "@motormetrics/types";
 import { LTA_DATAMALL_BASE_URL } from "@web/config/workflow";
 import { type UpdaterResult, update } from "@web/lib/updater";
 import { fetchAndExtractZip } from "@web/lib/updater/services/download-file";
+import { parseCount } from "@web/lib/updater/services/process-csv";
 
 const COE_URL = `${LTA_DATAMALL_BASE_URL}/COE Bidding Results.zip`;
 
-const parseNumericString = (value: string) =>
-  Number.parseInt(value.replace(/,/g, ""), 10);
+/** Unlike a count, a blank here is a fault: it would import as a $0 premium. */
+const parseFigure = (value: string): number => {
+  if (!/\d/.test(value)) {
+    throw new Error(`Expected a figure, got "${value}"`);
+  }
+  return parseCount(value);
+};
 
 /**
  * Extracts one CSV from the COE ZIP, which holds both results and PQP. Each
@@ -38,10 +44,10 @@ export async function updateCoe(): Promise<UpdaterResult> {
         bids_received: "bidsReceived",
       },
       fields: {
-        quota: parseNumericString,
-        bidsSuccess: parseNumericString,
-        bidsReceived: parseNumericString,
-        premium: parseNumericString,
+        quota: parseFigure,
+        bidsSuccess: parseFigure,
+        bidsReceived: parseFigure,
+        premium: parseFigure,
       },
     },
   });
@@ -57,7 +63,7 @@ export async function updatePqp(): Promise<UpdaterResult> {
         vehicle_class: "vehicleClass",
       },
       fields: {
-        pqp: parseNumericString,
+        pqp: parseFigure,
       },
     },
   });

@@ -55,7 +55,7 @@ const MAX_REMOVED_ROWS = 50;
 // 5 rows, so this also stops a copy of the file from before the latest one.
 const MAX_NET_LOSS = 4;
 
-const PERIOD_FORMATS = { month: /^\d{4}-\d{2}$/, year: /^\d{4}$/ };
+const PERIOD_FORMATS = { month: /^\d{4}-(0[1-9]|1[0-2])$/, year: /^\d{4}$/ };
 
 export async function update<T>(
   config: UpdaterConfig<T>,
@@ -138,7 +138,8 @@ async function addMissing(table: PgTable, rows: Row[]): Promise<Changes> {
  *
  * Postgres returns one digest per period, so an unchanged file costs a single
  * small query. Rows are read only for the periods whose digests differ, and
- * compared whole: a corrected figure is the old row out and the new row in.
+ * compared whole: a corrected figure is the old row out and the new row in. If
+ * the change passes the limits, those periods are replaced with the file's rows.
  * Periods missing from the file are left alone.
  */
 async function followFile(
@@ -226,12 +227,12 @@ async function followFile(
   }
 
   // One batch is one transaction, so a failure cannot leave a month half
-  // corrected. Old rows go first, or the new ones would break the unique key.
-  const { id } = getColumns(table) as Record<string, PgColumn>;
-  const removedIds = removed.map((row) => row.id);
+  // corrected. The lock makes a second import wait, and replacing whole periods
+  // means it cannot leave its rows beside the ones the first import wrote.
   await db.batch([
-    db.delete(table).where(inArray(id, removedIds)),
-    ...toInserts(table, added),
+    db.execute(sql`lock table ${table} in share row exclusive mode`),
+    db.delete(table).where(inArray(columns[period], periods)),
+    ...toInserts(table, changedRows),
   ]);
 
   return { added: added.length, removed: removed.length, periods };

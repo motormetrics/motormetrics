@@ -28,8 +28,9 @@ sequenceDiagram
     Workflow->>Workflow: Compare file with stored rows
     
     alt File differs from the table
-        Workflow->>+DB: Batch insert car records
-        DB-->>-Workflow: Insert confirmation
+        Workflow->>Workflow: Check removal limits (a file past them fails the run, nothing is written)
+        Workflow->>+DB: Delete and insert the changed months of car records in one transaction
+        DB-->>-Workflow: Transaction committed
         Workflow->>+Redis: Update last_updated:cars timestamp
         Redis-->>-Workflow: Confirmation
         
@@ -71,8 +72,9 @@ sequenceDiagram
     Workflow->>Workflow: Compare file with stored rows
     
     alt File differs from the table
-        Workflow->>+DB: Batch insert COE records
-        DB-->>-Workflow: Insert confirmation
+        Workflow->>Workflow: Check removal limits (a file past them fails the run, nothing is written)
+        Workflow->>+DB: Delete and insert the changed months of COE records in one transaction
+        DB-->>-Workflow: Transaction committed
         Workflow->>+Redis: Update last_updated:coe timestamp
         Redis-->>-Workflow: Confirmation
         
@@ -116,8 +118,9 @@ sequenceDiagram
     Workflow->>Workflow: Compare file with stored rows
 
     alt File differs from the table
-        Workflow->>+DB: Batch insert deregistration records
-        DB-->>-Workflow: Insert confirmation
+        Workflow->>Workflow: Check removal limits (a file past them fails the run, nothing is written)
+        Workflow->>+DB: Delete and insert the changed months of deregistration records in one transaction
+        DB-->>-Workflow: Transaction committed
         Workflow->>+Redis: Update last_updated:deregistrations timestamp
         Redis-->>-Workflow: Confirmation
         Workflow->>+Redis: Invalidate deregistrations cache tags

@@ -12,7 +12,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@web/lib/updater/services/download-file");
 vi.mock("@web/lib/updater/services/process-csv");
 vi.mock("@motormetrics/database/client", () => ({
-  db: { batch: vi.fn(), delete: vi.fn(), insert: vi.fn(), select: vi.fn() },
+  db: {
+    batch: vi.fn(),
+    delete: vi.fn(),
+    execute: vi.fn(),
+    insert: vi.fn(),
+    select: vi.fn(),
+  },
 }));
 
 const registrations = snakeCase.table("registrations", {
@@ -58,7 +64,10 @@ function mockTable(rows: Registration[], changedRows = rows) {
       digest: createHash("md5")
         .update(
           periodRows
-            .map((r) => `${r.month}|${r.fuelType ?? ""}|${r.number}`)
+            .map(
+              (registration) =>
+                `${registration.month}|${registration.fuelType ?? ""}|${registration.number}`,
+            )
             .sort()
             .join(","),
         )
@@ -92,6 +101,7 @@ describe("update", () => {
       () =>
         ({ values: vi.fn().mockReturnValue({ onConflictDoNothing }) }) as never,
     );
+    vi.mocked(db.execute).mockReturnValue("lock" as never);
     vi.mocked(db.delete).mockReturnValue({
       where: vi.fn().mockReturnValue("delete"),
     } as never);
@@ -228,7 +238,7 @@ describe("update", () => {
       expect(db.batch).toHaveBeenCalledOnce();
     });
 
-    it("should replace a corrected row, deleting before inserting", async () => {
+    it("should replace a corrected month under a lock", async () => {
       mockTable([
         stored("old-id", row("2024-01", "Petrol", 9)),
         stored("kept-id", row("2024-01", null, 5)),
@@ -242,10 +252,10 @@ describe("update", () => {
         periods: ["2024-01"],
         message: "1 row(s) added, 1 removed",
       });
-      expect(insertedRows()).toEqual([row("2024-01", "Petrol", 10)]);
+      expect(insertedRows()).toEqual(january);
       const [statements] = vi.mocked(db.batch).mock.calls[0];
-      expect(statements).toHaveLength(2);
-      expect(statements[0]).toBe("delete");
+      expect(statements).toHaveLength(3);
+      expect(statements.slice(0, 2)).toEqual(["lock", "delete"]);
     });
 
     it("should remove a row LTA has withdrawn", async () => {
@@ -258,8 +268,7 @@ describe("update", () => {
         recordsProcessed: 1,
         periods: ["2024-01"],
       });
-      expect(db.insert).not.toHaveBeenCalled();
-      expect(vi.mocked(db.batch).mock.calls[0][0]).toEqual(["delete"]);
+      expect(insertedRows()).toEqual(january);
     });
 
     it("should leave months the file does not contain alone", async () => {
@@ -327,6 +336,17 @@ describe("update", () => {
       await expect(update(monthlyConfig)).rejects.toThrow(
         'has "2024/02" as a month',
       );
+    });
+
+    it.each([
+      "2026-13",
+      "2026-00",
+    ])("should refuse %s as a month", async (month) => {
+      mockTable(january);
+      vi.mocked(processCsv).mockResolvedValue([row(month, "Petrol", 1)]);
+
+      await expect(update(monthlyConfig)).rejects.toThrow("as a month");
+      expect(db.batch).not.toHaveBeenCalled();
     });
 
     it("should pass on a failed write", async () => {

@@ -100,4 +100,17 @@ describe("COE imports", () => {
     });
     expect(csvTransformOptions?.fields?.pqp("45,000")).toBe(45000);
   });
+
+  it.each([
+    "45000.5",
+    "45000 est.",
+    "",
+    "-",
+  ])("should refuse %j as a premium", async (value) => {
+    await updatePqp();
+
+    const { csvTransformOptions } = vi.mocked(update).mock
+      .calls[0][0] as CsvConfig;
+    expect(() => csvTransformOptions?.fields?.pqp(value)).toThrow();
+  });
 });
