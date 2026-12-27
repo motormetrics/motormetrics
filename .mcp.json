@@ -22,10 +22,6 @@
       "command": "bunx",
       "args": ["-y", "@heroui/react-mcp@latest"]
     },
-    "motormetrics": {
-      "command": "bunx",
-      "args": ["-y", "@motormetrics/mcp"]
-    },
     "portless": {
       "command": "pnpm",
       "args": ["exec", "portless", "mcp"]
