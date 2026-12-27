@@ -472,7 +472,7 @@ LTA OneMotoring: [PARF and COE rebates](https://onemotoring.lta.gov.sg/content/o
     tool: {
       label: "PARF calculator",
       href: "/cars/parf",
-      lede: "Enter a PARF car's ARF, age and COE left to estimate its PARF and COE rebates.",
+      lede: "Enter a car's ARF, age and COE left to estimate its PARF and COE rebates.",
     },
     lastUpdated: "2026-12-25",
   },
@@ -483,7 +483,7 @@ LTA OneMotoring: [PARF and COE rebates](https://onemotoring.lta.gov.sg/content/o
     description:
       "ARF is the tiered tax on a car's OMV at registration in Singapore. See LTA's current rates (100% to 320% since Feb 2023), worked examples and a calculator.",
     excerpt:
-      "The Additional Registration Fee is a major component of car prices in Singapore. This tiered tax on vehicle value can add tens of thousands to your purchase:here's how it works.",
+      "The Additional Registration Fee is a major component of car prices in Singapore. This tiered tax on vehicle value can add tens of thousands to the price of a car.",
     content: `## What is ARF?
 
 The **Additional Registration Fee (ARF)** is a tax levied when you first register a vehicle in Singapore. It's calculated based on the vehicle's Open Market Value (OMV) and uses a tiered rate structure designed to make luxury vehicles proportionally more expensive.
@@ -586,13 +586,6 @@ The February 2023 revision introduced steeper tiers to moderate demand for luxur
 
 Both are one-time fees paid at registration, but they serve different purposes.
 
-## Minimising ARF Impact
-
-1. **Choose lower-OMV models**: The tiered structure punishes high OMV exponentially
-2. **Consider parallel imports**: Sometimes have lower OMV assessments
-3. **Factor PARF into TCO**: Higher ARF means higher potential rebate
-4. **Time your deregistration**: Maximise PARF recovery
-
 ## Checking Your Vehicle's ARF
 
 The ARF is shown on your vehicle registration documents. You can also:
@@ -627,7 +620,7 @@ No, ARF is mandatory for all new vehicle registrations in Singapore. There are n
       href: "/cars/arf",
       lede: "Enter a car's OMV to see its ARF, band by band.",
     },
-    lastUpdated: "2026-12-25",
+    lastUpdated: "2026-12-27",
   },
   {
     slug: "omv",
