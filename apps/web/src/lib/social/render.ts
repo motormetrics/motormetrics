@@ -107,7 +107,7 @@ export async function renderResult(name: string, count: number) {
   if (!result) return null;
   const { ok, message } = JSON.parse(result.toString("utf8"));
   if (!ok) {
-    await sandbox.stop();
+    await sandbox.delete({ deleteOrphanSnapshots: true });
     throw new Error(`Render failed: ${message}`);
   }
   const videos: Buffer[] = [];
@@ -119,10 +119,12 @@ export async function renderResult(name: string, count: number) {
   return videos;
 }
 
-// Stop only once the video is saved, so a retried save can read it again.
+// Only once the video is saved, so a retried save can read it again. Deletes
+// rather than stops: a stopped sandbox leaves a snapshot of its whole disk,
+// about 1 GB, billed for 30 days.
 export async function stopRender(name: string) {
   const sandbox = await Sandbox.get({ name });
-  await sandbox.stop();
+  await sandbox.delete({ deleteOrphanSnapshots: true });
 }
 
 // A generated scene is bundled inside the Sandbox, so its project needs the
@@ -275,7 +277,7 @@ export async function startSceneRender(
   });
   if (install.exitCode !== 0) {
     const error = await install.stderr();
-    await sandbox.stop();
+    await sandbox.delete({ deleteOrphanSnapshots: true });
     throw new Error(`Installing the scene's packages failed: ${error}`);
   }
   await sandbox.runCommand({
@@ -295,7 +297,7 @@ export async function sceneRenderResult(name: string) {
   if (!result) throw new Error("The render reported back before finishing.");
   const { ok, message } = JSON.parse(result.toString("utf8"));
   if (!ok) {
-    await sandbox.stop();
+    await sandbox.delete({ deleteOrphanSnapshots: true });
     return { error: String(message) };
   }
   const videos = await renderResult(name, 2);
