@@ -78,7 +78,11 @@ const RootLayout = ({ children }: { children: ReactNode }) => {
   return (
     <html
       lang="en"
-      className={cn("antialiased motion-safe:scroll-smooth", geist.className)}
+      // The scroll padding is the sticky navbar's height, so anchor links clear it.
+      className={cn(
+        "scroll-pt-16 antialiased motion-safe:scroll-smooth",
+        geist.className,
+      )}
       data-scroll-behavior="smooth"
     >
       <head>

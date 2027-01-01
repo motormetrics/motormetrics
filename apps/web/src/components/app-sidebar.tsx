@@ -1,60 +1,15 @@
 "use client";
 
-import { Breadcrumbs, Card, Chip, Link, Typography } from "@heroui/react";
-import { Sidebar } from "@heroui-pro/react";
+import { Card, Chip, Link, Typography } from "@heroui/react";
+import { Sidebar, useSidebar } from "@heroui-pro/react";
 import {
   LogoMark,
   MARK_ACCENT_ON_DARK,
   Wordmark,
 } from "@web/components/brand-logo";
-import {
-  FOOTER_NAV_ITEMS,
-  SIDEBAR_GROUPS,
-  type SidebarGroup,
-} from "@web/config/navigation";
+import type { SidebarGroup } from "@web/config/navigation";
 import NextLink from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import type { ReactNode } from "react";
-
-// Every page sits under the home url, so home only matches itself.
-const matchesPath = (pathname: string, url: string, homeUrl: string) =>
-  pathname === url || (url !== homeUrl && pathname.startsWith(`${url}/`));
-
-// The longest matching url wins, so /cars/makes lights up Makes rather than
-// New registrations (/cars) as well.
-const getCurrentUrl = (
-  groups: readonly SidebarGroup[],
-  pathname: string,
-  homeUrl: string,
-) =>
-  groups
-    .flatMap(({ items }) => items)
-    .filter(({ url }) => matchesPath(pathname, url, homeUrl))
-    .sort((a, b) => b.url.length - a.url.length)[0]?.url;
-
-/**
- * Where the page sits in the sidebar: its group, then its section. Pages
- * under a section (a make, a guide, a post) show the section, as the sidebar
- * does. A group of one has no label of its own, and a page outside the
- * sidebar (About, Contact) is named from the footer links.
- */
-const getCrumbs = (
-  groups: readonly SidebarGroup[],
-  pathname: string,
-  currentUrl?: string,
-) => {
-  const group = groups.find(({ items }) =>
-    items.some(({ url }) => url === currentUrl),
-  );
-  const item = group?.items.find(({ url }) => url === currentUrl);
-
-  if (!group || !item) {
-    const page = FOOTER_NAV_ITEMS.find(({ href }) => href === pathname);
-    return page ? [page.label] : [];
-  }
-
-  return [...(group.items.length > 1 ? [group.label] : []), item.title];
-};
+import { type ReactNode, useState } from "react";
 
 /** The bars and the wordmark in white, as the brand sheet sets them on deep blue. */
 function Brand({ homeUrl }: { homeUrl: string }) {
@@ -65,70 +20,109 @@ function Brand({ homeUrl }: { homeUrl: string }) {
       href={homeUrl}
     >
       <LogoMark inner={MARK_ACCENT_ON_DARK} outer="#FFFFFF" size={26} />
-      <Wordmark className="text-lg" colour="#FFFFFF" />
+      {/* HeroUI Pro hides this label when the sidebar collapses to icons. */}
+      <span data-sidebar="label">
+        <Wordmark className="text-lg" colour="#FFFFFF" />
+      </span>
     </NextLink>
   );
 }
 
 /**
- * The groups, written once and rendered twice: `Sidebar` on desktop and
- * `Sidebar.Mobile` on phones. `idSuffix` keeps the two trees' row ids apart.
+ * Every submenu starts open, so all the links are in view. When a submenu is
+ * hidden, closed by the reader or in the icon strip, its parent row takes the
+ * current-page mark. In the icon strip, pressing that row opens the sidebar.
  */
-function Groups({
+function Menu({
   currentUrl,
   groups,
-  idSuffix = "",
 }: {
   currentUrl?: string;
   groups: readonly SidebarGroup[];
-  idSuffix?: string;
 }) {
-  return groups.map(({ icon: Icon, items, label }) => {
-    const isSolo = items.length === 1;
+  const { isMobile, isOpen, setOpen } = useSidebar();
+  const isCollapsed = !isMobile && !isOpen;
+  const [expandedKeys, setExpandedKeys] = useState<Set<string | number>>(
+    () => new Set(groups.map(({ label }) => label)),
+  );
 
-    return (
-      <Sidebar.Group key={label}>
-        {isSolo ? null : (
-          <Sidebar.GroupLabel className="flex items-center gap-2 uppercase">
-            <Icon aria-hidden="true" className="size-4" />
-            {label}
-          </Sidebar.GroupLabel>
-        )}
-        <Sidebar.Menu aria-label={label}>
-          {items.map(({ title, url }) => (
+  return (
+    <Sidebar.Group>
+      <Sidebar.Menu
+        aria-label="Navigation"
+        expandedKeys={expandedKeys}
+        onExpandedChange={setExpandedKeys}
+      >
+        {groups.map(({ icon: Icon, items, label }) =>
+          items.length === 1 ? (
             <Sidebar.MenuItem
-              href={url}
-              id={`${url}${idSuffix}`}
-              isCurrent={url === currentUrl}
-              key={url}
-              textValue={title}
+              href={items[0].url}
+              id={items[0].url}
+              isCurrent={items[0].url === currentUrl}
+              key={label}
+              textValue={items[0].title}
             >
-              {isSolo ? (
-                <Sidebar.MenuIcon>
-                  <Icon className="size-4" />
-                </Sidebar.MenuIcon>
-              ) : null}
-              {/* Rows under a label line up with the label's text, past its icon. */}
-              <Sidebar.MenuLabel className={isSolo ? undefined : "ps-6"}>
-                {title}
-              </Sidebar.MenuLabel>
+              <Sidebar.MenuIcon>
+                <Icon className="size-4" />
+              </Sidebar.MenuIcon>
+              <Sidebar.MenuLabel>{items[0].title}</Sidebar.MenuLabel>
             </Sidebar.MenuItem>
-          ))}
-        </Sidebar.Menu>
-      </Sidebar.Group>
-    );
-  });
+          ) : (
+            <Sidebar.MenuItem
+              id={label}
+              isCurrent={
+                (isCollapsed || !expandedKeys.has(label)) &&
+                items.some(({ url }) => url === currentUrl)
+              }
+              key={label}
+              onAction={isCollapsed ? () => setOpen(true) : undefined}
+              textValue={label}
+            >
+              <Sidebar.MenuIcon>
+                <Icon className="size-4" />
+              </Sidebar.MenuIcon>
+              <Sidebar.MenuLabel>
+                {label}
+                <Sidebar.MenuTrigger>
+                  <Sidebar.MenuIndicator />
+                </Sidebar.MenuTrigger>
+              </Sidebar.MenuLabel>
+              <Sidebar.Submenu>
+                {items.map(({ title, url }) => (
+                  <Sidebar.MenuItem
+                    href={url}
+                    id={url}
+                    isCurrent={url === currentUrl}
+                    key={url}
+                    textValue={title}
+                  >
+                    <Sidebar.MenuLabel>{title}</Sidebar.MenuLabel>
+                  </Sidebar.MenuItem>
+                ))}
+              </Sidebar.Submenu>
+            </Sidebar.MenuItem>
+          ),
+        )}
+      </Sidebar.Menu>
+    </Sidebar.Group>
+  );
 }
 
 /**
  * What is new on the site, above the source line. Temporary: remove it once the
  * COE renewals data has been out for a month or so (around 2027-01-01).
  *
- * Transparent on the Deep Blue band: inside the sidebar `--default` and
- * `--separator` are the band's own tint and rule, and the text takes the band's
- * foreground, so a default (white) card would carry light text.
+ * Transparent, as the sidebar's theme has no surface colour of its own: a
+ * default (white) card would carry the theme's light text.
  */
 function WhatsNew() {
+  const { isMobile, isOpen } = useSidebar();
+
+  // Does not fit the icon strip.
+  if (!isMobile && !isOpen) {
+    return null;
+  }
+
   return (
     <Card
       className="gap-2 border border-separator bg-default"
@@ -146,7 +140,7 @@ function WhatsNew() {
         </Typography.Paragraph>
       </Card.Header>
       <Card.Footer>
-        {/* The site's link colour is the accent, which sinks into the band. */}
+        {/* The site's link colour is the accent, which sinks into the blue. */}
         <Link
           className="text-foreground text-xs underline"
           href="/coe/pqp?trend=renewals#pqp-trend"
@@ -159,6 +153,13 @@ function WhatsNew() {
 }
 
 function Source() {
+  const { isMobile, isOpen } = useSidebar();
+
+  // Does not fit the icon strip.
+  if (!isMobile && !isOpen) {
+    return null;
+  }
+
   return (
     <Typography.Paragraph
       className="border-separator border-t px-2 pt-4"
@@ -171,91 +172,52 @@ function Source() {
 }
 
 /**
- * HeroUI Pro's default sidebar: a Deep Blue band beside the page, the same in
- * both themes (the band's colours are set in globals.css, as the sidebar has
- * no colour tokens of its own). The router is passed to the
- * provider so menu items navigate client-side. The public site uses the
- * defaults; admin passes its own groups, home and footer.
+ * The sidebar, for AppLayout's `sidebar` slot: `Sidebar` on desktop and
+ * `Sidebar.Mobile` on phones, with the same contents. Both take the "deep-blue"
+ * theme from globals.css, the same in light and dark.
  */
 export function AppSidebar({
-  announcement,
-  children,
+  currentUrl,
   footer = (
     <>
       <WhatsNew />
       <Source />
     </>
   ),
-  groups = SIDEBAR_GROUPS,
-  homeUrl = "/",
+  groups,
+  homeUrl,
 }: {
-  /** Site-wide notice, at the top of the content area. */
-  announcement?: ReactNode;
-  children: ReactNode;
-  /** Foot of the sidebar. */
+  currentUrl?: string;
+  /** Foot of the sidebar. Leave out whatever does not fit the icon strip. */
   footer?: ReactNode;
-  groups?: readonly SidebarGroup[];
+  groups: readonly SidebarGroup[];
   /** Where the logo links to. */
-  homeUrl?: string;
+  homeUrl: string;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const currentUrl = getCurrentUrl(groups, pathname, homeUrl);
-  const crumbs = getCrumbs(groups, pathname, currentUrl);
+  const body = (
+    <>
+      <Sidebar.Header>
+        <Brand homeUrl={homeUrl} />
+      </Sidebar.Header>
+      <Sidebar.Content>
+        <Menu currentUrl={currentUrl} groups={groups} />
+      </Sidebar.Content>
+      <Sidebar.Footer>{footer}</Sidebar.Footer>
+    </>
+  );
 
   return (
-    <Sidebar.Provider collapsible="offcanvas" navigate={router.push}>
-      {/* globals.css paints the band and its active row on the mobile sidebar
-          only, so the desktop one takes both from the band's variables. */}
-      <Sidebar className="shell-band bg-(--band) [&_[data-current=true]_.sidebar\_\_menu-item-content]:bg-(--band-accent)">
-        <Sidebar.Header>
-          <Brand homeUrl={homeUrl} />
-        </Sidebar.Header>
-        <Sidebar.Content>
-          <Groups currentUrl={currentUrl} groups={groups} />
-        </Sidebar.Content>
-        <Sidebar.Footer>{footer}</Sidebar.Footer>
+    <>
+      <Sidebar className="text-foreground" data-theme="deep-blue">
+        {body}
+        <Sidebar.Rail />
       </Sidebar>
-      <Sidebar.Mobile>
-        <Sidebar.Header>
-          <Brand homeUrl={homeUrl} />
-        </Sidebar.Header>
-        <Sidebar.Content>
-          <Groups currentUrl={currentUrl} groups={groups} idSuffix="-mobile" />
-        </Sidebar.Content>
-        <Sidebar.Footer>{footer}</Sidebar.Footer>
+      <Sidebar.Mobile
+        className="bg-background text-foreground"
+        data-theme="deep-blue"
+      >
+        {body}
       </Sidebar.Mobile>
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Phones: the band becomes a strip with the logo and the menu button. */}
-        <div className="shell-band flex items-center justify-between bg-(--band) px-4 py-2 md:hidden">
-          <Brand homeUrl={homeUrl} />
-          {/* A ghost button's own colour is near black, lost on the band. */}
-          <Sidebar.Trigger className="text-foreground" />
-        </div>
-        <Sidebar.Main className="bg-background">
-          <div className="flex items-center gap-2 px-4 pt-4 max-md:hidden md:px-10">
-            <Sidebar.Trigger />
-            <Breadcrumbs className="min-w-0">
-              {crumbs.map((label, index) => (
-                <Breadcrumbs.Item
-                  className={
-                    index === crumbs.length - 1 ? "font-semibold" : "text-muted"
-                  }
-                  key={label}
-                >
-                  {label}
-                </Breadcrumbs.Item>
-              ))}
-            </Breadcrumbs>
-          </div>
-          {/* grid-cols-1 lets the column shrink below its content's width,
-              so a long unbroken row cannot widen the page on phones. */}
-          <div className="grid grid-cols-1 gap-4 p-4 md:px-10 md:pb-10">
-            {announcement}
-            {children}
-          </div>
-        </Sidebar.Main>
-      </div>
-    </Sidebar.Provider>
+    </>
   );
 }

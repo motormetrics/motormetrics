@@ -195,18 +195,17 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { href: "/learn", label: "Learn" },
 ];
 
-/** One labelled group of rows in the shell sidebar. */
+/** One row of the shell sidebar, with its links in a submenu. */
 export interface SidebarGroup {
   label: string;
-  /** Drawn beside the group label, or on the row itself in a one-row group. */
   icon: LucideIcon;
   items: { title: string; url: string }[];
 }
 
 /**
  * The shell sidebar: COE ahead of Cars, then the calculators and the reading.
- * Labels are LTA's own terms. A group with one row drops its label and the
- * row carries the group's icon instead.
+ * Labels are LTA's own terms. A group with one link is that link, with
+ * no submenu.
  */
 export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
   {

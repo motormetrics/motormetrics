@@ -26,7 +26,7 @@ export function PageBody({
       </div>
       <aside
         aria-label="Filters and key figures"
-        className="flex min-w-0 flex-col gap-8 xl:sticky xl:top-6"
+        className="flex min-w-0 flex-col gap-8 xl:sticky xl:top-20"
       >
         {rail}
       </aside>

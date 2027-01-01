@@ -1,5 +1,5 @@
 import { Announcement } from "@web/components/announcement";
-import { AppSidebar } from "@web/components/app-sidebar";
+import { AppShell } from "@web/components/app-shell";
 import { CoeResultsLive } from "@web/components/coe-results-live";
 import { Footer } from "@web/components/footer";
 import { NotificationPrompt } from "@web/components/notification-prompt";
@@ -17,12 +17,13 @@ export default function MainLayout({
 
       {/*
         The page runs the full width of the card beside the sidebar; there is
-        no max width. Sidebar.Main renders the <main> element itself.
+        no max width. AppLayout renders the <main> element itself.
       */}
-      <AppSidebar announcement={<Announcement />}>
+      <AppShell>
+        <Announcement />
         {children}
         <Footer />
-      </AppSidebar>
+      </AppShell>
     </div>
   );
 }
