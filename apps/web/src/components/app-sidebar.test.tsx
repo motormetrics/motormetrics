@@ -104,7 +104,10 @@ describe("AppSidebar", () => {
 
     await expect.element(group).not.toHaveAttribute("data-current", "true");
 
-    await screen.getByRole("main").getByRole("button").first().click();
+    await screen
+      .getByRole("banner")
+      .getByRole("button", { name: "Toggle sidebar" })
+      .click();
     await expect.element(link).not.toBeInTheDocument();
     await expect.element(group).toHaveAttribute("data-current", "true");
 
@@ -117,7 +120,10 @@ describe("AppSidebar", () => {
       <AppSidebar footer={<Account />}>Page</AppSidebar>,
     );
 
-    await screen.getByRole("main").getByRole("button").first().click();
+    await screen
+      .getByRole("banner")
+      .getByRole("button", { name: "Toggle sidebar" })
+      .click();
     await expect
       .element(screen.getByRole("row", { name: "PQP rates" }))
       .not.toBeInTheDocument();

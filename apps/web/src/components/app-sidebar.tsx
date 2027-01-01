@@ -1,7 +1,7 @@
 "use client";
 
 import { Breadcrumbs, Card, Chip, Link, Typography } from "@heroui/react";
-import { Sidebar, useSidebar } from "@heroui-pro/react";
+import { AppLayout, Navbar, Sidebar, useSidebar } from "@heroui-pro/react";
 import {
   LogoMark,
   MARK_ACCENT_ON_DARK,
@@ -74,8 +74,6 @@ function Brand({ homeUrl }: { homeUrl: string }) {
 }
 
 /**
- * The menu, written once and rendered twice: `Sidebar` on desktop and
- * `Sidebar.Mobile` on phones. `idSuffix` keeps the two trees' row ids apart.
  * Every submenu starts open, so all the links are in view. In the icon strip
  * the submenus are hidden, so a parent row stands in for its links: it takes
  * the current-page mark, and pressing it opens the sidebar.
@@ -83,11 +81,9 @@ function Brand({ homeUrl }: { homeUrl: string }) {
 function Menu({
   currentUrl,
   groups,
-  idSuffix = "",
 }: {
   currentUrl?: string;
   groups: readonly SidebarGroup[];
-  idSuffix?: string;
 }) {
   const { isMobile, isOpen, setOpen } = useSidebar();
   const isCollapsed = !isMobile && !isOpen;
@@ -96,13 +92,13 @@ function Menu({
     <Sidebar.Group>
       <Sidebar.Menu
         aria-label="Navigation"
-        defaultExpandedKeys={groups.map(({ label }) => `${label}${idSuffix}`)}
+        defaultExpandedKeys={groups.map(({ label }) => label)}
       >
         {groups.map(({ icon: Icon, items, label }) =>
           items.length === 1 ? (
             <Sidebar.MenuItem
               href={items[0].url}
-              id={`${items[0].url}${idSuffix}`}
+              id={items[0].url}
               isCurrent={items[0].url === currentUrl}
               key={label}
               textValue={items[0].title}
@@ -114,7 +110,7 @@ function Menu({
             </Sidebar.MenuItem>
           ) : (
             <Sidebar.MenuItem
-              id={`${label}${idSuffix}`}
+              id={label}
               isCurrent={
                 isCollapsed && items.some(({ url }) => url === currentUrl)
               }
@@ -135,7 +131,7 @@ function Menu({
                 {items.map(({ title, url }) => (
                   <Sidebar.MenuItem
                     href={url}
-                    id={`${url}${idSuffix}`}
+                    id={url}
                     isCurrent={url === currentUrl}
                     key={url}
                     textValue={title}
@@ -203,11 +199,11 @@ function Source() {
 }
 
 /**
- * HeroUI Pro's default sidebar: a Deep Blue band beside the page, the same in
- * both themes (the band's colours are set in globals.css, as the sidebar has
- * no colour tokens of its own). The router is passed to the
- * provider so menu items navigate client-side. The public site uses the
- * defaults; admin passes its own groups, home and footer.
+ * The shell, on HeroUI Pro's AppLayout: the sidebar is a Deep Blue band, the
+ * same in both themes (its colours are set in globals.css, as the sidebar has
+ * no colour tokens of its own). The router is passed to the layout so menu
+ * items navigate client-side. The public site uses the defaults; admin passes
+ * its own groups, home and footer.
  */
 export function AppSidebar({
   children,
@@ -232,39 +228,32 @@ export function AppSidebar({
   const currentUrl = getCurrentUrl(groups, pathname, homeUrl);
   const crumbs = getCrumbs(groups, pathname, currentUrl);
 
+  // Rendered twice: `Sidebar` on desktop and `Sidebar.Mobile` on phones.
+  const body = (
+    <>
+      <Sidebar.Header>
+        <Brand homeUrl={homeUrl} />
+      </Sidebar.Header>
+      <Sidebar.Content>
+        <Menu currentUrl={currentUrl} groups={groups} />
+      </Sidebar.Content>
+      <Sidebar.Footer>{footer}</Sidebar.Footer>
+    </>
+  );
+
   return (
-    <Sidebar.Provider navigate={router.push}>
-      {/* globals.css paints the band and its active row on the mobile sidebar
-          only, so the desktop one takes both from the band's variables. */}
-      <Sidebar className="shell-band bg-(--band) [&_[data-current=true]_.sidebar\_\_menu-item-content]:bg-(--band-accent)">
-        <Sidebar.Header>
-          <Brand homeUrl={homeUrl} />
-        </Sidebar.Header>
-        <Sidebar.Content>
-          <Menu currentUrl={currentUrl} groups={groups} />
-        </Sidebar.Content>
-        <Sidebar.Footer>{footer}</Sidebar.Footer>
-        <Sidebar.Rail />
-      </Sidebar>
-      <Sidebar.Mobile>
-        <Sidebar.Header>
-          <Brand homeUrl={homeUrl} />
-        </Sidebar.Header>
-        <Sidebar.Content>
-          <Menu currentUrl={currentUrl} groups={groups} idSuffix="-mobile" />
-        </Sidebar.Content>
-        <Sidebar.Footer>{footer}</Sidebar.Footer>
-      </Sidebar.Mobile>
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Phones: the band becomes a strip with the logo and the menu button. */}
-        <div className="shell-band flex items-center justify-between bg-(--band) px-4 py-2 md:hidden">
-          <Brand homeUrl={homeUrl} />
-          {/* A ghost button's own colour is near black, lost on the band. */}
-          <Sidebar.Trigger className="text-foreground" />
-        </div>
-        <Sidebar.Main className="bg-background">
-          <div className="flex items-center gap-2 px-4 pt-4 max-md:hidden md:px-10">
-            <Sidebar.Trigger />
+    <AppLayout
+      className="bg-background"
+      navbar={
+        <Navbar maxWidth="full">
+          {/* Phones: the band becomes a strip with the logo and the menu button. */}
+          <Navbar.Header className="shell-band justify-between bg-(--band) px-4 md:hidden">
+            <Brand homeUrl={homeUrl} />
+            {/* A ghost button's own colour is near black, lost on the band. */}
+            <AppLayout.MenuToggle className="text-foreground" />
+          </Navbar.Header>
+          <Navbar.Header className="px-10 max-md:hidden">
+            <Sidebar.Trigger aria-label="Toggle sidebar" />
             <Breadcrumbs className="min-w-0">
               {crumbs.map((label, index) => (
                 <Breadcrumbs.Item
@@ -277,14 +266,28 @@ export function AppSidebar({
                 </Breadcrumbs.Item>
               ))}
             </Breadcrumbs>
-          </div>
-          {/* grid-cols-1 lets the column shrink below its content's width,
-              so a long unbroken row cannot widen the page on phones. */}
-          <div className="grid grid-cols-1 gap-4 p-4 md:px-10 md:pb-10">
-            {children}
-          </div>
-        </Sidebar.Main>
+          </Navbar.Header>
+        </Navbar>
+      }
+      navigate={router.push}
+      sidebar={
+        <>
+          {/* globals.css paints the band and its active row on the mobile
+              sidebar only, so the desktop one takes both from the band's
+              variables. */}
+          <Sidebar className="shell-band bg-(--band) [&_[data-current=true]_.sidebar\_\_menu-item-content]:bg-(--band-accent)">
+            {body}
+            <Sidebar.Rail />
+          </Sidebar>
+          <Sidebar.Mobile>{body}</Sidebar.Mobile>
+        </>
+      }
+    >
+      {/* grid-cols-1 lets the column shrink below its content's width, so a
+          long unbroken row cannot widen the page on phones. */}
+      <div className="grid grid-cols-1 gap-4 p-4 md:px-10 md:pb-10">
+        {children}
       </div>
-    </Sidebar.Provider>
+    </AppLayout>
   );
 }

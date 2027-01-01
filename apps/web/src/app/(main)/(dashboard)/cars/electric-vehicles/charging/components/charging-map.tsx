@@ -34,7 +34,7 @@ export function ChargingMap({
 }) {
   return (
     // Bleeds to the edge of the content area by cancelling its padding
-    // (`p-4 md:px-10` on `Sidebar.Main`'s content in AppSidebar). Keep the two
+    // (`p-4 md:px-10` on the content in AppSidebar). Keep the two
     // in step.
     <div className="-mx-4 scroll-mt-6 md:-mx-10" id={MAP_ANCHOR_ID}>
       {/* <Card className="gap-4 p-6"> */}
