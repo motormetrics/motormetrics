@@ -127,6 +127,9 @@ describe("AppSidebar", () => {
     await expect
       .element(screen.getByRole("row", { name: "PQP rates" }))
       .not.toBeInTheDocument();
+    await expect
+      .element(screen.getByText("admin@example.com"))
+      .not.toBeInTheDocument();
     await screen.getByRole("row", { name: "Sign Out" }).click();
 
     expect(signOut).toHaveBeenCalledOnce();

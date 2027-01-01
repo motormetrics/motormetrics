@@ -1,7 +1,7 @@
 "use client";
 
 import { Typography } from "@heroui/react";
-import { Sidebar } from "@heroui-pro/react";
+import { Sidebar, useSidebar } from "@heroui-pro/react";
 import { authClient } from "@web/app/admin/lib/auth-client";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 /** Who is signed in, and the way out. */
 export function Account() {
+  const { isMobile, isOpen } = useSidebar();
   const router = useRouter();
   const { data: session } = authClient.useSession();
 
@@ -28,13 +29,12 @@ export function Account() {
 
   return (
     <>
-      <Typography.Paragraph
-        className="in-data-[state=collapsed]:hidden truncate px-2"
-        color="muted"
-        size="xs"
-      >
-        {session?.user?.email}
-      </Typography.Paragraph>
+      {/* The email does not fit the icon strip; Sign Out shrinks to its icon. */}
+      {isMobile || isOpen ? (
+        <Typography.Paragraph className="truncate px-2" color="muted" size="xs">
+          {session?.user?.email}
+        </Typography.Paragraph>
+      ) : null}
       <Sidebar.Menu aria-label="Account">
         <Sidebar.MenuItem
           id="sign-out"

@@ -157,9 +157,16 @@ function Menu({
  * foreground, so a default (white) card would carry light text.
  */
 function WhatsNew() {
+  const { isMobile, isOpen } = useSidebar();
+
+  // Does not fit the icon strip.
+  if (!isMobile && !isOpen) {
+    return null;
+  }
+
   return (
     <Card
-      className="in-data-[state=collapsed]:hidden gap-2 border border-separator bg-default"
+      className="gap-2 border border-separator bg-default"
       variant="transparent"
     >
       <Card.Header className="gap-1">
@@ -187,9 +194,16 @@ function WhatsNew() {
 }
 
 function Source() {
+  const { isMobile, isOpen } = useSidebar();
+
+  // Does not fit the icon strip.
+  if (!isMobile && !isOpen) {
+    return null;
+  }
+
   return (
     <Typography.Paragraph
-      className="in-data-[state=collapsed]:hidden border-separator border-t px-2 pt-4"
+      className="border-separator border-t px-2 pt-4"
       color="muted"
       size="xs"
     >
