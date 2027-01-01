@@ -16,13 +16,15 @@ export interface FuelTypeRow {
   yearToDate: number;
 }
 
-const ROW = "flex items-center gap-4 px-2 max-md:gap-2 max-md:px-1";
+// The table folds by its own width, not the screen's: beside the site's menu,
+// a tablet leaves it little more room than a phone.
+const ROW = "flex items-center gap-4 px-2 @max-2xl:gap-2 @max-2xl:px-1";
 const NAME_CELL = "min-w-0 flex-1 truncate";
-const CARS_CELL = "w-24 shrink-0 text-right max-md:w-16";
+const CARS_CELL = "w-24 shrink-0 text-right @max-2xl:w-16";
 const SHARE_CELL =
-  "flex w-40 shrink-0 items-center justify-end gap-2 max-md:w-14 xl:w-56";
-const YEAR_CELL = "w-24 shrink-0 text-right max-md:hidden";
-const CHANGE_CELL = "w-24 shrink-0 text-right max-md:w-16";
+  "flex w-40 shrink-0 items-center justify-end gap-2 @max-2xl:w-14 @3xl:w-56";
+const YEAR_CELL = "w-24 shrink-0 text-right @max-2xl:hidden";
+const CHANGE_CELL = "w-24 shrink-0 text-right @max-2xl:w-16";
 
 const formatCount = (value: number): string => value.toLocaleString("en-SG");
 
@@ -55,87 +57,92 @@ export function FuelTypeTable({
   const leadCount = Math.max(1, ...rows.map((row) => row.count));
 
   return (
-    // Pulled out by the rows' padding, so the text lines up with the section's
-    // heading and the tint of a hovered row reaches past it.
-    <div
-      className={cn(
-        "-mx-2 flex flex-col max-md:-mx-1",
-        isPending && "opacity-70",
-      )}
-    >
-      <div className={cn(ROW, "pb-2 font-semibold text-muted text-xs")}>
-        <span className={NAME_CELL}>Fuel type</span>
-        <span className={CARS_CELL}>Cars</span>
-        <span className={cn(SHARE_CELL, "block text-right")}>Share</span>
-        <span className={YEAR_CELL}>{year} to date</span>
-        <span className={CHANGE_CELL}>vs {previousMonthName}</span>
-      </div>
-      {rows.map((row) => {
-        const isActive = row.name === selected;
-        return (
-          // A div row rather than a button: the share bar is a block-level
-          // progress bar, which a button cannot contain. The name is the
-          // button, stretched over the row so the whole row stays clickable.
-          <div
-            className={cn(
-              ROW,
-              "relative py-2 transition-colors hover:bg-surface-secondary",
-              isActive && "bg-accent-soft",
-            )}
-            key={row.name}
-          >
-            <button
-              aria-pressed={isActive}
+    <div className="@container">
+      {/* Pulled out by the rows' padding, so the text lines up with the section's
+          heading and the tint of a hovered row reaches past it. */}
+      <div
+        className={cn(
+          "-mx-2 @max-2xl:-mx-1 flex flex-col",
+          isPending && "opacity-70",
+        )}
+      >
+        <div className={cn(ROW, "pb-2 font-semibold text-muted text-xs")}>
+          <span className={NAME_CELL}>Fuel type</span>
+          <span className={CARS_CELL}>Cars</span>
+          <span className={cn(SHARE_CELL, "block text-right")}>Share</span>
+          <span className={YEAR_CELL}>{year} to date</span>
+          <span className={CHANGE_CELL}>vs {previousMonthName}</span>
+        </div>
+        {rows.map((row) => {
+          const isActive = row.name === selected;
+          return (
+            // A div row rather than a button: the share bar is a block-level
+            // progress bar, which a button cannot contain. The name is the
+            // button, stretched over the row so the whole row stays clickable.
+            <div
               className={cn(
-                NAME_CELL,
-                "cursor-pointer text-left text-sm outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-focus",
-                isActive
-                  ? "font-bold text-accent"
-                  : "font-medium text-foreground",
+                ROW,
+                "relative py-2 transition-colors hover:bg-surface-secondary",
+                isActive && "bg-accent-soft",
               )}
-              onClick={() => {
-                const next = isActive ? null : row.name;
-                posthog.capture("dashboard_filter_changed", {
-                  filter: "fuel_type",
-                  value: next,
-                });
-                setSelected(next);
-              }}
-              type="button"
+              key={row.name}
             >
-              {row.name}
-            </button>
-            <span
-              className={cn(CARS_CELL, "font-semibold text-sm tabular-nums")}
-            >
-              {formatCount(row.count)}
-            </span>
-            <span className={SHARE_CELL}>
-              <ProgressBar
-                aria-label={`${row.name} against the largest fuel type`}
-                className="min-w-0 flex-1 max-md:hidden"
-                value={(row.count / leadCount) * 100}
+              <button
+                aria-pressed={isActive}
+                className={cn(
+                  NAME_CELL,
+                  "cursor-pointer text-left text-sm outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-focus",
+                  isActive
+                    ? "font-bold text-accent"
+                    : "font-medium text-foreground",
+                )}
+                onClick={() => {
+                  const next = isActive ? null : row.name;
+                  posthog.capture("dashboard_filter_changed", {
+                    filter: "fuel_type",
+                    value: next,
+                  });
+                  setSelected(next);
+                }}
+                type="button"
               >
-                <ProgressBar.Track>
-                  <ProgressBar.Fill />
-                </ProgressBar.Track>
-              </ProgressBar>
-              <span className="w-12 shrink-0 text-right text-foreground text-sm tabular-nums">
-                {row.share.toFixed(1)}%
+                {row.name}
+              </button>
+              <span
+                className={cn(CARS_CELL, "font-semibold text-sm tabular-nums")}
+              >
+                {formatCount(row.count)}
               </span>
-            </span>
-            <span
-              className={cn(YEAR_CELL, "text-foreground text-sm tabular-nums")}
-            >
-              {formatCount(row.yearToDate)}
-            </span>
-            <DeltaChip
-              className={cn(CHANGE_CELL, "text-sm")}
-              value={row.change}
-            />
-          </div>
-        );
-      })}
+              <span className={SHARE_CELL}>
+                <ProgressBar
+                  aria-label={`${row.name} against the largest fuel type`}
+                  className="@max-2xl:hidden min-w-0 flex-1"
+                  value={(row.count / leadCount) * 100}
+                >
+                  <ProgressBar.Track>
+                    <ProgressBar.Fill />
+                  </ProgressBar.Track>
+                </ProgressBar>
+                <span className="w-12 shrink-0 text-right text-foreground text-sm tabular-nums">
+                  {row.share.toFixed(1)}%
+                </span>
+              </span>
+              <span
+                className={cn(
+                  YEAR_CELL,
+                  "text-foreground text-sm tabular-nums",
+                )}
+              >
+                {formatCount(row.yearToDate)}
+              </span>
+              <DeltaChip
+                className={cn(CHANGE_CELL, "text-sm")}
+                value={row.change}
+              />
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

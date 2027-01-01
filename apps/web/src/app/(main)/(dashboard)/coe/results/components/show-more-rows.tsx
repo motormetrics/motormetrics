@@ -6,7 +6,8 @@ import { type ReactNode, useState } from "react";
 
 /**
  * A ruled list cut to its first rows, with a button to show the rest. Which
- * rows show is client state; the rows themselves come from the caller.
+ * rows show is client state; the rows themselves come from the caller, and can
+ * fold by the list's width, as it is a container.
  */
 export function ShowMoreRows({
   children,
@@ -34,7 +35,7 @@ export function ShowMoreRows({
   const shown = isExpanded ? rows : rows.slice(0, initial);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <div className="flex flex-col">
         {header}
         <ol className="flex flex-col">{shown}</ol>

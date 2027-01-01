@@ -19,7 +19,7 @@ export function CategoryHeader({
   label,
 }: {
   hiddenOnPhones?: COECategory[];
-  /** Folds like the yearly rows on phones. */
+  /** Folds like the yearly rows where it is narrow. */
   isYear?: boolean;
   label: string;
 }) {
@@ -38,7 +38,7 @@ export function CategoryHeader({
           className={cn(
             EXERCISE_CELL,
             isYear && YEAR_CELL,
-            hiddenOnPhones.includes(category) && "max-md:hidden",
+            hiddenOnPhones.includes(category) && "@max-2xl:hidden",
           )}
           key={category}
         >

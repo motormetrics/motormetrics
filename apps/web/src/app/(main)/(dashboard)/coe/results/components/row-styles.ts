@@ -4,15 +4,19 @@ import type { COECategory } from "@web/types";
 /**
  * Shared by the column header and every row, so the columns line up. Pulled
  * out by its own padding, so the text lines up with the section's heading.
+ *
+ * The lists fold by their own width (`ShowMoreRows` is the container), not the
+ * screen's: beside the site's menu, a tablet leaves them little more room than
+ * a phone.
  */
 export const EXERCISE_ROW =
   "-mx-4 flex items-center gap-4 px-4 py-2 max-md:-mx-2 max-md:px-2";
 export const EXERCISE_CELL =
-  "flex w-28 shrink-0 flex-col items-end gap-px max-xl:w-24 max-md:w-16";
-/** The yearly list's phone fold: a narrow year, the cells sharing the rest. */
-export const YEAR_LABEL = "max-md:w-10 max-md:flex-none";
-export const YEAR_CELL = "max-md:w-auto max-md:min-w-0 max-md:flex-1";
-/** Categories C and D are dropped on phones, leaving the car categories. */
+  "flex w-28 shrink-0 flex-col items-end gap-px @max-3xl:w-24 @max-2xl:w-16";
+/** The yearly list's narrow fold: a narrow year, the cells sharing the rest. */
+export const YEAR_LABEL = "@max-2xl:w-10 @max-2xl:flex-none";
+export const YEAR_CELL = "@max-2xl:w-auto @max-2xl:min-w-0 @max-2xl:flex-1";
+/** Categories C and D are dropped where the list is narrow, leaving the car categories. */
 export const PHONE_HIDDEN: COECategory[] = ["Category C", "Category D"];
 
 /** The most category columns a phone has room for. */

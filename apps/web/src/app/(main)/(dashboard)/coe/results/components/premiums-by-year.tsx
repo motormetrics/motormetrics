@@ -49,11 +49,11 @@ export async function PremiumsByYear() {
             className={cn(
               EXERCISE_CELL,
               YEAR_CELL,
-              PHONE_HIDDEN.includes(category) && "max-md:hidden",
+              PHONE_HIDDEN.includes(category) && "@max-2xl:hidden",
             )}
             key={category}
           >
-            <span className="font-semibold text-base tabular-nums max-md:text-sm">
+            <span className="font-semibold @max-2xl:text-sm text-base tabular-nums">
               {figures ? formatCurrency(figures.average) : "—"}
             </span>
             <span className="whitespace-nowrap text-muted text-xs tabular-nums">

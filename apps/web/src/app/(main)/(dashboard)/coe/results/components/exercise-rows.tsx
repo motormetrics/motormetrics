@@ -40,14 +40,14 @@ function ExerciseRow({
     <li className={cn(EXERCISE_ROW, isLatest && "bg-surface-secondary")}>
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="whitespace-nowrap font-semibold text-sm">
-          <span className="max-md:hidden">{formatMonth(exercise.month)}</span>
-          <span className="md:hidden">
+          <span className="@max-2xl:hidden">{formatMonth(exercise.month)}</span>
+          <span className="@2xl:hidden">
             {formatMonth(exercise.month, "short")}
           </span>
         </span>
         <span className="text-muted text-xs">
           {exercise.biddingNo === 1 ? "1st" : "2nd"}
-          <span className="max-md:hidden"> bidding exercise</span>
+          <span className="@max-2xl:hidden"> bidding exercise</span>
         </span>
       </span>
       {COE_CATEGORIES.map((category, index) => {
@@ -57,11 +57,11 @@ function ExerciseRow({
           <span
             className={cn(
               EXERCISE_CELL,
-              hiddenOnPhones.includes(category) && "max-md:hidden",
+              hiddenOnPhones.includes(category) && "@max-2xl:hidden",
             )}
             key={category}
           >
-            <span className="font-semibold text-base tabular-nums max-md:text-sm">
+            <span className="font-semibold @max-2xl:text-sm text-base tabular-nums">
               {premium === null ? "—" : formatCurrency(premium)}
             </span>
             <span className="text-muted text-xs tabular-nums">
@@ -118,7 +118,7 @@ export function ExerciseRows({
       noun="exercises"
       rows={rows}
     >
-      <span className="md:hidden">
+      <span className="@2xl:hidden">
         Every category appears on wider screens. To see Category C or D here,
         choose up to three categories in Filters.
       </span>
