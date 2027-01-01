@@ -1,6 +1,8 @@
 import {
   AGE_BRACKETS,
   calculateParf,
+  PARF_SCHEDULES,
+  scheduleRebate,
   uniformRateCut,
 } from "@web/app/(main)/(dashboard)/cars/parf/components/parf-rates";
 import { describe, expect, it } from "vitest";
@@ -36,6 +38,16 @@ describe("calculateParf", () => {
     expect(result.oldRebate).toBe(0);
     expect(result.newRebate).toBe(0);
     expect(result.shortfall).toBe(0);
+  });
+});
+
+describe("scheduleRebate", () => {
+  it("should apply the rate and cap of the schedule the COE falls under", () => {
+    expect(
+      PARF_SCHEDULES.map((schedule) =>
+        scheduleRebate(200_000, youngest, schedule),
+      ),
+    ).toEqual([30_000, 60_000, 150_000]);
   });
 });
 

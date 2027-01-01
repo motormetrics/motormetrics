@@ -3,10 +3,7 @@
 import { Label, NumberField } from "@heroui/react";
 import { Segment } from "@heroui-pro/react";
 import { formatCurrency } from "@motormetrics/utils/format-currency";
-import {
-  type ParfResult,
-  SGD_FORMAT,
-} from "@web/app/(main)/(dashboard)/cars/parf/components/parf-rates";
+import { SGD_FORMAT } from "@web/app/(main)/(dashboard)/cars/parf/components/parf-rates";
 import { SectionHead, SourceNote } from "@web/components/shared/overview";
 import posthog from "posthog-js";
 import { useState } from "react";
@@ -30,10 +27,11 @@ const toNumber = (value: number) => (Number.isFinite(value) ? value : 0);
  */
 export function DeregistrationValue({
   bracketLabel,
-  result,
+  parfRebate,
 }: {
   bracketLabel: string;
-  result: ParfResult;
+  /** The rebate under the schedule the car falls under. */
+  parfRebate: number;
 }) {
   const [premium, setPremium] = useState(100_000);
   const [enteredMonths, setEnteredMonths] = useState(60);
@@ -43,8 +41,7 @@ export function DeregistrationValue({
   const monthsLeft = Math.min(enteredMonths, term.months);
   const coeRebate = (premium * monthsLeft) / term.months;
   // A COE is renewed at the 10-year mark, past the age LTA pays PARF for.
-  const newRebate = term.isRenewed ? 0 : result.newRebate;
-  const oldRebate = term.isRenewed ? 0 : result.oldRebate;
+  const rebate = term.isRenewed ? 0 : parfRebate;
   const paidLabel = term.isRenewed ? "PQP paid" : "COE premium paid";
   const capture = (field: string) =>
     posthog.capture("parf_calculator_used", { bracket: bracketLabel, field });
@@ -59,25 +56,15 @@ export function DeregistrationValue({
       label: "PARF rebate",
       note: term.isRenewed
         ? "none once a car is over 10 years old"
-        : "after Budget 2026",
-      value: formatCurrency(newRebate),
-    },
-    {
-      label: "Before Budget 2026",
-      note: "COEs up to the 1st February 2026 exercise",
-      value: formatCurrency(coeRebate + oldRebate),
-    },
-    {
-      label: "Difference",
-      note: "less under the new schedule",
-      value: formatCurrency(oldRebate - newRebate),
+        : "from the calculator above",
+      value: formatCurrency(rebate),
     },
   ];
 
   return (
     <section className="flex scroll-mt-20 flex-col gap-4" id="parf-dereg">
       <SectionHead
-        caption={`PARF rebate of ${formatCurrency(newRebate)} plus a COE rebate of ${formatCurrency(coeRebate)} for ${monthsLeft} of ${term.months} months unused.`}
+        caption={`PARF rebate of ${formatCurrency(rebate)} plus a COE rebate of ${formatCurrency(coeRebate)} for ${monthsLeft} of ${term.months} months unused.`}
         eyebrow="Figure 3 · When you deregister"
         title="Deregistration value"
       />
@@ -138,14 +125,13 @@ export function DeregistrationValue({
           <span className="text-foreground text-sm">
             <span className="font-semibold text-foreground">
               Estimated deregistration value
-            </span>{" "}
-            · after Budget 2026
+            </span>
           </span>
           <span
             aria-live="polite"
             className="font-extrabold text-4xl tabular-nums leading-none tracking-tight md:text-5xl"
           >
-            {formatCurrency(coeRebate + newRebate)}
+            {formatCurrency(coeRebate + rebate)}
           </span>
           <SourceNote className="tabular-nums">
             {formatCurrency(premium)} {paidLabel} × {monthsLeft} ÷ {term.months}{" "}

@@ -6,6 +6,8 @@ import {
   AGE_BRACKETS,
   NEW_CAP,
   OLD_CAP,
+  type ParfSchedule as Schedule,
+  scheduleRebate,
   uniformRateCut,
 } from "@web/app/(main)/(dashboard)/cars/parf/components/parf-rates";
 import { LegendItem } from "@web/components/shared/legend-item";
@@ -40,10 +42,13 @@ export function ParfSchedule({
   arf,
   bracketKey,
   onSelect,
+  schedule,
 }: {
   arf: number;
   bracketKey: string;
   onSelect: (key: string) => void;
+  /** The schedule the car falls under, which "Your rebate" follows. */
+  schedule: Schedule;
 }) {
   return (
     <section className="flex scroll-mt-20 flex-col gap-4" id="parf-rates">
@@ -74,7 +79,8 @@ export function ParfSchedule({
           </span>
           <span className={REBATE_CELL}>Your rebate</span>
         </div>
-        {AGE_BRACKETS.map(({ key, label, newRate, oldRate }) => {
+        {AGE_BRACKETS.map((bracket) => {
+          const { key, label, newRate, oldRate } = bracket;
           const isActive = key === bracketKey;
           const change = (newRate - oldRate) * 100;
           return (
@@ -152,7 +158,7 @@ export function ParfSchedule({
                   "font-semibold text-accent text-sm tabular-nums",
                 )}
               >
-                {formatCurrency(Math.min(arf * newRate, NEW_CAP))}
+                {formatCurrency(scheduleRebate(arf, bracket, schedule))}
               </span>
             </button>
           );
@@ -163,7 +169,7 @@ export function ParfSchedule({
         is capped whichever bracket it falls in. Under the old schedule, the{" "}
         {formatCurrency(OLD_CAP)} cap covers COEs from the 2nd February 2023
         exercise onwards; COEs obtained before that have no cap. “Your rebate”
-        uses the new schedule and the ARF entered above.
+        uses the ARF and COE date entered above.
       </SourceNote>
     </section>
   );

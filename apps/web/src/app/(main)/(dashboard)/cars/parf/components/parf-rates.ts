@@ -25,6 +25,33 @@ export const AGE_BRACKETS: AgeBracket[] = [
 export const OLD_CAP = 60_000;
 export const NEW_CAP = 30_000;
 
+/**
+ * The rebate schedules, by when the car's COE was obtained, newest first.
+ * Before the 2nd February 2023 exercise the rebate had no cap.
+ */
+export const PARF_SCHEDULES = [
+  { cap: NEW_CAP, key: "2026", label: "From 2nd Feb 2026 exercise" },
+  { cap: OLD_CAP, key: "2023", label: "2nd Feb 2023 to 1st Feb 2026" },
+  { cap: null, key: "pre-2023", label: "Before 2nd Feb 2023 exercise" },
+] as const;
+
+export type ParfSchedule = (typeof PARF_SCHEDULES)[number];
+
+export const scheduleRate = (bracket: AgeBracket, { key }: ParfSchedule) =>
+  key === "2026" ? bracket.newRate : bracket.oldRate;
+
+/** The rebate on an ARF under one schedule, up to its cap if it has one. */
+export function scheduleRebate(
+  arf: number,
+  bracket: AgeBracket,
+  schedule: ParfSchedule,
+): number {
+  return Math.min(
+    arf * scheduleRate(bracket, schedule),
+    schedule.cap ?? Number.POSITIVE_INFINITY,
+  );
+}
+
 export interface ParfResult {
   newCapped: boolean;
   newRebate: number;
