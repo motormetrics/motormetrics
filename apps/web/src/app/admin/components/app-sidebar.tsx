@@ -1,6 +1,7 @@
 "use client";
 
-import { Button, Drawer, ScrollShadow } from "@heroui/react";
+import { Button } from "@heroui/react";
+import { Sidebar } from "@heroui-pro/react";
 import { authClient } from "@web/app/admin/lib/auth-client";
 import { LogoMark } from "@web/components/brand-logo";
 import {
@@ -13,7 +14,7 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
-  Menu,
+  type LucideIcon,
   MessageSquare,
   Settings,
   Share2,
@@ -21,10 +22,8 @@ import {
   Workflow,
   Wrench,
 } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 function isRouteActive(pathname: string, url: string) {
@@ -119,8 +118,17 @@ const data = {
   ],
 };
 
-export const AppSidebar = () => {
-  const [open, setOpen] = useState(false);
+type NavigationLink = {
+  title: string;
+  url: string;
+  icon: LucideIcon;
+};
+
+/**
+ * The sidebar's contents, rendered twice: `Sidebar` on desktop and
+ * `Sidebar.Mobile` on phones. `idSuffix` keeps the two trees' row ids apart.
+ */
+function Navigation({ idSuffix = "" }: { idSuffix?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = authClient.useSession();
@@ -139,114 +147,84 @@ export const AppSidebar = () => {
     });
   };
 
-  const navigation = (
-    <>
-      <div className="flex items-center gap-2 px-5 py-4">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-accent">
-          <LogoMark
-            size={22}
-            inner="currentColor"
-            outer="currentColor"
-            className="text-accent-foreground"
-          />
-        </div>
-        <div className="grid flex-1 text-left text-sm leading-tight">
-          <span className="truncate font-semibold">MotorMetrics Admin</span>
-          <span className="truncate text-muted text-xs">
-            {session?.user?.email || "Dashboard"}
-          </span>
-        </div>
-      </div>
-
-      <ScrollShadow className="flex-1 px-3 py-4">
-        <div className="mb-2 px-3 font-medium text-muted text-xs uppercase tracking-wide">
-          Navigation
-        </div>
-        <nav className="flex flex-col gap-1">
-          {data.navigation.map((item) => {
-            if (item.items) {
-              return (
-                <div key={item.title} className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2 px-3 py-2 font-medium text-muted text-sm">
-                    <item.icon className="size-4" />
-                    <span>{item.title}</span>
-                  </div>
-                  <div className="ml-5 flex flex-col gap-1 border-l pl-3">
-                    {item.items.map((subItem) => {
-                      const isActive = isRouteActive(pathname, subItem.url);
-
-                      return (
-                        <Link
-                          key={subItem.title}
-                          href={subItem.url as Route}
-                          onNavigate={() => setOpen(false)}
-                          className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm transition-colors ${
-                            isActive
-                              ? "bg-accent text-accent-foreground"
-                              : "text-muted hover:bg-surface hover:text-foreground"
-                          }`}
-                        >
-                          <subItem.icon className="size-4" />
-                          <span>{subItem.title}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            }
-
-            const isActive = isRouteActive(pathname, item.url);
-
-            return (
-              <Link
-                key={item.title}
-                href={item.url as Route}
-                onNavigate={() => setOpen(false)}
-                className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm transition-colors ${
-                  isActive
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted hover:bg-surface hover:text-foreground"
-                }`}
-              >
-                <item.icon className="size-4" />
-                <span>{item.title}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      </ScrollShadow>
-
-      <div className="border-t p-3">
-        <Button fullWidth variant="ghost" onPress={handleSignOut}>
-          <LogOut className="size-4" />
-          Sign Out
-        </Button>
-      </div>
-    </>
+  const renderLink = ({ title, url, icon: Icon }: NavigationLink) => (
+    <Sidebar.MenuItem
+      href={url}
+      id={`${url}${idSuffix}`}
+      isCurrent={isRouteActive(pathname, url)}
+      key={url}
+      textValue={title}
+    >
+      <Sidebar.MenuIcon>
+        <Icon className="size-4" />
+      </Sidebar.MenuIcon>
+      <Sidebar.MenuLabel>{title}</Sidebar.MenuLabel>
+    </Sidebar.MenuItem>
   );
 
   return (
     <>
-      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-border border-r bg-surface lg:flex">
-        {navigation}
-      </aside>
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-border border-b bg-surface px-4 py-3 lg:hidden">
-        <Drawer isOpen={open} onOpenChange={setOpen}>
-          <Button isIconOnly aria-label="Open admin navigation" variant="ghost">
-            <Menu className="size-5" />
-          </Button>
-          <Drawer.Backdrop>
-            <Drawer.Content placement="left">
-              <Drawer.Dialog className="max-w-xs" aria-label="Admin navigation">
-                <Drawer.CloseTrigger />
-                {navigation}
-              </Drawer.Dialog>
-            </Drawer.Content>
-          </Drawer.Backdrop>
-        </Drawer>
-        <span className="font-semibold">MotorMetrics Admin</span>
-      </header>
+      <Sidebar.Header>
+        <div className="flex items-center gap-2">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent">
+            <LogoMark
+              size={22}
+              inner="currentColor"
+              outer="currentColor"
+              className="text-accent-foreground"
+            />
+          </div>
+          <div className="grid flex-1 text-left text-sm leading-tight">
+            <span className="truncate font-semibold">MotorMetrics Admin</span>
+            <span className="truncate text-muted text-xs">
+              {session?.user?.email || "Dashboard"}
+            </span>
+          </div>
+        </div>
+      </Sidebar.Header>
+      <Sidebar.Content>
+        {data.navigation.map((item) => (
+          <Sidebar.Group key={item.title}>
+            {item.items ? (
+              <Sidebar.GroupLabel className="flex items-center gap-2">
+                <item.icon aria-hidden="true" className="size-4" />
+                {item.title}
+              </Sidebar.GroupLabel>
+            ) : null}
+            <Sidebar.Menu aria-label={item.title}>
+              {item.items ? item.items.map(renderLink) : renderLink(item)}
+            </Sidebar.Menu>
+          </Sidebar.Group>
+        ))}
+      </Sidebar.Content>
+      <Sidebar.Footer>
+        <Button fullWidth variant="ghost" onPress={handleSignOut}>
+          <LogOut className="size-4" />
+          Sign Out
+        </Button>
+      </Sidebar.Footer>
     </>
+  );
+}
+
+export const AppSidebar = ({ children }: { children: ReactNode }) => {
+  const router = useRouter();
+
+  return (
+    <Sidebar.Provider collapsible="offcanvas" navigate={router.push}>
+      <Sidebar>
+        <Navigation />
+      </Sidebar>
+      <Sidebar.Mobile>
+        <Navigation idSuffix="-mobile" />
+      </Sidebar.Mobile>
+      <Sidebar.Main>
+        <div className="flex items-center gap-2 px-4 pt-4">
+          <Sidebar.Trigger />
+          <span className="font-semibold md:hidden">MotorMetrics Admin</span>
+        </div>
+        <div className="container mx-auto p-4 sm:p-6">{children}</div>
+      </Sidebar.Main>
+    </Sidebar.Provider>
   );
 };
