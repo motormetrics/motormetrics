@@ -13,7 +13,6 @@ import {
   CompareHeadSkeleton,
   ComparisonBody,
   ComparisonHead,
-  ComparisonRelated,
 } from "@web/app/(main)/(dashboard)/cars/makes/compare/components/comparison";
 import {
   compareDescription,
@@ -22,7 +21,11 @@ import {
   compareTitle,
 } from "@web/app/(main)/(dashboard)/cars/makes/compare/components/copy";
 import { MakeSelectors } from "@web/app/(main)/(dashboard)/cars/makes/compare/components/make-selectors";
-import { Hairline, OverviewPage } from "@web/components/shared/overview";
+import {
+  Hairline,
+  OverviewPage,
+  SourceNote,
+} from "@web/components/shared/overview";
 import { PageBody } from "@web/components/shared/page-layout";
 import { StructuredData } from "@web/components/structured-data";
 import { SITE_URL } from "@web/config";
@@ -139,18 +142,16 @@ export default function CompareMakesPage({ params }: PageProps) {
       </Suspense>
 
       <PageBody>
-        <ComparisonBody faqSchema names={names} />
+        <ComparisonBody names={names} />
 
         <Hairline />
 
         <Suspense fallback={<Skeleton className="h-16 w-full" />}>
           <OtherComparisons params={params} />
         </Suspense>
-      </PageBody>
 
-      <Suspense fallback={<ComparisonRelated />}>
-        <ComparisonRelated names={names} />
-      </Suspense>
+        <SourceNote>Source: LTA via DataMall.</SourceNote>
+      </PageBody>
     </OverviewPage>
   );
 }
@@ -190,7 +191,6 @@ async function OtherComparisons({ params }: PageProps) {
 
   return (
     <ComparisonLinks
-      eyebrow="Compare"
       link={{ href: "/cars/makes", label: "All makes" }}
       pairs={otherPairs(slug)}
       title="Other comparisons"

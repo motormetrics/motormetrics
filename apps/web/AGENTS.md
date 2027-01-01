@@ -204,7 +204,7 @@ the Next.js metadata template in `src/app/layout.tsx`:
   `openGraph.url` must point to the **clean path** (no `?month=`) so all query-param
   variants consolidate to one indexed page.
 - **Path segments** (`[make]`, `[type]`) get their own distinct title + canonical; **query
-  params** (`?month`, `?compareA`, `?category`) never create indexable variants.
+  params** (`?month`, `?category`) never create indexable variants.
 - Keep every indexed `<title>` ≤ 60 characters; content titles (`/blog/[slug]`,
   `/learn/[slug]`) are left full rather than truncated.
 

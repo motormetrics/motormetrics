@@ -4,7 +4,6 @@ import {
   type SelectionProps,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-report";
 import {
-  evLeadSentence,
   formatPoints,
   shareRange,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-summary";
@@ -93,19 +92,4 @@ export function EvHero({ selection }: SelectionProps) {
       </Suspense>
     </RangeHero>
   );
-}
-
-export async function EvLead({ selection }: SelectionProps) {
-  const data = await loadEvMonth(await selection);
-  if (!data) {
-    return null;
-  }
-
-  return evLeadSentence({
-    batteryElectric: data.point.BEV,
-    electrifiedShare: data.electrifiedShare,
-    month: data.point.month,
-    share: data.share,
-    total: data.total,
-  });
 }

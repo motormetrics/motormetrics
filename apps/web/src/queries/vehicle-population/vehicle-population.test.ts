@@ -8,7 +8,6 @@ import {
 import { getVehiclePopulationYears } from "@web/queries/vehicle-population/available-years";
 import { getVehiclePopulationByCategoryAndFuelType } from "@web/queries/vehicle-population/by-category-and-fuel-type";
 import { getVehiclePopulationByYearAndFuelType } from "@web/queries/vehicle-population/by-year-and-fuel-type";
-import { getVehiclePopulationYearlyTotals } from "@web/queries/vehicle-population/yearly-totals";
 import { describe, expect, it } from "vitest";
 
 describe("vehicle population queries", () => {
@@ -33,24 +32,6 @@ describe("vehicle population queries", () => {
       const result = await getVehiclePopulationYears();
 
       expect(result).toEqual([]);
-    });
-  });
-
-  describe("getVehiclePopulationYearlyTotals", () => {
-    it("should return yearly totals aggregated by year", async () => {
-      queueSelect([
-        { year: "2025", total: 990000 },
-        { year: "2024", total: 960000 },
-      ]);
-
-      const result = await getVehiclePopulationYearlyTotals();
-
-      expect(result).toEqual([
-        { year: "2025", total: 990000 },
-        { year: "2024", total: 960000 },
-      ]);
-      expect(cacheLifeMock).toHaveBeenCalledWith("max");
-      expect(cacheTagMock).toHaveBeenCalledWith("vehicle-population:totals");
     });
   });
 

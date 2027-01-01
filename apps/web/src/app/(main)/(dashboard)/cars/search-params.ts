@@ -15,9 +15,6 @@ export const searchParams = {
    */
   fuelType: parseAsString,
   range: parseAsStringLiteral(RANGES).withDefault("1Y"),
-  /** The two months of "Compare two months"; unset, they follow `month`. */
-  compareA: parseAsString,
-  compareB: parseAsString,
 };
 
 export const loadSearchParams = createLoader(searchParams);

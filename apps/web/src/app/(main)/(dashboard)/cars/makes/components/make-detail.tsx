@@ -17,7 +17,6 @@ import {
 } from "@web/app/(main)/(dashboard)/cars/makes/search-params";
 import { axisTicks } from "@web/app/(main)/(dashboard)/components/overview-series";
 import { MakeAvatar } from "@web/components/shared/make-avatar";
-import { SourceNote } from "@web/components/shared/overview";
 import { getMakeCrossTab } from "@web/queries/cars/makes/period-totals";
 import {
   formatChartMonth,
@@ -46,9 +45,9 @@ function readableChange(row: Pick<MakeRow, "count" | "yoyChange">) {
 }
 
 /**
- * The sentence under the make's name, e.g. "BMW registered 412 cars in
- * October 2026, 9.8% of the market, and 3,980 from January to October 2026,
- * 4.1% more than a year earlier."
+ * The make's figures in words, for the chart's label, e.g. "BMW registered 412
+ * cars in October 2026, 9.8% of the market, and 3,980 from January to October
+ * 2026, 4.1% more than a year earlier."
  */
 export function detailCaption({
   fuel,
@@ -365,16 +364,6 @@ export async function MakeDetail({
         </div>
       ) : null}
 
-      <Typography.Paragraph className="tabular-nums">
-        {detailCaption({
-          fuel: params.fuel,
-          latestMonth,
-          month,
-          range: params.range,
-          row,
-        })}
-      </Typography.Paragraph>
-
       <dl className="grid @3xl:grid-cols-4 grid-cols-2 gap-x-6">
         {stats.map(({ label, note, value }) => (
           <div className="flex flex-col gap-1 py-4" key={label}>
@@ -391,8 +380,7 @@ export async function MakeDetail({
             Registrations by month
           </Typography.Heading>
           <span className="text-muted text-sm tabular-nums">
-            {formatMonthLabel(series[0].month)} to {monthLabel} · hover or tap a
-            bar for its value
+            {formatMonthLabel(series[0].month)} to {monthLabel}
           </span>
         </div>
         <TwoShadeTrendChart
@@ -411,6 +399,15 @@ export async function MakeDetail({
             };
           })}
           height={220}
+          label={`Registrations by month, ${formatMonthLabel(series[0].month)} to ${monthLabel}. ${detailCaption(
+            {
+              fuel: params.fuel,
+              latestMonth,
+              month,
+              range: params.range,
+              row,
+            },
+          )}`}
           maxBarSize={32}
           thinTicks
           ticks={axisTicks(
@@ -431,13 +428,6 @@ export async function MakeDetail({
           <MixBar parts={mix.body} period={period} title="Body type" />
         </div>
       ) : null}
-
-      <SourceNote>
-        Source: LTA via DataMall · New car registrations
-        {params.fuel ? `, ${params.fuel} only` : ""}. Change is against the same
-        period a year earlier and is not shown when that base was under{" "}
-        {MIN_BASE} cars.
-      </SourceNote>
     </article>
   );
 }

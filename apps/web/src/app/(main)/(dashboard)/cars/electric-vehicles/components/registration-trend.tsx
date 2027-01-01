@@ -12,11 +12,10 @@ import {
   RegistrationTrendChart,
   type RegistrationTrendPoint,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/registration-trend-chart";
-import { RANGE_NOTES } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/constants";
 import type { Powertrain } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/search-params";
 import { axisTicks } from "@web/app/(main)/(dashboard)/components/overview-series";
 import { DeltaChip } from "@web/components/shared/delta-chip";
-import { SectionHead, SourceNote } from "@web/components/shared/overview";
+import { SectionHead } from "@web/components/shared/overview";
 import { getEvMonthlyTrend } from "@web/queries/cars";
 import {
   formatMonthLabel,
@@ -25,8 +24,8 @@ import {
 import { Suspense } from "react";
 
 /**
- * How each fuel type reads in the caption ("Electric car registrations went
- * from…") and beside the month's figure ("electric cars registered in…").
+ * How each fuel type reads in the chart's label ("Electric car registrations
+ * went from…") and beside the month's figure ("electric cars registered in…").
  */
 const HEADINGS: Record<Powertrain, { caption: string; subject: string }> = {
   all: {
@@ -69,34 +68,15 @@ async function loadTrend({ selection }: SelectionProps) {
     month: entry.month,
     value: powertrainTotal(entry, powertrain),
   }));
-  const firstMonth = points.at(0)?.month ?? point.month;
 
   return {
     heading: HEADINGS[powertrain],
-    period:
-      range === "All"
-        ? `From ${formatMonthLabel(firstMonth)}`
-        : RANGE_NOTES[range],
     point,
     points,
     powertrain,
     previous: trend[index - 1],
     range,
   };
-}
-
-async function TrendPeriod({ selection }: SelectionProps) {
-  const data = await loadTrend({ selection });
-
-  return data
-    ? `${data.period} to ${formatMonthLabel(data.point.month)}`
-    : null;
-}
-
-async function TrendCaption({ selection }: SelectionProps) {
-  const data = await loadTrend({ selection });
-
-  return data ? trendCaption(data.points, data.heading.caption) : null;
 }
 
 async function TrendBody({ selection }: SelectionProps) {
@@ -118,6 +98,7 @@ async function TrendBody({ selection }: SelectionProps) {
     };
   });
   const value = powertrainTotal(point, powertrain);
+  const label = trendCaption(points, heading.caption);
 
   return (
     <>
@@ -141,9 +122,11 @@ async function TrendBody({ selection }: SelectionProps) {
           {heading.subject} registered in {formatMonthLabel(point.month)}
         </Typography.Paragraph>
       </div>
-      {chartData.length > 1 ? (
+      {/* No label means one month in range, too few for a line. */}
+      {label ? (
         <RegistrationTrendChart
           data={chartData}
+          label={label}
           range={range}
           ticks={axisTicks(
             chartData.map((entry) => entry.value),
@@ -156,37 +139,17 @@ async function TrendBody({ selection }: SelectionProps) {
 }
 
 /**
- * Figure 2: registrations over time for the fuel type and range chosen in the
- * page's filters. The eyebrow, title and source are in the static shell;
- * everything that follows the search params waits behind its own boundary.
+ * Registrations over time for the fuel type and range chosen in the page's
+ * filters. The title is in the static shell; everything that follows the
+ * search params waits behind its own boundary.
  */
 export function RegistrationTrend({ selection }: SelectionProps) {
   return (
     <section className="flex scroll-mt-4 flex-col gap-4" id="ev-trend">
-      <SectionHead
-        caption={
-          <Suspense fallback=" ">
-            <TrendCaption selection={selection} />
-          </Suspense>
-        }
-        eyebrow={
-          <>
-            Figure 2 · Registrations ·{" "}
-            <Suspense fallback=" ">
-              <TrendPeriod selection={selection} />
-            </Suspense>
-          </>
-        }
-        title="New registrations by month"
-      />
+      <SectionHead title="New registrations by month" />
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <TrendBody selection={selection} />
       </Suspense>
-      <SourceNote>
-        Source: LTA via DataMall · New car registrations each month, for the
-        fuel type and trend range set in the filters. Y-axis starts at zero.
-        Hover or tap for values.
-      </SourceNote>
     </section>
   );
 }

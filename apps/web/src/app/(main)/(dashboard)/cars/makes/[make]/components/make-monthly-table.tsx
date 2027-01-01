@@ -1,32 +1,20 @@
 import { cn, Skeleton } from "@heroui/react";
 import { NumberValue } from "@heroui-pro/react";
 import { formatDateToMonthYear } from "@motormetrics/utils/format-date-to-month-year";
-import type { MakeSectionProps } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/make-report";
-import { periodLabel } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/period";
+import type {
+  MakeReportData,
+  MakeSectionProps,
+} from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/make-report";
+import { TableDisclosure } from "@web/app/(main)/(dashboard)/cars/makes/compare/[pair]/components/disclosure";
 import { DeltaChip } from "@web/components/shared/delta-chip";
-import { SectionHead, SourceNote } from "@web/components/shared/overview";
 import { percentageChange } from "@web/utils/change-ratio";
-import { Suspense } from "react";
-
-type ReportProps = Pick<MakeSectionProps, "report">;
-
-async function MonthlyCaption({ report }: ReportProps) {
-  const { month, seriesRange } = await report;
-
-  return `${periodLabel(month, seriesRange)}, newest first`;
-}
-
-/** " Electric" after the make in the note, when a fuel type is selected. */
-async function MonthlyFuelType({ report }: ReportProps) {
-  const { fuelType } = await report;
-
-  return fuelType ? ` ${fuelType}` : null;
-}
 
 /** One row per month, newest first, the selected month shaded. */
-async function MonthlyRows({ report }: ReportProps) {
-  const { month, series } = await report;
-
+function MonthlyRows({
+  report: { month, series },
+}: {
+  report: MakeReportData;
+}) {
   return series
     .map((entry, index) => ({
       ...entry,
@@ -69,24 +57,10 @@ async function MonthlyRows({ report }: ReportProps) {
     ));
 }
 
-/**
- * The make against the whole market month by month. The heading, the column
- * heads and the note are in the static shell; the caption and the rows wait
- * behind their own boundaries.
- */
+/** The make against the whole market month by month, closed by default. */
 export function MakeMonthlyTable({ make, report }: MakeSectionProps) {
   return (
-    <section className="flex min-w-0 flex-col gap-4">
-      <SectionHead
-        caption={
-          // A non-breaking space holds the caption's line until it arrives.
-          <Suspense fallback={"\u00a0"}>
-            <MonthlyCaption report={report} />
-          </Suspense>
-        }
-        eyebrow="Month by month"
-        title={`${make} against the whole market`}
-      />
+    <TableDisclosure title="Monthly share of the whole market">
       <div className="flex flex-col">
         <div className="flex items-center gap-2 pb-2 font-semibold text-muted text-xs md:gap-4">
           <span className="min-w-0 flex-1">Month</span>
@@ -101,17 +75,12 @@ export function MakeMonthlyTable({ make, report }: MakeSectionProps) {
             <span className="md:hidden">vs prev</span>
           </span>
         </div>
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        {report ? (
           <MonthlyRows report={report} />
-        </Suspense>
+        ) : (
+          <Skeleton className="h-96 w-full" />
+        )}
       </div>
-      <SourceNote>
-        Share is {make}
-        <Suspense fallback={null}>
-          <MonthlyFuelType report={report} />
-        </Suspense>{" "}
-        registrations as a share of all new cars that month.
-      </SourceNote>
-    </section>
+    </TableDisclosure>
   );
 }

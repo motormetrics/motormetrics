@@ -94,16 +94,6 @@ async function IndexCaption({ searchParams }: IndexProps) {
   return `${periodLabel(latestMonth, range)}${fuel ? `, ${fuel} cars` : ""}, with the change on ${against}`;
 }
 
-/** What the shares are a share of, in the source line. */
-async function IndexBasis({ searchParams }: IndexProps) {
-  const { fuel, range } = await loadSearchParams(searchParams);
-  const { latestMonth, total } = await loadMakeRows(range, fuel);
-
-  return latestMonth
-    ? ` · ${periodLabel(latestMonth, range)}, ${total.toLocaleString("en-SG")} new${fuel ? ` ${fuel}` : ""} cars`
-    : null;
-}
-
 /**
  * The makes for the selected period, fuel type and sort as a ranked list. A
  * make selected by `?make=` shows its detail above the list.
@@ -178,7 +168,7 @@ async function MakeResults({ searchParams }: IndexProps) {
  * its search and sort sit in the list's own toolbar, and each make's name
  * links to that make's page.
  *
- * The heading and the source line are in the static shell. Each part that
+ * The heading and the note are in the static shell. Each part that
  * reads the search params waits behind its own boundary.
  */
 export function MakesIndex({ searchParams }: IndexProps) {
@@ -217,12 +207,7 @@ export function MakesIndex({ searchParams }: IndexProps) {
         </Suspense>
       </div>
       <SourceNote>
-        Source: LTA via DataMall
-        <Suspense fallback={null}>
-          <IndexBasis searchParams={searchParams} />
-        </Suspense>
-        . Change is withheld when the year-earlier base was under {MIN_BASE}{" "}
-        cars.
+        Change is withheld when the year-earlier base was under {MIN_BASE} cars.
       </SourceNote>
     </section>
   );

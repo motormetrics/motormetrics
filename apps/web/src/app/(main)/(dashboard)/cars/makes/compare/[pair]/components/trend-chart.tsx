@@ -62,21 +62,20 @@ interface TickProps {
 /**
  * Both makes' monthly registrations on one zero-based axis: make A solid, make
  * B dashed, so the two never rest on colour alone. The legend repeats the
- * dash, and the wrapping figure carries the series in words for screen
- * readers.
+ * dash, and the chart's label carries the series in words for screen readers.
  */
 export function CompareTrendChart({
   data,
+  label: chartLabel,
   nameA,
   nameB,
-  summary,
   ticks,
 }: {
   data: ComparePoint[];
+  /** The chart in words, from `trendSummary`. */
+  label: string;
   nameA: string;
   nameB: string;
-  /** The chart in words, from `trendSummary`. */
-  summary: string;
   /** Ticks from `axisTicks` with a zero anchor. */
   ticks: number[];
 }) {
@@ -86,8 +85,7 @@ export function CompareTrendChart({
   ] as const;
 
   return (
-    <figure className="flex flex-col gap-4">
-      <figcaption className="sr-only">{summary}</figcaption>
+    <div className="flex flex-col gap-4">
       <div aria-hidden className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {series.map(({ key, label }) => (
           <span
@@ -99,83 +97,83 @@ export function CompareTrendChart({
           </span>
         ))}
       </div>
-      <div aria-hidden>
-        <LineChart
-          data={data}
-          height={260}
-          margin={{ bottom: 0, left: 0, right: 8, top: 8 }}
-        >
-          <LineChart.Grid vertical={false} />
-          <LineChart.XAxis
-            dataKey="label"
-            height={40}
-            interval="preserveEnd"
-            minTickGap={12}
-            tick={({ index, payload, x, y }: TickProps) => {
-              const point = data[payload?.index ?? index ?? 0];
-              return (
-                <text
-                  className="fill-muted text-xs tabular-nums"
-                  textAnchor="middle"
-                  x={x}
-                  y={y}
-                >
-                  <tspan dy="0.9em" x={x}>
-                    {point?.label}
+      <LineChart
+        aria-label={chartLabel}
+        data={data}
+        height={260}
+        margin={{ bottom: 0, left: 0, right: 8, top: 8 }}
+        role="group"
+      >
+        <LineChart.Grid vertical={false} />
+        <LineChart.XAxis
+          dataKey="label"
+          height={40}
+          interval="preserveEnd"
+          minTickGap={12}
+          tick={({ index, payload, x, y }: TickProps) => {
+            const point = data[payload?.index ?? index ?? 0];
+            return (
+              <text
+                className="fill-muted text-xs tabular-nums"
+                textAnchor="middle"
+                x={x}
+                y={y}
+              >
+                <tspan dy="0.9em" x={x}>
+                  {point?.label}
+                </tspan>
+                {point?.year ? (
+                  <tspan className="font-semibold" dy="1.25em" x={x}>
+                    {point.year}
                   </tspan>
-                  {point?.year ? (
-                    <tspan className="font-semibold" dy="1.25em" x={x}>
-                      {point.year}
-                    </tspan>
-                  ) : null}
-                </text>
-              );
-            }}
-            tickMargin={6}
+                ) : null}
+              </text>
+            );
+          }}
+          tickMargin={6}
+        />
+        <LineChart.YAxis
+          domain={[0, ticks.at(-1) ?? "auto"]}
+          orientation="left"
+          tickFormatter={compactCount}
+          ticks={ticks}
+          width={44}
+        />
+        {series.map(({ color, dash, key, label }) => (
+          <LineChart.Line
+            dataKey={key}
+            dot={false}
+            key={key}
+            name={label}
+            stroke={color}
+            strokeDasharray={dash}
+            strokeWidth={2}
+            type="linear"
           />
-          <LineChart.YAxis
-            domain={[0, ticks.at(-1) ?? "auto"]}
-            orientation="left"
-            tickFormatter={compactCount}
-            ticks={ticks}
-            width={44}
-          />
-          {series.map(({ color, dash, key, label }) => (
-            <LineChart.Line
-              dataKey={key}
-              dot={false}
-              key={key}
-              name={label}
-              stroke={color}
-              strokeDasharray={dash}
-              strokeWidth={2}
-              type="linear"
-            />
-          ))}
-          <LineChart.Tooltip
-            content={({ active, payload }) => {
-              const point = payload?.[0]?.payload as ComparePoint | undefined;
-              if (!active || !point) {
-                return null;
-              }
-              return (
-                <ChartTooltip>
-                  <ChartTooltip.Header>{point.title}</ChartTooltip.Header>
-                  {series.map(({ color, key, label }) => (
-                    <ChartTooltip.Item key={key}>
-                      <ChartTooltip.Indicator color={color} />
-                      <ChartTooltip.Label>{label}</ChartTooltip.Label>
-                      <ChartTooltip.Value>
-                        {point[key].toLocaleString("en-SG")}
-                      </ChartTooltip.Value>
-                    </ChartTooltip.Item>
-                  ))}
-                </ChartTooltip>
-              );
-            }}
-          />
-        </LineChart>
-      </div>
-    </figure>
+        ))}
+        <LineChart.Tooltip
+          content={({ active, payload }) => {
+            const point = payload?.[0]?.payload as ComparePoint | undefined;
+            if (!active || !point) {
+              return null;
+            }
+            return (
+              <ChartTooltip>
+                <ChartTooltip.Header>{point.title}</ChartTooltip.Header>
+                {series.map(({ color, key, label }) => (
+                  <ChartTooltip.Item key={key}>
+                    <ChartTooltip.Indicator color={color} />
+                    <ChartTooltip.Label>{label}</ChartTooltip.Label>
+                    <ChartTooltip.Value>
+                      {point[key].toLocaleString("en-SG")}
+                    </ChartTooltip.Value>
+                  </ChartTooltip.Item>
+                ))}
+              </ChartTooltip>
+            );
+          }}
+        />
+      </LineChart>
+    </div>
   );
 }

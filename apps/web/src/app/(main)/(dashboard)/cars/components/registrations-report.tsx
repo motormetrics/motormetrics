@@ -18,7 +18,6 @@ import { percentageChange } from "@web/utils/change-ratio";
 import {
   formatChartMonth,
   formatMonthLabel,
-  formatMonthName,
 } from "@web/utils/dates/format-month";
 import { formatVehicleType } from "@web/utils/formatting/format-vehicle-type";
 
@@ -28,7 +27,7 @@ import { formatVehicleType } from "@web/utils/formatting/format-vehicle-type";
  * own, so the figure headings stay in the static shell.
  */
 
-/** What each range covers, for the chart's eyebrow. */
+/** What each range covers, for the chart's caption. */
 const RANGE_CAPTIONS: Record<Range, string> = {
   "1Y": "Last 12 months",
   "3Y": "Last 3 years",
@@ -46,28 +45,38 @@ export async function TrendTitle({ searchParams }: ReportProps) {
   return fuelType ? `${fuelType} cars by month` : "New cars by month";
 }
 
-/** "Registrations peaked at 6,390 in December 2025 over this window; …" */
-export async function TrendCaption({ searchParams }: ReportProps) {
-  const { fuelType, month, series, value } =
-    await loadRegistrationsReport(searchParams);
+/**
+ * The chart in words, for screen readers: "New cars by month, last 12 months
+ * to November 2026. Registrations peaked at 6,390 in December 2025; …"
+ */
+function trendLabel({
+  fuelType,
+  latestMonth,
+  month,
+  range,
+  series,
+  value,
+}: Awaited<ReturnType<typeof loadRegistrationsReport>>): string {
+  const title = `${fuelType ? `${fuelType} cars` : "New cars"} by month, ${RANGE_CAPTIONS[range].toLowerCase()} to ${formatDateToMonthYear(latestMonth)}.`;
   const peak = series.reduce<(typeof series)[number] | undefined>(
     (best, row) => (!best || row.total > best.total ? row : best),
     undefined,
   );
   if (!peak) {
-    return null;
+    return title;
   }
 
-  return `${fuelType ? `${fuelType} registrations` : "Registrations"} peaked at ${formatCount(peak.total)} in ${formatMonthLabel(peak.month)} over this window; ${formatMonthLabel(month)}, highlighted, had ${formatCount(value)}. The average was ${formatCount(averagePerMonth(series))} a month.`;
+  return `${title} Registrations peaked at ${formatCount(peak.total)} in ${formatMonthLabel(peak.month)}; ${formatMonthLabel(month)} had ${formatCount(value)}. The average was ${formatCount(averagePerMonth(series))} a month.`;
 }
 
 export async function TrendChart({ searchParams }: ReportProps) {
-  const { fuelType, month, series } =
-    await loadRegistrationsReport(searchParams);
+  const report = await loadRegistrationsReport(searchParams);
+  const { fuelType, month, series } = report;
 
   return (
     <RegistrationsTrendChart
       data={trendPoints(series, month)}
+      label={trendLabel(report)}
       seriesName={fuelType ? `${fuelType} cars` : "New cars"}
       ticks={axisTicks(
         series.map(({ total }) => total),
@@ -75,13 +84,6 @@ export async function TrendChart({ searchParams }: ReportProps) {
       )}
     />
   );
-}
-
-/** "New car registrations, all makes and fuel types. … August 2026 is highlighted." */
-export async function TrendNote({ searchParams }: ReportProps) {
-  const { fuelType, month } = await loadRegistrationsReport(searchParams);
-
-  return `${fuelType ? `New ${fuelType} car registrations, all makes.` : "New car registrations, all makes and fuel types."} The chart always runs to the latest month; ${formatDateToMonthYear(month)} is highlighted.`;
 }
 
 function fuelRows(report: Awaited<ReturnType<typeof loadRegistrationsReport>>) {
@@ -99,26 +101,6 @@ function fuelRows(report: Awaited<ReturnType<typeof loadRegistrationsReport>>) {
   }));
 }
 
-/**
- * "Electric cars were 63.3% of the 4,549 registered in August 2026;
- * Petrol-Electric (Plug-In) rose most on July, +87.0%."
- */
-export async function FuelCaption({ searchParams }: ReportProps) {
-  const report = await loadRegistrationsReport(searchParams);
-  const rows = fuelRows(report);
-  const [top] = rows;
-  const riser = [...rows].sort((a, b) => b.change - a.change)[0];
-  if (!top || !riser) {
-    return null;
-  }
-
-  const sign = riser.change < 0 ? "−" : "+";
-  const movement = `${sign}${Math.abs(riser.change).toFixed(1)}%`;
-  const previous = formatMonthName(report.comparison.previousMonth.period);
-
-  return `${top.name} cars were ${top.share.toFixed(1)}% of the ${formatCount(report.registrations.total)} registered in ${formatMonthLabel(report.month)}; ${riser.name} ${riser.change > 0 ? `rose most on ${previous}, ${movement}` : `fell least, ${movement}`}.`;
-}
-
 export async function FuelTable({ searchParams }: ReportProps) {
   const report = await loadRegistrationsReport(searchParams);
 
@@ -128,16 +110,15 @@ export async function FuelTable({ searchParams }: ReportProps) {
         report.comparison.previousMonth.period,
       )}
       rows={fuelRows(report)}
-      year={report.year}
+      // The column runs to the latest month whichever month is selected, so an
+      // earlier year is the whole of it.
+      yearLabel={
+        report.latestMonth.startsWith(`${report.year}-`)
+          ? `${report.year} to date`
+          : `All of ${report.year}`
+      }
     />
   );
-}
-
-export async function FuelNote({ searchParams }: ReportProps) {
-  const { latestMonth, month, registrations, year } =
-    await loadRegistrationsReport(searchParams);
-
-  return `Share is of ${formatCount(registrations.total)} new cars in ${formatMonthLabel(month)}. Change is against the previous month; colour is not used for direction. Year to date covers ${latestMonth.startsWith(`${year}-`) ? `January to ${formatMonthLabel(latestMonth)}` : `the whole of ${year}`}. Select a row to filter the headline and chart.`;
 }
 
 function vehicleTypeRows(

@@ -33,6 +33,7 @@ interface TickProps {
 export function TwoShadeTrendChart({
   data,
   height,
+  label,
   maxBarSize,
   thinTicks = false,
   ticks,
@@ -40,6 +41,8 @@ export function TwoShadeTrendChart({
 }: {
   data: TwoShadeTrendPoint[];
   height: number;
+  /** The chart in words, for screen readers. */
+  label: string;
   maxBarSize: number;
   /** Let Recharts thin the month labels instead of showing all of them. */
   thinTicks?: boolean;
@@ -50,9 +53,11 @@ export function TwoShadeTrendChart({
 }) {
   return (
     <BarChart
+      aria-label={label}
       data={data}
       height={height}
       margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
+      role="group"
     >
       <BarChart.Grid vertical={false} />
       <BarChart.XAxis

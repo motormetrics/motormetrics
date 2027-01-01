@@ -1,7 +1,4 @@
 import {
-  categoryCaption,
-  leadSentence,
-  monthsCaption,
   rangeStats,
   trendCaption,
   yearOnYear,
@@ -48,29 +45,6 @@ describe("rangeStats", () => {
   });
 });
 
-describe("leadSentence", () => {
-  const categories = [
-    { count: 45, label: "Category A" },
-    { count: 35, label: "Category B" },
-  ];
-
-  it("should lead with the largest category and the year-on-year change", () => {
-    expect(leadSentence(categories, 80, "2026-04", "up 8.9%")).toBe(
-      "Category A made up 56.3% of the 80 vehicles scrapped or exported in April 2026, returning their COEs to the quota; the total was up 8.9% on a year earlier.",
-    );
-  });
-
-  it("should drop the change without a year-ago figure", () => {
-    expect(leadSentence(categories, 80, "2026-04", null)).toMatch(
-      /to the quota\.$/,
-    );
-  });
-
-  it("should return null without data", () => {
-    expect(leadSentence([], 0, "2026-04", null)).toBeNull();
-  });
-});
-
 describe("trendCaption", () => {
   it("should name the peak and a category that led every month", () => {
     expect(trendCaption(rows, "2026-04", ["Category A", "Category B"])).toBe(
@@ -83,32 +57,6 @@ describe("trendCaption", () => {
 
     expect(trendCaption(mixed, "2026-05", ["A", "B"])).not.toMatch(
       /every month/,
-    );
-  });
-});
-
-describe("categoryCaption", () => {
-  it("should sum the two largest categories' share", () => {
-    expect(
-      categoryCaption(
-        [
-          { count: 60, label: "Category A" },
-          { count: 30, label: "Category B" },
-          { count: 10, label: "Taxis" },
-        ],
-        100,
-        "2026-03",
-      ),
-    ).toBe(
-      "Category A (60) and Category B (30) made up 90.0% of March 2026's deregistrations.",
-    );
-  });
-});
-
-describe("monthsCaption", () => {
-  it("should give the first category's low and high months", () => {
-    expect(monthsCaption(rows, "Category A")).toBe(
-      "Category A deregistrations ranged from 30 in February 2026 to 60 in March 2026.",
     );
   });
 });

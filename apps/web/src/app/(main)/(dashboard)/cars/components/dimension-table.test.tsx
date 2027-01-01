@@ -140,9 +140,6 @@ describe("DimensionTable", () => {
     await expect
       .poll(() => visibleNames(screen))
       .toEqual(["2BMW", "1TOYOTA", "3BYD"]);
-    await expect
-      .element(screen.getByText(/Sorted by change, ascending/))
-      .toBeVisible();
 
     await screen.getByRole("columnheader", { name: /Change/ }).click();
 
@@ -205,9 +202,6 @@ describe("DimensionTable", () => {
     await expect
       .poll(() => visibleNames(screen))
       .toEqual(["3BYD", "2BMW", "1TOYOTA"]);
-    await expect
-      .element(screen.getByText(/Sorted by registrations, ascending/))
-      .toBeVisible();
     await expect
       .element(screen.getByRole("columnheader", { name: /Registrations/ }))
       .toHaveAttribute("aria-sort", "ascending");

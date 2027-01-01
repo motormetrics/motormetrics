@@ -1,9 +1,11 @@
 import { cn, Table, Typography } from "@heroui/react";
+import { slugify } from "@motormetrics/utils/slugify";
 import type { SummaryRow } from "@web/app/(main)/(dashboard)/cars/makes/compare/[pair]/components/summary";
 import { SeriesSwatch } from "@web/app/(main)/(dashboard)/cars/makes/compare/[pair]/components/trend-chart";
 import { MakeAvatar } from "@web/components/shared/make-avatar";
+import Link from "next/link";
 
-/** A make's column header: its logo and its chart line, then its name. */
+/** A make's column header: its logo and its chart line, then its page's link. */
 function MakeHeader({
   logoUrl,
   name,
@@ -19,7 +21,12 @@ function MakeHeader({
         <MakeAvatar logoUrl={logoUrl} make={name} size="sm" />
       </span>
       <SeriesSwatch series={series} />
-      {name}
+      <Link
+        className="text-foreground no-underline hover:text-accent hover:underline"
+        href={`/cars/makes/${slugify(name)}`}
+      >
+        {name}
+      </Link>
     </span>
   );
 }

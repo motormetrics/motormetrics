@@ -74,18 +74,10 @@ export async function loadEvMonth({
   }
 
   const totals = new Map(marketShare.map((row) => [row.month, row.totalCount]));
-  const electrifiedShareAt = (position: number) => {
-    const entry = trend[position];
-    const total = entry ? totals.get(entry.month) : undefined;
-    return entry && total
-      ? ((entry.BEV + entry.PHEV + entry.Hybrid) / total) * 100
-      : 0;
-  };
   const shares = batteryElectricShares(trend, marketShare);
   const total = totals.get(point.month) ?? 0;
 
   return {
-    electrifiedShare: electrifiedShareAt(index),
     index,
     point,
     previousMonth: trend[index - 1]?.month,

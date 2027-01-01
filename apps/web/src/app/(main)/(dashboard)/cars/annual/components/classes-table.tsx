@@ -9,14 +9,8 @@ import {
   sortClasses,
 } from "@web/app/(main)/(dashboard)/cars/annual/population-series";
 import { DeltaChip } from "@web/components/shared/delta-chip";
-import { SectionHead, SourceNote } from "@web/components/shared/overview";
+import { SectionHead } from "@web/components/shared/overview";
 import { useState } from "react";
-
-const SORT_LABELS: Record<ClassSortKey, string> = {
-  change: "change",
-  name: "name",
-  population: "vehicles",
-};
 
 /** Column widths on the fixed table layout; the class column takes the rest. */
 const CELL = {
@@ -44,7 +38,6 @@ export function ClassesTable({
   const [sortKey, setSortKey] = useState<ClassSortKey>("population");
   const [direction, setDirection] = useState<SortDirection>("descending");
   const largest = Math.max(...rows.map((row) => row.population), 1);
-  const total = rows.reduce((sum, row) => sum + row.population, 0);
 
   const sortBy = (key: ClassSortKey) => {
     if (key === sortKey) {
@@ -85,7 +78,7 @@ export function ClassesTable({
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <SectionHead
-        caption={`${rows.length} ${rows.length === 1 ? "class" : "classes"} · ${total.toLocaleString("en-SG")} vehicles · select a heading to sort`}
+        caption={`31 December ${year}`}
         title="All vehicles by type"
       />
 
@@ -165,14 +158,6 @@ export function ClassesTable({
           })}
         </tbody>
       </table>
-
-      <SourceNote>
-        Population at 31 December {year}.
-        {previousYear === null
-          ? null
-          : ` Change is against ${previousYear}; colour is not used for direction.`}{" "}
-        Sorted by {SORT_LABELS[sortKey]}, {direction}.
-      </SourceNote>
     </section>
   );
 }

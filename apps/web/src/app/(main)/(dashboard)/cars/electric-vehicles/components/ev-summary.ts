@@ -1,4 +1,3 @@
-import type { RegistrationSegment } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-series";
 import {
   formatMonthLabel,
   formatMonthName,
@@ -6,7 +5,7 @@ import {
 
 /**
  * Pure helpers for the electric vehicles page's computed copy: the range bar
- * under the headline share, the lead and the figure captions.
+ * under the headline share, the charts' labels and the yearly table's months.
  */
 
 const formatCount = (value: number) => value.toLocaleString("en-SG");
@@ -44,46 +43,6 @@ export function shareRange(
 }
 
 /**
- * "2,880 electric cars were registered in August 2026, 63.3% of 4,549 new
- * cars; electric, petrol-electric and diesel-electric cars together were
- * 94.6%."
- */
-export function evLeadSentence({
-  batteryElectric,
-  electrifiedShare,
-  month,
-  share,
-  total,
-}: {
-  batteryElectric: number;
-  electrifiedShare: number;
-  month: string;
-  share: number;
-  total: number;
-}) {
-  return `${formatCount(batteryElectric)} electric cars were registered in ${formatMonthLabel(month)}, ${share.toFixed(1)}% of ${formatCount(total)} new cars; electric, petrol-electric and diesel-electric cars together were ${electrifiedShare.toFixed(1)}%.`;
-}
-
-/**
- * "Electric cars were 63.3% of August's 4,549 new cars, petrol-electric and
- * diesel-electric cars 24.9% and their plug-in versions 6.3%; petrol and
- * diesel cars made up the other 5.5%." `split` is electric, the plug-in
- * group, the petrol-electric and diesel-electric group, then combustion.
- */
-export function mixCaption(
-  split: readonly RegistrationSegment[],
-  month: string,
-  total: number,
-) {
-  const [electric, plugIn, hybrid, combustion] = split;
-  if (!electric || !plugIn || !hybrid || !combustion || total <= 0) {
-    return null;
-  }
-
-  return `Electric cars were ${electric.share.toFixed(1)}% of ${formatMonthName(month)}'s ${formatCount(total)} new cars, petrol-electric and diesel-electric cars ${hybrid.share.toFixed(1)}% and their plug-in versions ${plugIn.share.toFixed(1)}%; petrol and diesel cars made up the other ${combustion.share.toFixed(1)}%.`;
-}
-
-/**
  * "Electric car registrations went from 3,927 in September 2025 to 4,302 in
  * August 2026, with a high of 5,556 in March 2026."
  */
@@ -106,27 +65,6 @@ export function trendCaption(
       : `, with a high of ${formatCount(peak.value)} in ${formatMonthLabel(peak.month)}`;
 
   return `${subject} registrations went from ${formatCount(first.value)} in ${formatMonthLabel(first.month)} to ${formatCount(last.value)} in ${formatMonthLabel(last.month)}${tail}.`;
-}
-
-/**
- * "BYD registered 8,318 electric cars in 2026 to August, 2.2 times Tesla's
- * 3,723."
- */
-export function makesCaption(
-  makes: readonly { count: number; make: string }[],
-  month: string,
-) {
-  const [leader, runnerUp] = makes;
-  if (!leader) {
-    return null;
-  }
-
-  const versus =
-    runnerUp && runnerUp.count > 0
-      ? `, ${(leader.count / runnerUp.count).toFixed(1)} times ${runnerUp.make}'s ${formatCount(runnerUp.count)}`
-      : "";
-
-  return `${leader.make} registered ${formatCount(leader.count)} electric cars in ${month.slice(0, 4)} to ${formatMonthName(month)}${versus}.`;
 }
 
 /**
@@ -165,22 +103,4 @@ export function partialYear({ first, last }: { first: string; last: string }) {
   return first === last
     ? formatMonthName(first)
     : `${formatMonthName(first)} to ${formatMonthName(last)}`;
-}
-
-/**
- * "There were 11,353 public charging points, 18.9% of the 60,000 targeted for
- * 2030; the VES bands most electric cars qualify for carry rebates of up to
- * $22,500 in 2026 and $20,000 in 2027."
- */
-export function chargingCaption(
-  connectors: number,
-  target: number,
-  topRebate: string,
-) {
-  const network =
-    connectors > 0
-      ? `There were ${formatCount(connectors)} public charging points, ${((connectors / target) * 100).toFixed(1)}% of the ${formatCount(target)} targeted for 2030; the`
-      : "The";
-
-  return `${network} VES bands most electric cars qualify for carry rebates of up to ${topRebate}.`;
 }

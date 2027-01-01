@@ -8,26 +8,21 @@ import {
   BarHeader,
   BarRow,
 } from "@web/app/(main)/(dashboard)/cars/makes/components/bar-row";
-import { SectionHead, SourceNote } from "@web/components/shared/overview";
-import { Suspense } from "react";
+import { SectionHead } from "@web/components/shared/overview";
 
-async function MixCaption({ report }: Pick<MakeSectionProps, "report">) {
-  const { periodCaption } = await report;
-
-  return periodCaption;
-}
+type ReportProps = Pick<MakeSectionProps, "report">;
 
 /** One bar per fuel type or vehicle type, against the largest. */
-async function MixRows({
+function MixRows({
   heading,
   mix,
   report,
-}: Pick<MakeSectionProps, "report"> & {
+}: {
   heading: string;
   mix: "fuelMix" | "vehicleMix";
+  report: MakeReportData;
 }) {
-  const data: MakeReportData = await report;
-  const rows = data[mix];
+  const rows = report[mix];
   const leader = rows[0]?.count || 1;
 
   return (
@@ -45,7 +40,7 @@ async function MixRows({
             </span>
           }
           percent={(row.count / leader) * 100}
-          trailing={percentage(row.count, data.makeTotal)}
+          trailing={percentage(row.count, report.makeTotal)}
           value={row.count.toLocaleString("en-SG")}
         />
       ))}
@@ -54,52 +49,36 @@ async function MixRows({
 }
 
 /**
- * Every fuel type the make registered in the period. The heading and the note
- * are in the static shell; the caption and the rows wait behind their own
- * boundaries.
+ * The period, and that the shares ignore the fuel type filter. A non-breaking
+ * space holds the line until the report arrives.
  */
-export function MakeFuelMix({ make, report }: MakeSectionProps) {
+const mixCaption = (report?: MakeReportData) =>
+  report ? `${report.periodCaption} · all fuel types` : "\u00a0";
+
+/** Every fuel type the make registered in the period. */
+export function MakeFuelMix({ report }: ReportProps) {
   return (
     <section className="flex min-w-0 flex-col gap-4" id="make-fuel-types">
-      <SectionHead
-        caption={
-          // A non-breaking space holds the caption's line until it arrives.
-          <Suspense fallback={" "}>
-            <MixCaption report={report} />
-          </Suspense>
-        }
-        title="By fuel type"
-      />
-      <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+      <SectionHead caption={mixCaption(report)} title="By fuel type" />
+      {report ? (
         <MixRows heading="Fuel type" mix="fuelMix" report={report} />
-      </Suspense>
-      <SourceNote>
-        Share of every {make} registered in the period: all fuel types, whatever
-        the fuel type filter is set to.
-      </SourceNote>
+      ) : (
+        <Skeleton className="h-40 w-full" />
+      )}
     </section>
   );
 }
 
 /** Every vehicle type the make registered in the period, as `MakeFuelMix`. */
-export function MakeVehicleMix({ make, report }: MakeSectionProps) {
+export function MakeVehicleMix({ report }: ReportProps) {
   return (
     <section className="flex min-w-0 flex-col gap-4" id="make-vehicle-types">
-      <SectionHead
-        caption={
-          <Suspense fallback={" "}>
-            <MixCaption report={report} />
-          </Suspense>
-        }
-        title="By vehicle type"
-      />
-      <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+      <SectionHead caption={mixCaption(report)} title="By vehicle type" />
+      {report ? (
         <MixRows heading="Vehicle type" mix="vehicleMix" report={report} />
-      </Suspense>
-      <SourceNote>
-        Share of every {make} registered in the period: all fuel types, whatever
-        the fuel type filter is set to.
-      </SourceNote>
+      ) : (
+        <Skeleton className="h-40 w-full" />
+      )}
     </section>
   );
 }

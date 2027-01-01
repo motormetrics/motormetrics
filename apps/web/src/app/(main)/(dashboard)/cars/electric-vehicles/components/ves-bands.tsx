@@ -1,5 +1,4 @@
-import { SubHead } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/sub-head";
-import { SourceNote } from "@web/components/shared/overview";
+import { SectionHead } from "@web/components/shared/overview";
 
 /**
  * Vehicular Emissions Scheme bands, from LTA circular VRL/16/2025. The rates
@@ -9,17 +8,16 @@ import { SourceNote } from "@web/components/shared/overview";
  * anything the ingestion pipeline tracks, so they change only when the scheme
  * itself does.
  */
-export const VES_BANDS = [
+const VES_BANDS = [
   { band: "A", note: "Rebate", 2026: "$22,500", 2027: "$20,000" },
   { band: "B", note: "Neutral", 2026: "$0", 2027: "$0" },
 ];
 
 export function VesBands() {
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <SubHead
-        link={{ href: "/learn", label: "EV ownership guide" }}
-        sub="Vehicular Emissions Scheme bands most electric cars qualify for"
+    <section className="flex min-w-0 scroll-mt-4 flex-col gap-4" id="ev-ves">
+      <SectionHead
+        caption="Vehicular Emissions Scheme bands most electric cars qualify for"
         title="VES bands"
       />
 
@@ -46,11 +44,6 @@ export function VesBands() {
           ))}
         </ul>
       </div>
-
-      <SourceNote>
-        Rebate for each Vehicular Emissions Scheme band, by year of
-        registration.
-      </SourceNote>
-    </div>
+    </section>
   );
 }

@@ -33,12 +33,6 @@ type SortDirection = "asc" | "desc";
  */
 const COLLAPSED_ROWS = 10;
 
-const SORT_LABELS: Record<SortKey, string> = {
-  name: "name",
-  count: "registrations",
-  yoyChange: "change",
-};
-
 interface RankedStat extends DimensionStat {
   rank: number;
 }
@@ -294,32 +288,18 @@ export function DimensionTable({
         }
       />
 
-      <div className="flex flex-wrap items-center gap-4">
-        <SearchField
-          aria-label={labels.searchLabel}
-          className="w-full max-w-xs"
-          onChange={setQuery}
-          value={query}
-        >
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={searchHint} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
-        <Typography.Paragraph
-          className="ml-auto whitespace-nowrap"
-          weight="semibold"
-          color="muted"
-          size="sm"
-        >
-          Sorted by {SORT_LABELS[sortDescriptor.column as SortKey]},{" "}
-          {sortDescriptor.direction === "ascending"
-            ? "ascending"
-            : "descending"}
-        </Typography.Paragraph>
-      </div>
-
+      <SearchField
+        aria-label={labels.searchLabel}
+        className="w-full max-w-xs"
+        onChange={setQuery}
+        value={query}
+      >
+        <SearchField.Group>
+          <SearchField.SearchIcon />
+          <SearchField.Input placeholder={searchHint} />
+          <SearchField.ClearButton />
+        </SearchField.Group>
+      </SearchField>
       <DataGrid
         aria-label={`${labels.title}, year to date through ${monthLabel}`}
         // Dims the stale rows while the next dimension loads.

@@ -1,19 +1,11 @@
-import { Typography } from "@heroui/react";
 import { EmptyState } from "@heroui-pro/react";
 import { ClassesTable } from "@web/app/(main)/(dashboard)/cars/annual/components/classes-table";
-import {
-  ElectricFleet,
-  FLEET_YEARS,
-} from "@web/app/(main)/(dashboard)/cars/annual/components/electric-fleet";
-import { buildAnnualFaqs } from "@web/app/(main)/(dashboard)/cars/annual/components/faq-data";
 import { FuelSplit } from "@web/app/(main)/(dashboard)/cars/annual/components/fuel-split";
 import { PopulationByYear } from "@web/app/(main)/(dashboard)/cars/annual/components/population-by-year";
 import {
   buildPopulationSeries,
   CARS,
-  describeClasses,
   rankClasses,
-  summarisePopulation,
 } from "@web/app/(main)/(dashboard)/cars/annual/population-series";
 import {
   CountRangeHero,
@@ -28,15 +20,11 @@ import {
   SectionHead,
   SourceNote,
 } from "@web/components/shared/overview";
-import { PageFaq } from "@web/components/shared/page-faq";
 import { PageHead } from "@web/components/shared/page-head";
-import { PageBody, RelatedLinks } from "@web/components/shared/page-layout";
+import { PageBody } from "@web/components/shared/page-layout";
 import { StructuredData } from "@web/components/structured-data";
 import { SITE_TITLE, SITE_URL } from "@web/config";
-import {
-  generateBreadcrumbSchema,
-  generateFAQPageSchema,
-} from "@web/lib/metadata";
+import { generateBreadcrumbSchema } from "@web/lib/metadata";
 import { baseOpenGraph } from "@web/lib/metadata/social";
 import { getVehiclePopulationByCategoryAndFuelType } from "@web/queries/vehicle-population";
 import { BarChart3 } from "lucide-react";
@@ -161,36 +149,7 @@ async function PopulationHero() {
   );
 }
 
-/**
- * "Cars were 67.0% of the 984,763 vehicles on Singapore's roads at the end of
- * 2025, and their number grew 0.3% on 2024."
- */
-async function PopulationLead() {
-  const population = await loadPopulation();
-  if (!population) {
-    return null;
-  }
-
-  const { cars, classes, data } = population;
-  const current = cars.series.at(-1) ?? 0;
-  const previous = cars.series.at(-2);
-  const allVehicles = classes.reduce((sum, row) => sum + row.population, 0);
-  const change =
-    previous && data.previousYear
-      ? `, and their number ${current < previous ? "fell" : "grew"} ${Math.abs(((current - previous) / previous) * 100).toFixed(1)}% on ${data.previousYear}`
-      : "";
-
-  return (
-    <Typography.Paragraph className="max-w-prose tabular-nums">
-      Cars were {((current / (allVehicles || 1)) * 100).toFixed(1)}% of the{" "}
-      {formatCount(allVehicles)} vehicles on Singapore's roads at the end of{" "}
-      {data.year}
-      {change}.
-    </Typography.Paragraph>
-  );
-}
-
-/** Both figures, or the empty state while LTA has published nothing. */
+/** The chart and tables, or the empty state while LTA has published nothing. */
 async function PopulationFigures() {
   const population = await loadPopulation();
 
@@ -219,59 +178,20 @@ async function PopulationFigures() {
 
       <Hairline />
 
-      <section className="flex scroll-mt-4 flex-col gap-6" id="vp-classes">
-        <SectionHead
-          caption={describeClasses(classes, cars, data.years, FLEET_YEARS)}
-          eyebrow={`Figure 2 · ${data.year}`}
-          title="All vehicles by type, and cars by fuel type"
+      <OverviewGrid>
+        <ClassesTable
+          previousYear={data.previousYear}
+          rows={classes}
+          year={data.year}
         />
-        <OverviewGrid>
-          <ClassesTable
-            previousYear={data.previousYear}
-            rows={classes}
-            year={data.year}
+        <section className="flex min-w-0 flex-col gap-4">
+          <SectionHead
+            caption={`31 December ${data.year}`}
+            title="Cars by fuel type"
           />
-          <section className="flex min-w-0 flex-col gap-4">
-            <SectionHead
-              caption={`Share of cars on the road at 31 December ${data.year}, by fuel type as LTA records it`}
-              title="Cars by fuel type"
-            />
-            <FuelSplit entity={cars} year={data.year} />
-          </section>
-        </OverviewGrid>
-        <SourceNote>
-          Source: LTA via DataMall · Annual vehicle population by type and by
-          fuel type.
-        </SourceNote>
-      </section>
-
-      <Hairline />
-
-      <div className="scroll-mt-4" id="vp-electric">
-        <ElectricFleet entity={cars} years={data.years} />
-      </div>
-    </>
-  );
-}
-
-/** The questions and their FAQPage schema, with the latest year end quoted. */
-async function AnnualFaq() {
-  const population = await loadPopulation();
-  const faqs = buildAnnualFaqs(
-    population
-      ? summarisePopulation(population.cars, population.data.years)
-      : undefined,
-  );
-
-  return (
-    <>
-      <StructuredData
-        data={{
-          "@context": "https://schema.org",
-          ...generateFAQPageSchema([{ items: faqs }]),
-        }}
-      />
-      <PageFaq faqs={faqs} />
+          <FuelSplit entity={cars} year={data.year} />
+        </section>
+      </OverviewGrid>
     </>
   );
 }
@@ -298,16 +218,9 @@ export default function AnnualPage() {
         <PageHead sub={<YearEnd />} title="Vehicle population" />
 
         <PageBody>
-          <section className="flex flex-col gap-4">
-            <SectionErrorBoundary title="Vehicle population unavailable">
-              <PopulationHero />
-              <PopulationLead />
-            </SectionErrorBoundary>
-            <SourceNote>
-              Source: LTA via DataMall. Registered at <YearEnd />, counted once
-              a year.
-            </SourceNote>
-          </section>
+          <SectionErrorBoundary title="Vehicle population unavailable">
+            <PopulationHero />
+          </SectionErrorBoundary>
 
           <Hairline />
 
@@ -315,18 +228,8 @@ export default function AnnualPage() {
             <PopulationFigures />
           </SectionErrorBoundary>
 
-          <Hairline />
-
-          <AnnualFaq />
+          <SourceNote>Source: LTA via DataMall.</SourceNote>
         </PageBody>
-
-        <RelatedLinks
-          links={[
-            { href: "/cars", label: "New registrations" },
-            { href: "/cars/deregistrations", label: "Deregistrations" },
-            { href: "/cars/makes", label: "Makes" },
-          ]}
-        />
       </OverviewPage>
     </>
   );

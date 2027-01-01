@@ -2,7 +2,6 @@ import { Skeleton, Typography } from "@heroui/react";
 import { slugify } from "@motormetrics/utils/slugify";
 import { periodLabel } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/period";
 import { TableDisclosure } from "@web/app/(main)/(dashboard)/cars/makes/compare/[pair]/components/disclosure";
-import { buildCompareFaqs } from "@web/app/(main)/(dashboard)/cars/makes/compare/[pair]/components/faq-data";
 import {
   buildMakeFigures,
   SERIES_LENGTH,
@@ -30,11 +29,7 @@ import {
   SectionHead,
   SourceNote,
 } from "@web/components/shared/overview";
-import { PageFaq } from "@web/components/shared/page-faq";
 import { PageHead } from "@web/components/shared/page-head";
-import { RelatedLinks } from "@web/components/shared/page-layout";
-import { StructuredData } from "@web/components/structured-data";
-import { generateFAQPageSchema } from "@web/lib/metadata";
 import {
   getMakeCrossTab,
   getMarketMonthlyTotals,
@@ -102,7 +97,7 @@ export function CompareHeadSkeleton() {
 
 /**
  * The H1, both makes' logos, the period and the controls. The period is
- * stated here once, so no caption or table below repeats it.
+ * stated here once, so no table below repeats it.
  */
 export async function ComparisonHead({
   controls,
@@ -131,52 +126,19 @@ export async function ComparisonHead({
         </span>
       }
       controls={controls}
-      sub={`${periodLabel(month, "ytd")} · New car registrations · Source: LTA via DataMall, updated monthly`}
+      sub={`${periodLabel(month, "ytd")} · New car registrations`}
       title={`${nameA} vs ${nameB} in Singapore`}
     />
   );
 }
 
 /**
- * The row the comparison pages end on: every make, each compared make's own
- * page once the two are known, and new registrations.
- */
-export async function ComparisonRelated({
-  names,
-}: {
-  names?: Promise<ComparisonNames>;
-}) {
-  // Named, not `Object.values`: the pair page's promise carries its slug too.
-  const { nameA, nameB } = (await names) ?? {};
-  const compared = nameA && nameB ? [nameA, nameB] : [];
-
-  return (
-    <RelatedLinks
-      links={[
-        { href: "/cars/makes", label: "Makes" },
-        ...compared.map((name) => ({
-          href: `/cars/makes/${slugify(name)}`,
-          label: name,
-        })),
-        { href: "/cars", label: "New registrations" },
-      ]}
-    />
-  );
-}
-
-/**
- * Everything below the head: lead and summary, trend, fuel and vehicle mix,
- * monthly figures and FAQ. The trend, mix and monthly sections keep their
+ * Everything below the head: lead and summary, trend, fuel and vehicle mix and
+ * monthly figures. The trend, mix and monthly sections keep their
  * headings in the static shell and hold a boundary around the figures only.
  * A fragment, so the sections sit directly in the page's `PageBody`.
  */
-export function ComparisonBody({
-  faqSchema,
-  names,
-}: ComparisonProps & {
-  /** Emit FAQPage schema; off on pages that are not indexed. */
-  faqSchema: boolean;
-}) {
+export function ComparisonBody({ names }: ComparisonProps) {
   return (
     <>
       <SectionErrorBoundary title="Comparison unavailable">
@@ -207,12 +169,6 @@ export function ComparisonBody({
       <SectionErrorBoundary title="Monthly figures unavailable">
         <CompareMonthly names={names} />
       </SectionErrorBoundary>
-
-      <Hairline />
-
-      <Suspense fallback={null}>
-        <CompareFaq faqSchema={faqSchema} names={names} />
-      </Suspense>
     </>
   );
 }
@@ -264,10 +220,7 @@ async function CompareLead({ names }: ComparisonProps) {
 function CompareTrend({ names }: ComparisonProps) {
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <SectionHead
-        caption="New registrations per month, all fuel types. The y-axis starts at zero."
-        title="Monthly registrations, last 24 months"
-      />
+      <SectionHead title="Monthly registrations, last 24 months" />
       <Suspense fallback={<Skeleton className="h-72 w-full" />}>
         <CompareTrendFigure names={names} />
       </Suspense>
@@ -293,7 +246,7 @@ async function CompareTrendFigure({ names }: ComparisonProps) {
       data={data}
       nameA={nameA}
       nameB={nameB}
-      summary={trendSummary({
+      label={trendSummary({
         months,
         nameA,
         nameB,
@@ -310,19 +263,13 @@ function CompareMix({ names }: ComparisonProps) {
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-16">
       <section className="flex min-w-0 flex-col gap-4">
-        <SectionHead
-          caption="Share of each make’s registrations"
-          title="How each make is powered"
-        />
+        <SectionHead title="How each make is powered" />
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
           <CompareFuelTable names={names} />
         </Suspense>
       </section>
       <section className="flex min-w-0 flex-col gap-4">
-        <SectionHead
-          caption="Share of each make’s registrations"
-          title="What body styles sell"
-        />
+        <SectionHead title="What body styles sell" />
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
           <CompareVehicleTables names={names} />
         </Suspense>
@@ -381,9 +328,6 @@ function CompareMonthly({ names }: ComparisonProps) {
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <CompareMonthlyTable names={names} />
       </Suspense>
-      <SourceNote>
-        The same figures as the chart above, newest first.
-      </SourceNote>
     </TableDisclosure>
   );
 }
@@ -403,31 +347,5 @@ async function CompareMonthlyTable({ names }: ComparisonProps) {
         seriesB: b.series,
       })}
     />
-  );
-}
-
-/**
- * The questions, answered from the page's figures, and — when `faqSchema` is
- * set — their FAQPage schema.
- */
-async function CompareFaq({
-  faqSchema,
-  names,
-}: ComparisonProps & { faqSchema: boolean }) {
-  const { a, b, month, nameA, nameB } = await loadComparison(names);
-  const faqs = buildCompareFaqs({ a, b, month, nameA, nameB });
-
-  return (
-    <>
-      {faqSchema ? (
-        <StructuredData
-          data={{
-            "@context": "https://schema.org",
-            ...generateFAQPageSchema([{ items: faqs }]),
-          }}
-        />
-      ) : null}
-      <PageFaq faqs={faqs} />
-    </>
   );
 }

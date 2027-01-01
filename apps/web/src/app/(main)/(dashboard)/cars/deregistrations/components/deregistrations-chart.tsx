@@ -31,10 +31,13 @@ const DIMMED_OPACITY = 0.55;
  */
 export function DeregistrationsChart({
   data,
+  label,
   series,
   ticks,
 }: {
   data: StackedPoint[];
+  /** The trend in a sentence, for screen readers. */
+  label: string;
   series: DeregistrationSeries[];
   /** Zero-based ticks from `axisTicks`. */
   ticks: number[];
@@ -57,9 +60,11 @@ export function DeregistrationsChart({
         ))}
       </div>
       <BarChart
+        aria-label={label}
         data={data}
         height={260}
         margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
+        role="group"
       >
         <BarChart.Grid vertical={false} />
         <BarChart.XAxis

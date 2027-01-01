@@ -9,7 +9,6 @@ import {
   ComparisonBody,
   ComparisonHead,
   type ComparisonNames,
-  ComparisonRelated,
   loadComparison,
 } from "@web/app/(main)/(dashboard)/cars/makes/compare/components/comparison";
 import {
@@ -25,7 +24,7 @@ import {
 } from "@web/app/(main)/(dashboard)/cars/makes/compare/components/selection";
 import { loadCompareSearchParams } from "@web/app/(main)/(dashboard)/cars/makes/compare/search-params";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
-import { OverviewPage } from "@web/components/shared/overview";
+import { OverviewPage, SourceNote } from "@web/components/shared/overview";
 import { PageHead } from "@web/components/shared/page-head";
 import { PageBody } from "@web/components/shared/page-layout";
 import { StructuredData } from "@web/components/structured-data";
@@ -187,11 +186,9 @@ export default function CompareCarMakesPage({ searchParams }: PageProps) {
             <SelectorContent searchParams={searchParams} />
           </Suspense>
         </SectionErrorBoundary>
-      </PageBody>
 
-      <Suspense fallback={<ComparisonRelated />}>
-        <SelectorRelated searchParams={searchParams} />
-      </Suspense>
+        <SourceNote>Source: LTA via DataMall.</SourceNote>
+      </PageBody>
     </OverviewPage>
   );
 }
@@ -235,13 +232,7 @@ function EmptyHead({ slugs }: { slugs: readonly string[] }) {
 }
 
 function PopularComparisons() {
-  return (
-    <ComparisonLinks
-      eyebrow="Compare"
-      pairs={COMPARE_PAIRS}
-      title="Popular comparisons"
-    />
-  );
+  return <ComparisonLinks pairs={COMPARE_PAIRS} title="Popular comparisons" />;
 }
 
 /** The H1 and the two selectors, preselected with whatever is valid. */
@@ -283,12 +274,5 @@ async function SelectorContent({ searchParams }: PageProps) {
     );
   }
 
-  return <ComparisonBody faqSchema={false} names={comparisonNames} />;
-}
-
-/** The Related row, with each compared make's page once two are chosen. */
-async function SelectorRelated({ searchParams }: PageProps) {
-  const { names } = await resolveSelection(searchParams);
-
-  return <ComparisonRelated names={names && Promise.resolve(names)} />;
+  return <ComparisonBody names={comparisonNames} />;
 }

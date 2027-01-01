@@ -1,26 +1,14 @@
 import { Skeleton } from "@heroui/react";
 import { CarsMonthPicker } from "@web/app/(main)/(dashboard)/cars/components/cars-month-picker";
-import {
-  CompareMonthSelects,
-  CompareTables,
-} from "@web/app/(main)/(dashboard)/cars/components/compare-months";
 import { DimensionPanel } from "@web/app/(main)/(dashboard)/cars/components/dimension-panel";
-import {
-  buildCarsFaqs,
-  describeMakesThisYear,
-  loadLatestRegistrationsSummary,
-  loadMakesThisYear,
-} from "@web/app/(main)/(dashboard)/cars/components/faq-data";
 import { RangeTabs } from "@web/app/(main)/(dashboard)/cars/components/filters";
-import { MoversRail } from "@web/app/(main)/(dashboard)/cars/components/movers-rail";
-import { PopulationPanel } from "@web/app/(main)/(dashboard)/cars/components/population-panel";
 import {
-  FuelCaption,
-  FuelNote,
+  describeMakesThisYear,
+  loadMakesThisYear,
+} from "@web/app/(main)/(dashboard)/cars/components/makes-this-year";
+import {
   FuelTable,
-  TrendCaption,
   TrendChart,
-  TrendNote,
   TrendPeriod,
   TrendTitle,
   VehicleTypePeriod,
@@ -29,29 +17,20 @@ import {
 import {
   ReportFuelSelect,
   ReportHero,
-  ReportLead,
   ReportMonth,
   type ReportProps,
 } from "@web/app/(main)/(dashboard)/cars/components/report-head";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
 import {
   Hairline,
-  OverviewGrid,
   OverviewPage,
   SectionHead,
   SourceNote,
 } from "@web/components/shared/overview";
-import { PageFaq } from "@web/components/shared/page-faq";
 import { FilterGroup } from "@web/components/shared/page-filters";
 import { PageHead } from "@web/components/shared/page-head";
-import {
-  PageBody,
-  RelatedLinks,
-  ScopeControl,
-} from "@web/components/shared/page-layout";
-import { StructuredData } from "@web/components/structured-data";
+import { PageBody, ScopeControl } from "@web/components/shared/page-layout";
 import { SITE_URL } from "@web/config";
-import { generateFAQPageSchema } from "@web/lib/metadata";
 import { baseOpenGraph, baseTwitter } from "@web/lib/metadata/social";
 import type { Metadata } from "next";
 import { type ReactNode, Suspense } from "react";
@@ -92,27 +71,6 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: "/cars",
     },
   };
-}
-
-/** The questions and their FAQPage schema, with the latest figures quoted. */
-async function CarsFaq() {
-  const [summary, makesThisYear] = await Promise.all([
-    loadLatestRegistrationsSummary(),
-    loadMakesThisYear(),
-  ]);
-  const faqs = buildCarsFaqs(summary, makesThisYear);
-
-  return (
-    <>
-      <StructuredData
-        data={{
-          "@context": "https://schema.org",
-          ...generateFAQPageSchema([{ items: faqs }]),
-        }}
-      />
-      <PageFaq faqs={faqs} />
-    </>
-  );
 }
 
 const SECTION = "flex scroll-mt-4 flex-col gap-4";
@@ -166,18 +124,20 @@ export default function CarsPage({ searchParams }: ReportProps) {
       />
 
       <PageBody filters={filters}>
+        <SectionErrorBoundary title="Registration summary unavailable">
+          <Suspense fallback={<Skeleton className="h-28 w-full max-w-xl" />}>
+            <ReportHero {...props} />
+          </Suspense>
+        </SectionErrorBoundary>
+
+        <Hairline />
+
         <section className={SECTION} id="cars-trend">
           <SectionHead
             caption={
-              <>
-                <Slot>
-                  <TrendPeriod {...props} />
-                </Slot>
-                {". "}
-                <Slot>
-                  <TrendCaption {...props} />
-                </Slot>
-              </>
+              <Slot>
+                <TrendPeriod {...props} />
+              </Slot>
             }
             title={
               <Suspense fallback="New cars by month">
@@ -190,12 +150,6 @@ export default function CarsPage({ searchParams }: ReportProps) {
               <TrendChart {...props} />
             </Suspense>
           </SectionErrorBoundary>
-          <SourceNote>
-            <Slot>
-              <TrendNote {...props} />
-            </Slot>{" "}
-            Zero-based; hover or tap a bar for its value.
-          </SourceNote>
         </section>
 
         <Hairline />
@@ -204,7 +158,7 @@ export default function CarsPage({ searchParams }: ReportProps) {
           <SectionHead
             caption={
               <Slot>
-                <FuelCaption {...props} />
+                <ReportMonth {...props} />
               </Slot>
             }
             title="By fuel type"
@@ -214,11 +168,6 @@ export default function CarsPage({ searchParams }: ReportProps) {
               <FuelTable {...props} />
             </Suspense>
           </SectionErrorBoundary>
-          <SourceNote>
-            <Slot>
-              <FuelNote {...props} />
-            </Slot>
-          </SourceNote>
         </section>
 
         <Hairline />
@@ -237,12 +186,6 @@ export default function CarsPage({ searchParams }: ReportProps) {
               <VehicleTypes {...props} />
             </Suspense>
           </SectionErrorBoundary>
-          <SourceNote>
-            A car counts in the month it is registered, which can lag the
-            bidding exercise that won its COE by several weeks. Figures cover
-            cars only; other vehicle classes are counted separately under their
-            own categories.
-          </SourceNote>
         </section>
 
         <Hairline />
@@ -258,79 +201,8 @@ export default function CarsPage({ searchParams }: ReportProps) {
           </SectionErrorBoundary>
         </section>
 
-        <Hairline />
-
-        <section className={SECTION} id="cars-compare">
-          <SectionHead
-            caption="New cars by fuel type and by vehicle type"
-            title="Compare two months"
-            trailing={
-              <Suspense
-                fallback={<Skeleton className="h-10 w-80 max-w-full" />}
-              >
-                <CompareMonthSelects searchParams={searchParams} />
-              </Suspense>
-            }
-          />
-          <SectionErrorBoundary title="Comparison unavailable">
-            <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-              <CompareTables searchParams={searchParams} />
-            </Suspense>
-          </SectionErrorBoundary>
-        </section>
+        <SourceNote>Source: LTA via DataMall.</SourceNote>
       </PageBody>
-
-      {/* The remaining sections run the full width, below the sidebar. */}
-      <PageBody>
-        <Hairline />
-
-        {/* Below here: sections the artboard does not draw, kept until the
-            owner decides which to cut. */}
-        <section className={SECTION} id="cars-range">
-          <SectionHead title="The month in its range" />
-          <SectionErrorBoundary title="Registration summary unavailable">
-            <Suspense fallback={<Skeleton className="h-36 w-full max-w-xl" />}>
-              <ReportHero {...props} />
-            </Suspense>
-            <Suspense
-              fallback={<Skeleton className="h-14 w-full max-w-prose" />}
-            >
-              <ReportLead {...props} />
-            </Suspense>
-          </SectionErrorBoundary>
-        </section>
-
-        <Hairline />
-
-        <section className="flex scroll-mt-4 flex-col gap-6" id="cars-move">
-          <SectionHead title="Fastest growing makes, and cars on the road" />
-          <OverviewGrid>
-            <SectionErrorBoundary title="Movers unavailable">
-              <MoversRail searchParams={searchParams} />
-            </SectionErrorBoundary>
-            <SectionErrorBoundary title="Vehicle population unavailable">
-              <PopulationPanel />
-            </SectionErrorBoundary>
-          </OverviewGrid>
-          <SourceNote>
-            Source: LTA via DataMall (registrations); LTA annual vehicle
-            population.
-          </SourceNote>
-        </section>
-
-        <Hairline />
-
-        <CarsFaq />
-      </PageBody>
-
-      <RelatedLinks
-        links={[
-          { href: "/cars/makes", label: "Makes" },
-          { href: "/cars/electric-vehicles", label: "Electric vehicles" },
-          { href: "/cars/deregistrations", label: "Deregistrations" },
-          { href: "/cars/annual", label: "Vehicle population" },
-        ]}
-      />
     </OverviewPage>
   );
 }

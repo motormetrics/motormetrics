@@ -1,8 +1,5 @@
-import { Skeleton, Typography } from "@heroui/react";
+import { Skeleton } from "@heroui/react";
 import { slugify } from "@motormetrics/utils/slugify";
-import { TwoShadeTrendChart } from "@web/app/(main)/(dashboard)/cars/components/two-shade-trend-chart";
-import { CoeComparisonChart } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/coe-comparison-chart";
-import { buildMakeFaqs } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/faq-data";
 import { FuelTypeSelect } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/filters";
 import {
   loadMakeReport,
@@ -15,31 +12,22 @@ import { loadSearchParams } from "@web/app/(main)/(dashboard)/cars/makes/[make]/
 import { ComparisonLinks } from "@web/app/(main)/(dashboard)/cars/makes/compare/[pair]/components/comparison-links";
 import { pairsWithMake } from "@web/app/(main)/(dashboard)/cars/makes/compare/[pair]/components/pairs";
 import { PeriodSwitch } from "@web/app/(main)/(dashboard)/cars/makes/components/makes-filters";
-import { axisTicks } from "@web/app/(main)/(dashboard)/components/overview-series";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
 import { MakeAvatar } from "@web/components/shared/make-avatar";
 import { MonthSelect } from "@web/components/shared/month-select";
 import {
   Hairline,
   OverviewPage,
-  SectionHead,
-  SectionLink,
   SourceNote,
 } from "@web/components/shared/overview";
-import { PageFaq } from "@web/components/shared/page-faq";
 import { FilterGroup } from "@web/components/shared/page-filters";
 import { PageHead } from "@web/components/shared/page-head";
-import {
-  PageBody,
-  RelatedLinks,
-  ScopeControl,
-} from "@web/components/shared/page-layout";
+import { PageBody, ScopeControl } from "@web/components/shared/page-layout";
 import { StructuredData } from "@web/components/structured-data";
 import { SITE_URL } from "@web/config";
 import {
   createWebPageStructuredData,
   generateBreadcrumbSchema,
-  generateFAQPageSchema,
 } from "@web/lib/metadata";
 import {
   baseOpenGraph,
@@ -48,7 +36,6 @@ import {
 } from "@web/lib/metadata/social";
 import { getDistinctMakes } from "@web/queries/cars";
 import { getCarsLatestMonth } from "@web/queries/cars/latest-month";
-import { getMakeCoeComparison } from "@web/queries/cars/makes/coe-comparison";
 import { getMakeFromSlug } from "@web/queries/cars/makes/get-make-from-slug";
 import {
   getMakeCrossTab,
@@ -57,10 +44,6 @@ import {
 } from "@web/queries/cars/makes/period-totals";
 import { getCarLogoMap } from "@web/queries/logos";
 import type { Make } from "@web/types";
-import {
-  formatChartMonth,
-  formatMonthLabel,
-} from "@web/utils/dates/format-month";
 import { shiftMonth } from "@web/utils/dates/month-arithmetic";
 import { fetchMonthsForCars, getMonthOrLatest } from "@web/utils/dates/months";
 import type { Metadata } from "next";
@@ -93,8 +76,7 @@ const makeDescription = (make: string) =>
   `${make} cars overview. Historical car registration trends and monthly breakdown by fuel and vehicle types in Singapore.`;
 
 /**
- * The latest month's figures as the search snippet, in the sentence the page
- * already shows under the trend chart: "BMW registered 612 new cars in
+ * The latest month's figures as the search snippet: "BMW registered 612 new cars in
  * September 2026 … 7,340 so far in 2026, the 2nd-most of any make." A snippet
  * that states the number is one a search engine or an assistant can quote. A
  * make with no registrations this year keeps the generic description.
@@ -105,7 +87,7 @@ async function loadMakeDescription(make: string): Promise<string> {
   return summary ? `${summary} Source: LTA.` : makeDescription(make);
 }
 
-/** The latest month's summary sentence, shared by the snippet and the FAQ. */
+/** The latest month's summary sentence. */
 async function loadMakeSummary(make: string): Promise<string | undefined> {
   const month = await getCarsLatestMonth();
   if (!month) {
@@ -267,20 +249,6 @@ export default function CarMakePage({
           >
             <MakeReportSection
               params={params}
-              part="lead"
-              searchParams={searchParamsPromise}
-            />
-          </Suspense>
-        </SectionErrorBoundary>
-      </PageBody>
-
-      {/* The remaining sections run the full width, below the sidebar. */}
-      <PageBody>
-        <SectionErrorBoundary title="Make breakdown unavailable">
-          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-            <MakeReportSection
-              params={params}
-              part="more"
               searchParams={searchParamsPromise}
             />
           </Suspense>
@@ -290,80 +258,9 @@ export default function CarMakePage({
           <MakeComparisons params={params} />
         </Suspense>
 
-        <Hairline />
-
-        <SectionErrorBoundary title="COE comparison unavailable">
-          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-            <CarMakeCoeSection params={params} />
-          </Suspense>
-        </SectionErrorBoundary>
-
-        <Hairline />
-
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-16">
-          <div className="flex flex-col gap-2">
-            <Typography.Paragraph
-              className="uppercase"
-              weight="semibold"
-              color="muted"
-              size="xs"
-            >
-              Reading a make page
-            </Typography.Paragraph>
-            <Typography.Paragraph size="sm">
-              Registrations are counted by make as recorded at registration, so
-              rebadged and parallel-imported cars appear under the same name as
-              authorised-dealer stock.
-            </Typography.Paragraph>
-            <Typography.Paragraph size="sm">
-              LTA reports registrations by make, fuel type and vehicle type —
-              not by model, so there are no model-level figures anywhere on the
-              site.
-            </Typography.Paragraph>
-          </div>
-          <div className="flex flex-wrap items-end gap-6 lg:justify-end">
-            <SectionLink className="ml-0" href="/cars/makes">
-              All makes
-            </SectionLink>
-            <SectionLink className="ml-0" href="/cars?dimension=fuelType">
-              Fuel types
-            </SectionLink>
-          </div>
-        </div>
-
-        <Hairline />
-
-        <Suspense fallback={null}>
-          <MakeFaq params={params} />
-        </Suspense>
+        <SourceNote>Source: LTA via DataMall.</SourceNote>
       </PageBody>
-
-      <RelatedLinks
-        links={[
-          { href: "/cars/makes", label: "All makes" },
-          { href: "/cars", label: "New registrations" },
-          { href: "/cars/electric-vehicles", label: "Electric vehicles" },
-        ]}
-      />
     </OverviewPage>
-  );
-}
-
-/** The questions, templated with the make name, and their FAQPage schema. */
-async function MakeFaq({ params }: Pick<PageProps, "params">) {
-  const { exactMake } = await resolveMake(params);
-  const faqs = buildMakeFaqs(exactMake, await loadMakeSummary(exactMake));
-
-  return (
-    <>
-      <StructuredData
-        data={{
-          "@context": "https://schema.org",
-          ...generateFAQPageSchema([{ items: faqs }]),
-        }}
-      />
-      <PageFaq faqs={faqs} />
-    </>
   );
 }
 
@@ -455,16 +352,10 @@ async function MakePeriodSub({
   return periodLabel(month, range);
 }
 
-async function MakeReportSection({
-  params,
-  part,
-  searchParams,
-}: PageProps & { part: "lead" | "more" }) {
+async function MakeReportSection({ params, searchParams }: PageProps) {
   const { exactMake } = await resolveMake(params);
 
-  return (
-    <MakeReport make={exactMake} part={part} searchParams={searchParams} />
-  );
+  return <MakeReport make={exactMake} searchParams={searchParams} />;
 }
 
 /** The month the period ends on, in the filters. */
@@ -528,81 +419,7 @@ async function MakeComparisons({ params }: Pick<PageProps, "params">) {
   return (
     <>
       <Hairline />
-      <ComparisonLinks
-        eyebrow="Compare"
-        pairs={pairs}
-        title={`Compare ${exactMake} with`}
-      />
+      <ComparisonLinks pairs={pairs} title={`Compare ${exactMake} with`} />
     </>
-  );
-}
-
-async function CarMakeCoeSection({ params }: Pick<PageProps, "params">) {
-  const { exactMake } = await resolveMake(params);
-  const coeComparison = await getMakeCoeComparison(exactMake);
-
-  const first = coeComparison[0];
-  const last = coeComparison.at(-1);
-  if (!first || !last) {
-    return null;
-  }
-
-  // Each month carries its label, and its year under the first month and
-  // every January, for both charts' axes.
-  const months = coeComparison.map(({ month }, index) => ({
-    label: formatChartMonth(month),
-    title: formatMonthLabel(month),
-    year: index === 0 || month.endsWith("-01") ? month.slice(0, 4) : "",
-  }));
-  const premiums = coeComparison.flatMap(
-    ({ categoryAPremium, categoryBPremium }) => [
-      categoryAPremium,
-      categoryBPremium,
-    ],
-  );
-
-  return (
-    <section className="flex min-w-0 flex-col gap-4">
-      <SectionHead
-        caption={`${formatMonthLabel(first.month)} to ${formatMonthLabel(last.month)} · ${exactMake} registrations, then Category A and B premiums on the same months`}
-        eyebrow="Context"
-        title="Registrations against COE premiums"
-      />
-      <TwoShadeTrendChart
-        data={coeComparison.map(({ registrations }, index) => {
-          const isLatest = index === coeComparison.length - 1;
-          return {
-            ...months[index],
-            count: registrations,
-            earlier: isLatest ? 0 : registrations,
-            latest: isLatest ? registrations : 0,
-          };
-        })}
-        height={220}
-        maxBarSize={40}
-        thinTicks
-        ticks={axisTicks(
-          coeComparison.map(({ registrations }) => registrations),
-          { zero: true },
-        )}
-        tooltipLabel="Registrations"
-      />
-      <SourceNote>
-        {exactMake} registrations by month, all fuel types.
-      </SourceNote>
-      <CoeComparisonChart
-        data={coeComparison.map(
-          ({ categoryAPremium, categoryBPremium }, index) => ({
-            ...months[index],
-            categoryA: categoryAPremium,
-            categoryB: categoryBPremium,
-          }),
-        )}
-        ticks={axisTicks(premiums, { zero: false })}
-      />
-      <SourceNote>
-        COE premium in S$ by month. The axis does not start at zero.
-      </SourceNote>
-    </section>
   );
 }

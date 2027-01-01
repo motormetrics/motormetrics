@@ -35,10 +35,13 @@ interface TickProps {
  */
 export function RegistrationsTrendChart({
   data,
+  label,
   seriesName,
   ticks,
 }: {
   data: TrendPoint[];
+  /** The chart in words, for screen readers. */
+  label: string;
   /** "New cars", or "Electric cars" when a fuel type is selected. */
   seriesName: string;
   /** Zero-based ticks from `axisTicks`. */
@@ -46,9 +49,11 @@ export function RegistrationsTrendChart({
 }) {
   return (
     <BarChart
+      aria-label={label}
       data={data}
       height={260}
       margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
+      role="group"
     >
       <BarChart.Grid vertical={false} />
       <BarChart.XAxis

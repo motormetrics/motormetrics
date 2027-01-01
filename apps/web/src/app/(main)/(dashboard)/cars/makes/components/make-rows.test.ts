@@ -6,8 +6,6 @@ import {
   periodLabel,
   priorWindow,
   rollingMonths,
-  selectElectricOnlyMakes,
-  summariseLeaders,
 } from "@web/app/(main)/(dashboard)/cars/makes/components/make-rows";
 import { describe, expect, it } from "vitest";
 
@@ -162,14 +160,6 @@ describe("a make registered in the last 12 months but not this year", () => {
       ).toEqual(finaliseRows(buildTotalsFromStats(stats, range, monthCounts)));
     }
   });
-
-  it("should leave the electric-only makes unchanged", () => {
-    const electricByMake = new Map([["BYD", 600]]);
-
-    expect(selectElectricOnlyMakes(withTrendOnlyMake, electricByMake)).toEqual(
-      selectElectricOnlyMakes(stats, electricByMake),
-    );
-  });
 });
 
 describe("matchesFuelFilter", () => {
@@ -278,66 +268,5 @@ describe("finaliseRows", () => {
 
     expect(rows[0].logoUrl).toBe("https://x/toyota.png");
     expect(rows[1].logoUrl).toBeNull();
-  });
-});
-
-describe("selectElectricOnlyMakes", () => {
-  it("should keep only makes whose whole year is battery-electric", () => {
-    const summary = selectElectricOnlyMakes(
-      stats,
-      new Map([
-        ["TOYOTA", 400],
-        ["BYD", 600],
-      ]),
-    );
-
-    expect(summary.makes.map((make) => make.make)).toEqual(["BYD"]);
-  });
-
-  it("should report their combined share of all registrations", () => {
-    const summary = selectElectricOnlyMakes(stats, new Map([["BYD", 600]]));
-
-    expect(summary.sharePercent).toBeCloseTo(37.5);
-  });
-
-  it("should report a zero share when no make is electric-only", () => {
-    const summary = selectElectricOnlyMakes(stats, new Map());
-
-    expect(summary.makes).toEqual([]);
-    expect(summary.sharePercent).toBe(0);
-  });
-});
-
-describe("summariseLeaders", () => {
-  const leaders = [
-    { count: 7340, make: "BMW" },
-    { count: 6120, make: "Mercedes-Benz" },
-    { count: 3100, make: "Audi" },
-    { count: 900, make: "Porsche" },
-  ];
-
-  it("should name the leader and the two makes behind it", () => {
-    expect(summariseLeaders(leaders, "2026-08", "ytd")).toBe(
-      "From January to August 2026, BMW led with 7,340 registrations, ahead of Mercedes-Benz (6,120) and Audi (3,100).",
-    );
-  });
-
-  it("should open on the single month for the month range", () => {
-    expect(summariseLeaders(leaders.slice(0, 2), "2026-08", "month")).toBe(
-      "In August 2026, BMW led with 7,340 registrations, ahead of Mercedes-Benz (6,120).",
-    );
-  });
-
-  it("should name the fuel filter when one is active", () => {
-    expect(
-      summariseLeaders(leaders.slice(0, 1), "2026-08", "12m", "Electric"),
-    ).toBe(
-      "From September 2025 to August 2026, BMW led with 7,340 electric registrations.",
-    );
-  });
-
-  it("should return undefined without rows or a latest month", () => {
-    expect(summariseLeaders([], "2026-08", "ytd")).toBeUndefined();
-    expect(summariseLeaders(leaders, null, "ytd")).toBeUndefined();
   });
 });

@@ -6,9 +6,6 @@ import type {
 /** The first month LTA's monthly data lists Electric as its own fuel type. */
 export const FIRST_ELECTRIC_MONTH = "2022-07";
 
-/** LTA's Singapore Green Plan 2030 target for public charging points. */
-export const CHARGING_POINT_TARGET_2030 = 60_000;
-
 interface PowertrainSegment {
   /** Colour for the split bar and the trend chart. */
   colour: string;
@@ -57,10 +54,4 @@ export const RANGE_LABELS: Record<Range, string> = {
   "1Y": "1 year",
   "3Y": "3 years",
   All: "All",
-};
-
-/** Period captions for the fixed ranges; "All" names its first month instead. */
-export const RANGE_NOTES: Record<Exclude<Range, "All">, string> = {
-  "1Y": "12 months",
-  "3Y": "36 months",
 };

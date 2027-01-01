@@ -1,4 +1,3 @@
-import { Typography } from "@heroui/react";
 import { FuelTypeSelect } from "@web/app/(main)/(dashboard)/cars/components/filters";
 import {
   CountRangeHero,
@@ -22,7 +21,6 @@ import {
 import {
   formatChartMonth,
   formatMonthLabel,
-  formatMonthName,
 } from "@web/utils/dates/format-month";
 import { getMonthOrLatest } from "@web/utils/dates/months";
 import type { SearchParams } from "nuqs/server";
@@ -114,10 +112,6 @@ export const loadRegistrationsReport = cache(
       .slice(Math.max(0, selectedIndex + 1 - HERO_MONTHS), selectedIndex + 1)
       .map(({ total }) => total);
 
-    const yearMonths = history.filter((row) =>
-      row.month.startsWith(`${year}-`),
-    );
-
     return {
       comparison,
       fuelType,
@@ -131,7 +125,6 @@ export const loadRegistrationsReport = cache(
       topMakes,
       value,
       year,
-      yearMonths,
       yearToDate,
       yearTotal: yearlyTotals.find((entry) => entry.year === year)?.total ?? 0,
       heroRange: rangeSummary(heroWindow, value, `${HERO_MONTHS} months`),
@@ -175,38 +168,5 @@ export async function ReportHero({ searchParams }: ReportProps) {
       range={heroRange}
       span={`${HERO_MONTHS}-month`}
     />
-  );
-}
-
-/**
- * "4,549 new cars were registered in August 2026, 8.2% fewer than in July;
- * 36,646 so far in 2026."
- */
-export async function ReportLead({ searchParams }: ReportProps) {
-  const {
-    comparison,
-    fuelType,
-    month,
-    previousValue,
-    registrations,
-    value,
-    year,
-    yearMonths,
-  } = await loadRegistrationsReport(searchParams);
-  const noun = fuelType ? `${fuelType} cars` : "new cars";
-  const change =
-    previousValue > 0
-      ? `, ${Math.abs(((value - previousValue) / previousValue) * 100).toFixed(1)}% ${value < previousValue ? "fewer" : "more"} than in ${formatMonthName(comparison.previousMonth.period)}`
-      : "";
-  const close = fuelType
-    ? `, ${((value / (registrations.total || 1)) * 100).toFixed(1)}% of the month's ${formatCount(registrations.total)}`
-    : `; ${formatCount(yearMonths.reduce((sum, row) => sum + row.total, 0))} so far in ${year}`;
-
-  return (
-    <Typography.Paragraph className="max-w-prose tabular-nums">
-      {formatCount(value)} {noun} were registered in {formatMonthLabel(month)}
-      {change}
-      {close}.
-    </Typography.Paragraph>
   );
 }

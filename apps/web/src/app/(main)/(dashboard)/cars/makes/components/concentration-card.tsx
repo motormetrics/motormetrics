@@ -4,7 +4,8 @@ import {
   periodLabel,
 } from "@web/app/(main)/(dashboard)/cars/makes/components/make-rows";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/cars/makes/search-params";
-import { SectionHead, SourceNote } from "@web/components/shared/overview";
+import { SectionHead } from "@web/components/shared/overview";
+import Link from "next/link";
 import type { SearchParams } from "nuqs/server";
 import { Suspense } from "react";
 
@@ -13,6 +14,8 @@ const LEADERS = 5;
 
 interface Segment {
   color: string;
+  /** The make's own page; the folded tail has none. */
+  href?: string;
   label: string;
   value: number;
 }
@@ -22,7 +25,7 @@ interface ConcentrationProps {
 }
 
 /**
- * The slices for the selected period and fuel type. Both the caption and the
+ * The slices for the selected period and fuel type. Both the period and the
  * figure call it; its query is cached, so the rows are read once.
  */
 async function loadConcentration(searchParams: Promise<SearchParams>) {
@@ -39,6 +42,7 @@ async function loadConcentration(searchParams: Promise<SearchParams>) {
 
   const segments: Segment[] = leaders.map((row, index) => ({
     color: `var(--chart-${index + 1})`,
+    href: `/cars/makes/${row.slug}`,
     label: row.make,
     value: row.count,
   }));
@@ -88,7 +92,7 @@ async function ConcentrationFigure({ searchParams }: ConcentrationProps) {
   return (
     <>
       <div
-        aria-label="Share of new cars held by the five largest makes"
+        aria-label={`The five largest makes held ${leadersShare.toFixed(0)}% of ${total.toLocaleString("en-SG")} new${fuel ? ` ${fuel}` : ""} cars; ${leader.make} alone held ${((leader.count / barTotal) * 100).toFixed(1)}%.`}
         className="flex h-6 gap-0.5"
         role="img"
       >
@@ -116,19 +120,23 @@ async function ConcentrationFigure({ searchParams }: ConcentrationProps) {
               className="size-2.5 shrink-0 rounded-xs"
               style={{ background: segment.color }}
             />
-            <span className="min-w-0 flex-1 truncate">{segment.label}</span>
+            {segment.href ? (
+              <Link
+                className="min-w-0 flex-1 truncate text-foreground no-underline hover:text-accent hover:underline"
+                href={segment.href}
+                prefetch={false}
+              >
+                {segment.label}
+              </Link>
+            ) : (
+              <span className="min-w-0 flex-1 truncate">{segment.label}</span>
+            )}
             <span className="font-semibold tabular-nums">
               {((segment.value / barTotal) * 100).toFixed(1)}%
             </span>
           </li>
         ))}
       </ul>
-      <SourceNote>
-        The five largest makes held {leadersShare.toFixed(0)}% of{" "}
-        {total.toLocaleString("en-SG")} new{fuel ? ` ${fuel}` : ""} cars;{" "}
-        {leader.make} alone held {((leader.count / barTotal) * 100).toFixed(1)}
-        %.
-      </SourceNote>
     </>
   );
 }
