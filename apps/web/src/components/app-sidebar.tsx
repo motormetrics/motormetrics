@@ -246,13 +246,8 @@ export function AppSidebar({
       className="bg-background"
       navbar={
         <Navbar maxWidth="full">
-          {/* Phones: the band becomes a strip with the logo and the menu button. */}
-          <Navbar.Header className="shell-band justify-between bg-(--band) px-4 md:hidden">
-            <Brand homeUrl={homeUrl} />
-            {/* A ghost button's own colour is near black, lost on the band. */}
-            <AppLayout.MenuToggle className="text-foreground" />
-          </Navbar.Header>
-          <Navbar.Header className="px-10 max-md:hidden">
+          <Navbar.Header className="px-4 md:px-10">
+            <AppLayout.MenuToggle />
             <Sidebar.Trigger aria-label="Toggle sidebar" />
             <Breadcrumbs className="min-w-0">
               {crumbs.map((label, index) => (
