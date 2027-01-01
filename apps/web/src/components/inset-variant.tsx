@@ -7,21 +7,29 @@ import {
   MARK_ACCENT_ON_DARK,
   Wordmark,
 } from "@web/components/brand-logo";
-import { FOOTER_NAV_ITEMS, SIDEBAR_GROUPS } from "@web/config/navigation";
+import {
+  FOOTER_NAV_ITEMS,
+  SIDEBAR_GROUPS,
+  type SidebarGroup,
+} from "@web/config/navigation";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
-const matchesPath = (pathname: string, url: string) =>
-  url === "/"
-    ? pathname === "/"
-    : pathname === url || pathname.startsWith(`${url}/`);
+// Every page sits under the home url, so home only matches itself.
+const matchesPath = (pathname: string, url: string, homeUrl: string) =>
+  pathname === url || (url !== homeUrl && pathname.startsWith(`${url}/`));
 
 // The longest matching url wins, so /cars/makes lights up Makes rather than
 // New registrations (/cars) as well.
-const getCurrentUrl = (pathname: string) =>
-  SIDEBAR_GROUPS.flatMap(({ items }) => items)
-    .filter(({ url }) => matchesPath(pathname, url))
+const getCurrentUrl = (
+  groups: readonly SidebarGroup[],
+  pathname: string,
+  homeUrl: string,
+) =>
+  groups
+    .flatMap(({ items }) => items)
+    .filter(({ url }) => matchesPath(pathname, url, homeUrl))
     .sort((a, b) => b.url.length - a.url.length)[0]?.url;
 
 /**
@@ -30,8 +38,12 @@ const getCurrentUrl = (pathname: string) =>
  * does. A group of one has no label of its own, and a page outside the
  * sidebar (About, Contact) is named from the footer links.
  */
-const getCrumbs = (pathname: string, currentUrl?: string) => {
-  const group = SIDEBAR_GROUPS.find(({ items }) =>
+const getCrumbs = (
+  groups: readonly SidebarGroup[],
+  pathname: string,
+  currentUrl?: string,
+) => {
+  const group = groups.find(({ items }) =>
     items.some(({ url }) => url === currentUrl),
   );
   const item = group?.items.find(({ url }) => url === currentUrl);
@@ -45,12 +57,12 @@ const getCrumbs = (pathname: string, currentUrl?: string) => {
 };
 
 /** The bars and the wordmark in white, as the brand sheet sets them on deep blue. */
-function Brand() {
+function Brand({ homeUrl }: { homeUrl: string }) {
   return (
     <NextLink
       aria-label="MotorMetrics home"
       className="flex shrink-0 items-center gap-2 px-1 py-2 no-underline"
-      href="/"
+      href={homeUrl}
     >
       <LogoMark inner={MARK_ACCENT_ON_DARK} outer="#FFFFFF" size={26} />
       <Wordmark className="text-lg" colour="#FFFFFF" />
@@ -64,12 +76,14 @@ function Brand() {
  */
 function Groups({
   currentUrl,
+  groups,
   idSuffix = "",
 }: {
   currentUrl?: string;
+  groups: readonly SidebarGroup[];
   idSuffix?: string;
 }) {
-  return SIDEBAR_GROUPS.map(({ icon: Icon, items, label }) => {
+  return groups.map(({ icon: Icon, items, label }) => {
     const isSolo = items.length === 1;
 
     return (
@@ -160,20 +174,34 @@ function Source() {
  * HeroUI Pro's default sidebar: a Deep Blue band beside the page, the same in
  * both themes (the band's colours are set in globals.css, as the sidebar has
  * no colour tokens of its own). The router is passed to the
- * provider so menu items navigate client-side.
+ * provider so menu items navigate client-side. The public site uses the
+ * defaults; admin passes its own groups, home and footer.
  */
 export function InsetVariant({
   announcement,
   children,
+  footer = (
+    <>
+      <WhatsNew />
+      <Source />
+    </>
+  ),
+  groups = SIDEBAR_GROUPS,
+  homeUrl = "/",
 }: {
   /** Site-wide notice, at the top of the content area. */
   announcement?: ReactNode;
   children: ReactNode;
+  /** Foot of the sidebar. */
+  footer?: ReactNode;
+  groups?: readonly SidebarGroup[];
+  /** Where the logo links to. */
+  homeUrl?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const currentUrl = getCurrentUrl(pathname);
-  const crumbs = getCrumbs(pathname, currentUrl);
+  const currentUrl = getCurrentUrl(groups, pathname, homeUrl);
+  const crumbs = getCrumbs(groups, pathname, currentUrl);
 
   return (
     <Sidebar.Provider collapsible="offcanvas" navigate={router.push}>
@@ -181,32 +209,26 @@ export function InsetVariant({
           only, so the default variant takes both from the band's variables. */}
       <Sidebar className="shell-band bg-(--band) [&_[data-current=true]_.sidebar\_\_menu-item-content]:bg-(--band-accent)">
         <Sidebar.Header>
-          <Brand />
+          <Brand homeUrl={homeUrl} />
         </Sidebar.Header>
         <Sidebar.Content>
-          <Groups currentUrl={currentUrl} />
+          <Groups currentUrl={currentUrl} groups={groups} />
         </Sidebar.Content>
-        <Sidebar.Footer>
-          <WhatsNew />
-          <Source />
-        </Sidebar.Footer>
+        <Sidebar.Footer>{footer}</Sidebar.Footer>
       </Sidebar>
       <Sidebar.Mobile>
         <Sidebar.Header>
-          <Brand />
+          <Brand homeUrl={homeUrl} />
         </Sidebar.Header>
         <Sidebar.Content>
-          <Groups currentUrl={currentUrl} idSuffix="-mobile" />
+          <Groups currentUrl={currentUrl} groups={groups} idSuffix="-mobile" />
         </Sidebar.Content>
-        <Sidebar.Footer>
-          <WhatsNew />
-          <Source />
-        </Sidebar.Footer>
+        <Sidebar.Footer>{footer}</Sidebar.Footer>
       </Sidebar.Mobile>
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Phones: the band becomes a strip with the logo and the menu button. */}
         <div className="shell-band flex items-center justify-between bg-(--band) px-4 py-2 md:hidden">
-          <Brand />
+          <Brand homeUrl={homeUrl} />
           {/* A ghost button's own colour is near black, lost on the band. */}
           <Sidebar.Trigger className="text-foreground" />
         </div>
