@@ -2,12 +2,7 @@ import type {
   CategoryFigures,
   CoeExercise,
 } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
-import {
-  chartCaption,
-  demandLead,
-  exercisesCaption,
-  recordsCaption,
-} from "@web/app/(main)/(dashboard)/coe/results/components/results-captions";
+import { chartCaption } from "@web/app/(main)/(dashboard)/coe/results/components/results-captions";
 import { describe, expect, it } from "vitest";
 
 const figures = (
@@ -41,12 +36,6 @@ const exercises = [
 ];
 
 describe("results captions", () => {
-  it("should name the most contested category in the lead", () => {
-    expect(demandLead(exercises[2])).toBe(
-      "Every category drew more bids than COEs in the second bidding of September 2026; Category E was the most contested, at 1.80 bids per COE.",
-    );
-  });
-
   it("should caption one plotted category in dollars", () => {
     expect(chartCaption(exercises, ["Category A"])).toBe(
       "Since August 2026, Category A went from $100,000 to $105,000.",
@@ -77,28 +66,5 @@ describe("results captions", () => {
 
   it("should not caption a single exercise", () => {
     expect(chartCaption(exercises.slice(0, 1), ["Category A"])).toBeUndefined();
-  });
-
-  it("should count the categories that closed lower and both car peaks", () => {
-    expect(exercisesCaption(exercises)).toBe(
-      "All five categories closed lower in the second bidding of September 2026 than the exercise before. Since August 2026, Category A peaked at $110,000 (September 2026) and Category B peaked at $125,000 (September 2026).",
-    );
-  });
-
-  it("should spell out how many categories closed lower", () => {
-    expect(exercisesCaption(exercises.slice(0, 2))).toMatch(
-      /^None of the five categories closed lower/,
-    );
-  });
-
-  it("should name the highest record and the records set this year", () => {
-    expect(
-      recordsCaption(
-        { "Category A": exercises[1], "Category E": exercises[1] },
-        "2026",
-      ),
-    ).toBe(
-      "Category E holds the highest premium on record, $130,000 in the first bidding, September 2026; Categories A and E set their records in 2026.",
-    );
   });
 });

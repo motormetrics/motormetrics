@@ -4,7 +4,6 @@ import {
   COE_CATEGORIES,
   groupByExercise,
   summariseByYear,
-  summariseYears,
 } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
 import { CategoryHeader } from "@web/app/(main)/(dashboard)/coe/results/components/category-header";
 import {
@@ -20,8 +19,7 @@ import { getCoeResults } from "@web/queries/coe";
 
 /**
  * One row per calendar year across the whole dataset, newest first: the mean
- * closing premium and the year's high, captioned with a recap of Cat A and B
- * against the year before. It reads every result rather than the
+ * closing premium and the year's high. It reads every result rather than the
  * selected period and takes no search params, so it prerenders into the
  * static shell.
  */
@@ -30,7 +28,6 @@ export async function PremiumsByYear() {
   const newest = years[0]?.year;
   const oldest = years.at(-1)?.year;
   const shown = 10;
-  const summary = summariseYears(years);
 
   const rows = years.map(({ year, categories }) => (
     <li className={EXERCISE_ROW} key={year}>
@@ -67,7 +64,7 @@ export async function PremiumsByYear() {
 
   return (
     <>
-      <SectionHead caption={summary} title="Average premium by year" />
+      <SectionHead title="Average premium by year" />
       <ShowMoreRows
         header={<CategoryHeader isYear label="Year" />}
         initial={shown}
@@ -76,9 +73,8 @@ export async function PremiumsByYear() {
         noun="years"
         rows={rows}
       >
-        Mean of each year's exercises, with the year's high; {newest} is year to
-        date. No exercises were held from April to June 2020, so 2020 averages
-        18 exercises.
+        {newest} is year to date. No exercises were held from April to June
+        2020.
       </ShowMoreRows>
     </>
   );

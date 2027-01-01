@@ -1,6 +1,5 @@
 import {
   biddingOrdinal,
-  bidsAgainstQuota,
   changeRatio,
   describePremiumMove,
   formatExercise,
@@ -10,12 +9,9 @@ import {
   nextExercise,
   premiumAxisTicks,
   premiumRangeStats,
-  recordHighs,
   summariseByYear,
-  summariseCategoryExercise,
   summariseExercise,
   summarisePQP,
-  summariseYears,
   toCategory,
   toCategoryKey,
 } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
@@ -175,22 +171,6 @@ describe("summariseByYear", () => {
   });
 });
 
-describe("recordHighs", () => {
-  it("should keep the earliest exercise that set each category's high", () => {
-    const highs = recordHighs(
-      groupByExercise([
-        result("2023-09", 1, "Category A", 106_000),
-        result("2024-02", 1, "Category A", 106_000),
-        result("2024-02", 1, "Category B", 150_000),
-      ]),
-    );
-
-    expect(highs["Category A"]?.key).toBe("2023-09:1");
-    expect(highs["Category B"]?.key).toBe("2024-02:1");
-    expect(highs["Category C"]).toBeUndefined();
-  });
-});
-
 /** Category A premiums, one per exercise, starting at the first bidding of Jan 2025. */
 const seriesA = (premiums: number[]) =>
   groupByExercise(
@@ -247,7 +227,7 @@ describe("describePremiumMove", () => {
 });
 
 describe("summariseExercise", () => {
-  it("should lead with the exercise and join Cat A and B", () => {
+  it("should join the moves of Cat A and B", () => {
     const exercises = groupByExercise([
       result("2026-09", 2, "Category A", 125_000),
       result("2026-09", 2, "Category B", 131_000),
@@ -256,62 +236,12 @@ describe("summariseExercise", () => {
     ]);
 
     expect(summariseExercise(exercises)).toBe(
-      "First bidding, October 2026: Cat A rose $5,001 to $130,001, a record high; Cat B fell $900 to $130,100, a record low.",
+      "Cat A rose $5,001 to $130,001, a record high; Cat B fell $900 to $130,100, a record low.",
     );
   });
 
   it("should return nothing without results", () => {
     expect(summariseExercise([])).toBeUndefined();
-  });
-});
-
-describe("summariseCategoryExercise", () => {
-  const figures = { bidsReceived: 2140, bidsSuccess: 1284, quota: 1284 };
-
-  it("should name the exercise and describe the category's move", () => {
-    expect(
-      summariseCategoryExercise(
-        [
-          { ...figures, biddingNo: 2, month: "2026-09", premium: 131_000 },
-          { ...figures, biddingNo: 1, month: "2026-10", premium: 128_500 },
-        ],
-        "Category B",
-      ),
-    ).toBe(
-      "First bidding, October 2026: Cat B fell $2,500 to $128,500, a record low.",
-    );
-  });
-
-  it("should return nothing without exercises", () => {
-    expect(summariseCategoryExercise([], "Category A")).toBeUndefined();
-  });
-});
-
-describe("summariseYears", () => {
-  it("should compare each car category's average with the year before", () => {
-    const years = summariseByYear(
-      groupByExercise([
-        result("2025-01", 1, "Category A", 90_000),
-        result("2025-06", 2, "Category A", 110_000),
-        result("2025-06", 2, "Category B", 125_000),
-        result("2026-01", 1, "Category A", 104_000),
-        result("2026-01", 1, "Category B", 125_000),
-        result("2026-01", 1, "Category E", 130_000),
-      ]),
-    );
-
-    expect(summariseYears(years)).toBe(
-      "2026 average: Cat A $104,000, up $4,000 on 2025's $100,000; Cat B $125,000, level with 2025's $125,000.",
-    );
-  });
-
-  it("should give the average alone in the first year and fall back to nothing", () => {
-    const years = summariseByYear(
-      groupByExercise([result("2026-01", 1, "Category A", 104_000)]),
-    );
-
-    expect(summariseYears(years)).toBe("2026 average: Cat A $104,000.");
-    expect(summariseYears([])).toBeUndefined();
   });
 });
 
@@ -401,46 +331,5 @@ describe("premiumRangeStats", () => {
 
   it("should return undefined for an empty range", () => {
     expect(premiumRangeStats([])).toBeUndefined();
-  });
-});
-
-describe("bidsAgainstQuota", () => {
-  const exercise = groupByExercise([
-    {
-      ...result("2026-09", 2, "Category A", 100_000),
-      bidsReceived: 1500,
-      quota: 1000,
-    },
-    {
-      ...result("2026-09", 2, "Category B", 120_000),
-      bidsReceived: 3000,
-      quota: 1200,
-    },
-    {
-      ...result("2026-09", 2, "Category D", 9000),
-      bidsReceived: 400,
-      quota: 500,
-    },
-  ])[0];
-  const rows = bidsAgainstQuota(exercise);
-  const row = (category: COEResult["vehicleClass"]) =>
-    rows.find((item) => item.category === category);
-
-  it("should clamp the overflow at 0 when bids fall short of the quota", () => {
-    expect(row("Category D")?.overflow).toBe(0);
-    expect(row("Category A")?.overflow).toBe(500);
-  });
-
-  it("should size every bar against one shared scale", () => {
-    expect(row("Category B")?.bidWidth).toBe(100);
-    expect(row("Category A")?.bidWidth).toBe(50);
-    expect(row("Category B")?.quotaWidth).toBe(40);
-    expect(row("Category C")).toMatchObject({ bidWidth: 0, quotaWidth: 0 });
-  });
-
-  it("should give bids per COE to 2 decimal places", () => {
-    expect(row("Category B")?.ratio).toBe("2.50");
-    expect(row("Category D")?.ratio).toBe("0.80");
-    expect(row("Category C")?.ratio).toBe("0.00");
   });
 });

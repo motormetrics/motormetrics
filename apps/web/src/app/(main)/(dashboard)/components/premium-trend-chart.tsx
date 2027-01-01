@@ -26,17 +26,18 @@ interface GridLineProps {
 /**
  * One category's closing premium per exercise as a line, with a second
  * category behind it when `secondName` is given. The y-axis spans the data,
- * not zero; the section's source note says so.
+ * not zero; a note under it says so.
  */
 export function PremiumTrendChart({
-  ariaLabel,
   data,
+  label,
   name = "Category A premium",
   secondName,
   ticks,
 }: {
-  ariaLabel: string;
   data: PremiumTrendPoint[];
+  /** The chart as a sentence, for screen readers. */
+  label: string;
   /** The first line's name. */
   name?: string;
   /** The second line's name; each point then carries `second`. */
@@ -45,97 +46,95 @@ export function PremiumTrendChart({
   ticks: number[];
 }) {
   return (
-    <div aria-label={ariaLabel} role="img">
-      <LineChart
-        data={data}
-        height={260}
-        margin={{ bottom: 0, left: 0, right: 8, top: 12 }}
-      >
-        <LineChart.Grid
-          horizontal={({ index, x1, x2, y1, y2 }: GridLineProps) => (
-            <line
-              key={`grid-${index}`}
-              stroke="var(--muted)"
-              strokeOpacity={index === 0 ? 0.6 : 0.15}
-              x1={x1}
-              x2={x2}
-              y1={y1}
-              y2={y2}
-            />
-          )}
-          vertical={false}
-        />
-        <LineChart.XAxis
-          dataKey="label"
-          interval="equidistantPreserveStart"
-          tickMargin={6}
-        />
-        <LineChart.YAxis
-          domain={[ticks[0] ?? "auto", ticks.at(-1) ?? "auto"]}
-          tickFormatter={compactCurrency}
-          ticks={ticks}
-          width={56}
-        />
-        {secondName ? (
-          <LineChart.Line
-            activeDot={{ fill: "var(--chart-4)", r: 4, strokeWidth: 0 }}
-            dataKey="second"
-            dot={false}
-            isAnimationActive={false}
-            name={secondName}
-            stroke="var(--chart-4)"
-            strokeWidth={2}
-            type="linear"
+    <LineChart
+      aria-label={label}
+      data={data}
+      height={260}
+      margin={{ bottom: 0, left: 0, right: 8, top: 12 }}
+      role="group"
+    >
+      <LineChart.Grid
+        horizontal={({ index, x1, x2, y1, y2 }: GridLineProps) => (
+          <line
+            key={`grid-${index}`}
+            stroke="var(--muted)"
+            strokeOpacity={index === 0 ? 0.6 : 0.15}
+            x1={x1}
+            x2={x2}
+            y1={y1}
+            y2={y2}
           />
-        ) : null}
+        )}
+        vertical={false}
+      />
+      <LineChart.XAxis
+        dataKey="label"
+        interval="equidistantPreserveStart"
+        tickMargin={6}
+      />
+      <LineChart.YAxis
+        domain={[ticks[0] ?? "auto", ticks.at(-1) ?? "auto"]}
+        tickFormatter={compactCurrency}
+        ticks={ticks}
+        width={56}
+      />
+      {secondName ? (
         <LineChart.Line
-          activeDot={{ fill: "var(--chart-1)", r: 4, strokeWidth: 0 }}
-          dataKey="premium"
+          activeDot={{ fill: "var(--chart-4)", r: 4, strokeWidth: 0 }}
+          dataKey="second"
           dot={false}
           isAnimationActive={false}
-          name={name}
-          stroke="var(--chart-1)"
+          name={secondName}
+          stroke="var(--chart-4)"
           strokeWidth={2}
           type="linear"
         />
-        <LineChart.Tooltip
-          content={({ active, payload }) => {
-            const point = payload?.[0]?.payload as
-              | PremiumTrendPoint
-              | undefined;
-            if (!active || !point) {
-              return null;
-            }
-            return (
-              <ChartTooltip>
-                <ChartTooltip.Header>{point.title}</ChartTooltip.Header>
-                {secondName && point.second !== undefined ? (
-                  <>
-                    <ChartTooltip.Item>
-                      <ChartTooltip.Indicator color="var(--chart-1)" />
-                      <ChartTooltip.Label>{name}</ChartTooltip.Label>
-                      <ChartTooltip.Value>
-                        {formatCurrency(point.premium)}
-                      </ChartTooltip.Value>
-                    </ChartTooltip.Item>
-                    <ChartTooltip.Item>
-                      <ChartTooltip.Indicator color="var(--chart-4)" />
-                      <ChartTooltip.Label>{secondName}</ChartTooltip.Label>
-                      <ChartTooltip.Value>
-                        {formatCurrency(point.second)}
-                      </ChartTooltip.Value>
-                    </ChartTooltip.Item>
-                  </>
-                ) : (
-                  <span className="font-semibold text-sm tabular-nums">
-                    {formatCurrency(point.premium)}
-                  </span>
-                )}
-              </ChartTooltip>
-            );
-          }}
-        />
-      </LineChart>
-    </div>
+      ) : null}
+      <LineChart.Line
+        activeDot={{ fill: "var(--chart-1)", r: 4, strokeWidth: 0 }}
+        dataKey="premium"
+        dot={false}
+        isAnimationActive={false}
+        name={name}
+        stroke="var(--chart-1)"
+        strokeWidth={2}
+        type="linear"
+      />
+      <LineChart.Tooltip
+        content={({ active, payload }) => {
+          const point = payload?.[0]?.payload as PremiumTrendPoint | undefined;
+          if (!active || !point) {
+            return null;
+          }
+          return (
+            <ChartTooltip>
+              <ChartTooltip.Header>{point.title}</ChartTooltip.Header>
+              {secondName && point.second !== undefined ? (
+                <>
+                  <ChartTooltip.Item>
+                    <ChartTooltip.Indicator color="var(--chart-1)" />
+                    <ChartTooltip.Label>{name}</ChartTooltip.Label>
+                    <ChartTooltip.Value>
+                      {formatCurrency(point.premium)}
+                    </ChartTooltip.Value>
+                  </ChartTooltip.Item>
+                  <ChartTooltip.Item>
+                    <ChartTooltip.Indicator color="var(--chart-4)" />
+                    <ChartTooltip.Label>{secondName}</ChartTooltip.Label>
+                    <ChartTooltip.Value>
+                      {formatCurrency(point.second)}
+                    </ChartTooltip.Value>
+                  </ChartTooltip.Item>
+                </>
+              ) : (
+                <span className="font-semibold text-sm tabular-nums">
+                  {formatCurrency(point.premium)}
+                </span>
+              )}
+            </ChartTooltip>
+          );
+        }}
+      />
+    </LineChart>
   );
 }

@@ -15,26 +15,10 @@ import {
 } from "@web/app/(main)/(dashboard)/coe/components/overview-figures";
 import type { CategoryKey } from "@web/app/(main)/(dashboard)/coe/components/search-params";
 import { SectionHead } from "@web/components/shared/overview";
-import type { COECategory } from "@web/types";
 import {
   formatMonthLabel,
   formatMonthName,
 } from "@web/utils/dates/format-month";
-
-/** "The Category A PQP for November is $129,883, up 0.9% on October." */
-function pqpSentence(data: CoeOverviewData, category: COECategory) {
-  const pqp = pqpFor(data, category);
-  if (!pqp || !data.pqp) {
-    return undefined;
-  }
-
-  const month = formatMonthName(data.pqp.month);
-  const change =
-    pqp.change !== undefined && data.pqp.previousMonth
-      ? `, ${pqp.change < 0 ? "down" : "up"} ${Math.abs(pqp.change * 100).toFixed(1)}% on ${formatMonthName(data.pqp.previousMonth)}`
-      : "";
-  return `The ${category} PQP for ${month} is ${formatCurrency(pqp.rate)}${change}.`;
-}
 
 /**
  * The prevailing quota premium for Categories A to D as ruled tiles, the
@@ -53,17 +37,11 @@ export function PqpTilesView({
   }
 
   const selected = toCategory(categoryKey);
-  const caption =
-    selected === "Category E"
-      ? `LTA publishes no PQP for Category E. ${pqpSentence(data, "Category A") ?? ""}`
-      : pqpSentence(data, selected);
   const previousMonth = data.pqp.previousMonth;
 
   return (
     <div className="flex flex-col gap-4">
       <SectionHead
-        caption={caption}
-        eyebrow="COE renewal"
         link={{ href: "/coe/pqp", label: "PQP rates" }}
         title={`Prevailing quota premium, ${formatMonthLabel(data.pqp.month)}`}
       />

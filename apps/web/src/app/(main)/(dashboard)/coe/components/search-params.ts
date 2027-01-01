@@ -20,12 +20,6 @@ export type CategoryKey = (typeof CATEGORY_KEYS)[number];
 export const EXERCISE_RANGES = ["6", "12", "24"] as const;
 export type ExerciseRange = (typeof EXERCISE_RANGES)[number];
 
-export const RANGE_LABELS: Record<ExerciseRange, string> = {
-  "6": "6 exercises",
-  "12": "12 exercises",
-  "24": "24 exercises",
-};
-
 export const coeOverviewSearchParams = {
   category: parseAsStringLiteral(CATEGORY_KEYS).withDefault("A"),
   range: parseAsStringLiteral(EXERCISE_RANGES).withDefault("12"),

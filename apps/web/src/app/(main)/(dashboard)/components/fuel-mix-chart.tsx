@@ -46,10 +46,13 @@ interface TickProps {
  */
 export function FuelMixChart({
   data,
+  label,
   series,
   ticks,
 }: {
   data: FuelMixPoint[];
+  /** The chart as a sentence, for screen readers. */
+  label: string;
   /** Bottom of the stack first. */
   series: FuelMixSeries[];
   /** Zero-based ticks from `axisTicks`. */
@@ -59,9 +62,11 @@ export function FuelMixChart({
 
   return (
     <BarChart
+      aria-label={label}
       data={data}
       height={300}
       margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
+      role="group"
     >
       <BarChart.Grid
         horizontal={({ index, x1, x2, y1, y2 }: GridLineProps) => (

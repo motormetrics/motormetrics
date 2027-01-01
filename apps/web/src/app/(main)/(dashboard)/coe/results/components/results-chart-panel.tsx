@@ -1,4 +1,3 @@
-import { formatCurrency } from "@motormetrics/utils/format-currency";
 import {
   COE_CATEGORIES,
   formatMonth,
@@ -59,16 +58,9 @@ export async function ResultsChartLegend({ searchParams }: RegionProps) {
   );
 }
 
-/** The premium trend's caption, for the categories switched on. */
-export async function ResultsChartCaption({ searchParams }: RegionProps) {
-  const { exercises, selected } = await loadExercises(searchParams);
-
-  return chartCaption(exercises, plottedOf(selected)) ?? null;
-}
-
 /**
  * The premium-by-exercise lines for whichever categories are switched on,
- * with the source line, whose gridline step follows the plotted series.
+ * with a note when the axis does not reach zero.
  */
 export async function ResultsChartPanel({ searchParams }: RegionProps) {
   const { exercises, period, selected } = await loadExercises(searchParams);
@@ -96,28 +88,19 @@ export async function ResultsChartPanel({ searchParams }: RegionProps) {
     ),
     { zero: false },
   );
-  const step = ticks.length > 1 ? ticks[1] - ticks[0] : undefined;
-  const first = exercises[0];
-  const latest = exercises.at(-1);
 
   return (
     <>
       <ResultsChart
         categories={plotted}
         data={chartData}
+        label={chartCaption(exercises, plotted) ?? "Premium trend"}
         tickMonths={TICK_MONTHS[period]}
         ticks={ticks}
       />
-      <SourceNote>
-        Source: LTA via DataMall · Quota premium at the close of each exercise
-        {first && latest
-          ? `, ${formatMonth(first.month)} to ${formatMonth(latest.month)}`
-          : ""}
-        . Y-axis {ticks[0] === 0 ? "starts" : "does not start"} at zero
-        {step ? `; gridlines every ${formatCurrency(step)}.` : "."} Category D
-        premiums sit an order of magnitude below the car categories, so adding
-        it flattens the other lines. Hover or tap for values.
-      </SourceNote>
+      {ticks[0] > 0 ? (
+        <SourceNote>Axis does not start at zero.</SourceNote>
+      ) : null}
     </>
   );
 }

@@ -34,10 +34,6 @@ export interface CoeOverviewData {
 export const formatPercentChange = (ratio: number): string =>
   `${ratio < 0 ? "−" : "+"}${Math.abs(ratio * 100).toFixed(1)}%`;
 
-/** "+$6,997", with a true minus for a fall. */
-export const formatAmountChange = (difference: number): string =>
-  `${difference < 0 ? "−" : "+"}${formatCurrency(Math.abs(difference))}`;
-
 /** "Nov 2026 · 1st" — an exercise in the stats, tooltips and captions. */
 export const exerciseLabel = (exercise: {
   biddingNo: number;
@@ -56,29 +52,6 @@ export function categoryHistory(
       ? []
       : [{ biddingNo: exercise.biddingNo, month: exercise.month, premium }];
   });
-}
-
-/**
- * Where the latest premium sits between the window's low and high, for
- * Direction D's range hero: "Highest in 24 exercises", "Lowest in 24
- * exercises" or "3.1% below the high".
- */
-export function rangePosition(series: ExercisePremium[]) {
-  const stats = premiumRangeStats(series);
-  if (!stats) {
-    return undefined;
-  }
-
-  const { high, latest, low } = stats;
-  const span = `${series.length} exercises`;
-  const where =
-    latest.premium >= high.premium
-      ? `Highest in ${span}`
-      : latest.premium <= low.premium
-        ? `Lowest in ${span}`
-        : `${(((high.premium - latest.premium) / high.premium) * 100).toFixed(1)}% below the high`;
-
-  return { ...stats, where };
 }
 
 /** Mean premium across a run of exercises; 0 for an empty run. */
@@ -110,19 +83,10 @@ export function pqpFor(data: CoeOverviewData, category: COECategory) {
   };
 }
 
-/** "1.70", bids per COE; a dash when the quota is missing. */
-export function bidsPerCoe(
-  figures: { bidsReceived: number; quota: number } | undefined,
-): string {
-  return figures?.quota
-    ? (figures.bidsReceived / figures.quota).toFixed(2)
-    : "—";
-}
-
 /**
- * The caption under the bidding history, e.g. "Category A premiums ranged from
- * $102,009 (Mar 2026 · 1st) to $139,001 (Nov 2026 · 1st) over the last 24
- * exercises, a change of +27.5% from start to end."
+ * The bidding history as a sentence, its chart's accessible name, e.g.
+ * "Category A premiums ranged from $102,009 (Mar 2026 · 1st) to $139,001 (Nov
+ * 2026 · 1st) over the last 24 exercises, a change of +27.5% from start to end."
  */
 export function historyCaption(
   category: COECategory,
@@ -134,36 +98,4 @@ export function historyCaption(
   }
 
   return `${category} premiums ranged from ${formatCurrency(stats.low.premium)} (${exerciseLabel(stats.low)}) to ${formatCurrency(stats.high.premium)} (${exerciseLabel(stats.high)}) over the last ${series.length} exercises, a change of ${formatPercentChange(stats.change)} from start to end.`;
-}
-
-/**
- * The caption over the bids-against-quota figure, e.g. "Category E drew the
- * most bids per certificate (1.76) and Category D the fewest (1.15); every
- * category received more bids than it had COEs."
- */
-export function demandCaption(latest: CoeExercise): string | undefined {
-  const ratios = Object.entries(latest.results).flatMap(
-    ([category, figures]) =>
-      figures?.quota
-        ? [
-            {
-              category,
-              over: figures.bidsReceived > figures.quota,
-              ratio: figures.bidsReceived / figures.quota,
-            },
-          ]
-        : [],
-  );
-  if (ratios.length < 2) {
-    return undefined;
-  }
-
-  const sorted = [...ratios].sort(
-    (first, second) => second.ratio - first.ratio,
-  );
-  const most = sorted[0];
-  const fewest = sorted[sorted.length - 1];
-  const allOver = ratios.every((row) => row.over);
-
-  return `${most.category} drew the most bids per certificate (${most.ratio.toFixed(2)}) and ${fewest.category} the fewest (${fewest.ratio.toFixed(2)})${allOver ? "; every category received more bids than it had COEs." : "."}`;
 }

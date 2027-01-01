@@ -4,7 +4,6 @@ import {
   PqpTilesView,
 } from "@web/app/(main)/(dashboard)/coe/components/pqp-tiles-view";
 import { coeOverviewSearchParams } from "@web/app/(main)/(dashboard)/coe/components/search-params";
-import { SourceNote } from "@web/components/shared/overview";
 import { Suspense } from "react";
 
 /**
@@ -19,7 +18,7 @@ export async function PqpCeiling() {
   }
 
   return (
-    <div className="@container flex flex-col gap-4">
+    <div className="@container">
       <Suspense
         fallback={
           <PqpTilesView
@@ -30,10 +29,6 @@ export async function PqpCeiling() {
       >
         <PqpTilesSelected data={data} />
       </Suspense>
-      <SourceNote>
-        Source: LTA · Three-month moving average of quota premiums, set by LTA.
-        A 5-year renewal costs half the PQP. No PQP for Category E.
-      </SourceNote>
     </div>
   );
 }
