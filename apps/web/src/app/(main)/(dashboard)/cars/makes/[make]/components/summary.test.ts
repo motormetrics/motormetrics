@@ -73,7 +73,22 @@ describe("summariseMake", () => {
     );
   });
 
-  it("should return undefined when the make registered nothing in the month", () => {
-    expect(summariseMake({ ...figures, count: 0 })).toBeUndefined();
+  it("should keep the year's figures when the month has no registrations", () => {
+    expect(
+      summariseMake({
+        ...figures,
+        count: 0,
+        marketYearToDate: 50000,
+        rank: 2,
+      }),
+    ).toBe(
+      "BMW registered no new cars in September 2026. 7,340 so far in 2026, 14.7% of new cars and the 2nd-most of any make.",
+    );
+  });
+
+  it("should return undefined when the make registered nothing this year", () => {
+    expect(
+      summariseMake({ ...figures, count: 0, yearToDate: 0 }),
+    ).toBeUndefined();
   });
 });

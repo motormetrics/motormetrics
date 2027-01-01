@@ -97,7 +97,7 @@ const makeDescription = (make: string) =>
  * already shows under the trend chart: "BMW registered 612 new cars in
  * September 2026 … 7,340 so far in 2026, the 2nd-most of any make." A snippet
  * that states the number is one a search engine or an assistant can quote. A
- * make with no registrations that month keeps the generic description.
+ * make with no registrations this year keeps the generic description.
  */
 async function loadMakeDescription(make: string): Promise<string> {
   const summary = await loadMakeSummary(make);
