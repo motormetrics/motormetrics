@@ -91,12 +91,6 @@
       "source": "posthog/skills",
       "sourceType": "github"
     },
-    "survey-sdk-audit": {
-      "computedHash": "2fa62c00586719529648ebbbdde6e54caf349ef8261e30d980996ab39650dc4b",
-      "skillPath": ".agents/skills/survey-sdk-audit/SKILL.md",
-      "source": "posthog/posthog",
-      "sourceType": "github"
-    },
     "turborepo": {
       "computedHash": "",
       "skillPath": "skills/turborepo/SKILL.md",
