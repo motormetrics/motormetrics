@@ -248,11 +248,10 @@ export function PQPRates({ searchParams }: PQPPageProps) {
       </SectionErrorBoundary>
       <RatesSummary />
       <SourceNote>
-        Source: LTA via DataMall · 5-year cost is half the PQP. Gap is the
-        latest closing premium minus the PQP, as a share of the premium. PQP is
-        listed for Categories A and B only. Category E has no PQP of its own:
-        per LTA, a Category E COE is renewed at the PQP of the vehicle's own
-        category, A to D. Select a row to switch the headline and chart.
+        Source: LTA via DataMall · 5-year cost is half the PQP. PQP is listed
+        for Categories A and B only. Category E has no PQP of its own: per LTA,
+        a Category E COE is renewed at the PQP of the vehicle's own category, A
+        to D. Select a row to switch the headline and chart.
       </SourceNote>
     </section>
   );
@@ -289,8 +288,8 @@ async function RatesTable({ searchParams }: PQPPageProps) {
     return {
       changeRatio: priorRate > 0 ? (rate - priorRate) / priorRate : null,
       description: CATEGORY_DESCRIPTIONS[toCategory(key)],
-      // How far the market sits above the renewal rate.
-      gapRatio: premium > 0 ? (premium - rate) / premium : null,
+      // Signed as the caption is: above zero, renewing costs more.
+      gapRatio: premium > 0 ? (rate - premium) / premium : null,
       key,
       latestPremium: premium,
       tenYear: rate,

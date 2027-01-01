@@ -12,7 +12,7 @@ export interface PQPRateRow {
   /** The published PQP: the full ten-year renewal cost. */
   tenYear: number;
   latestPremium: number;
-  /** Premium minus PQP, as a share of the premium; null without a premium. */
+  /** PQP minus premium, as a share of the premium; null without a premium. */
   gapRatio: number | null;
   /** Change on the previous month's rate; null for the first month. */
   changeRatio: number | null;
@@ -75,7 +75,7 @@ export function PQPRatesTable({
         <span className={MONEY_CELL}>10-year cost</span>
         <span className={SECONDARY_CELL}>5-year cost</span>
         <span className={SECONDARY_CELL}>Latest premium</span>
-        <span className={GAP_CELL}>Gap to premium</span>
+        <span className={GAP_CELL}>PQP vs premium</span>
         <span className={MONEY_CELL}>vs {previousMonthLabel}</span>
       </div>
       <span className="@2xl:hidden pb-2 font-semibold text-muted text-xs uppercase tracking-wide">
@@ -159,7 +159,7 @@ export function PQPRatesTable({
               {formatCurrency(row.latestPremium)}
               {row.gapRatio === null
                 ? ""
-                : ` · gap ${row.gapRatio < 0 ? "−" : "+"}${Math.abs(row.gapRatio * 100).toFixed(1)}%`}
+                : ` · PQP ${row.gapRatio < 0 ? "−" : "+"}${Math.abs(row.gapRatio * 100).toFixed(1)}% against it`}
             </span>
           </button>
         );
