@@ -1,7 +1,7 @@
 "use client";
 
 import { Breadcrumbs, Card, Chip, Link, Typography } from "@heroui/react";
-import { Sidebar } from "@heroui-pro/react";
+import { Sidebar, useSidebar } from "@heroui-pro/react";
 import {
   LogoMark,
   MARK_ACCENT_ON_DARK,
@@ -76,7 +76,9 @@ function Brand({ homeUrl }: { homeUrl: string }) {
 /**
  * The menu, written once and rendered twice: `Sidebar` on desktop and
  * `Sidebar.Mobile` on phones. `idSuffix` keeps the two trees' row ids apart.
- * Every submenu starts open, so all the links are in view.
+ * Every submenu starts open, so all the links are in view. In the icon strip
+ * the submenus are hidden, so a parent row stands in for its links: it takes
+ * the current-page mark, and pressing it opens the sidebar.
  */
 function Menu({
   currentUrl,
@@ -87,6 +89,9 @@ function Menu({
   groups: readonly SidebarGroup[];
   idSuffix?: string;
 }) {
+  const { isMobile, isOpen, setOpen } = useSidebar();
+  const isCollapsed = !isMobile && !isOpen;
+
   return (
     <Sidebar.Group>
       <Sidebar.Menu
@@ -110,7 +115,11 @@ function Menu({
           ) : (
             <Sidebar.MenuItem
               id={`${label}${idSuffix}`}
+              isCurrent={
+                isCollapsed && items.some(({ url }) => url === currentUrl)
+              }
               key={label}
+              onAction={isCollapsed ? () => setOpen(true) : undefined}
               textValue={label}
             >
               <Sidebar.MenuIcon>
@@ -154,7 +163,7 @@ function Menu({
 function WhatsNew() {
   return (
     <Card
-      className="gap-2 border border-separator bg-default"
+      className="in-data-[state=collapsed]:hidden gap-2 border border-separator bg-default"
       variant="transparent"
     >
       <Card.Header className="gap-1">
@@ -184,7 +193,7 @@ function WhatsNew() {
 function Source() {
   return (
     <Typography.Paragraph
-      className="border-separator border-t px-2 pt-4"
+      className="in-data-[state=collapsed]:hidden border-separator border-t px-2 pt-4"
       color="muted"
       size="xs"
     >
@@ -212,7 +221,7 @@ export function AppSidebar({
   homeUrl = "/",
 }: {
   children: ReactNode;
-  /** Foot of the sidebar. */
+  /** Foot of the sidebar. Hide whatever does not fit the icon strip. */
   footer?: ReactNode;
   groups?: readonly SidebarGroup[];
   /** Where the logo links to. */
@@ -234,10 +243,7 @@ export function AppSidebar({
         <Sidebar.Content>
           <Menu currentUrl={currentUrl} groups={groups} />
         </Sidebar.Content>
-        {/* The footer does not fit the icon strip. */}
-        <Sidebar.Footer className="in-data-[state=collapsed]:hidden">
-          {footer}
-        </Sidebar.Footer>
+        <Sidebar.Footer>{footer}</Sidebar.Footer>
         <Sidebar.Rail />
       </Sidebar>
       <Sidebar.Mobile>

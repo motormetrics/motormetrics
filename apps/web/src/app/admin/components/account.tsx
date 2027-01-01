@@ -1,6 +1,7 @@
 "use client";
 
-import { Button, Typography } from "@heroui/react";
+import { Typography } from "@heroui/react";
+import { Sidebar } from "@heroui-pro/react";
 import { authClient } from "@web/app/admin/lib/auth-client";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -27,19 +28,25 @@ export function Account() {
 
   return (
     <>
-      <Typography.Paragraph className="truncate px-2" color="muted" size="xs">
+      <Typography.Paragraph
+        className="in-data-[state=collapsed]:hidden truncate px-2"
+        color="muted"
+        size="xs"
+      >
         {session?.user?.email}
       </Typography.Paragraph>
-      {/* A ghost button's own colour is near black, lost on the band. */}
-      <Button
-        className="text-foreground"
-        fullWidth
-        onPress={handleSignOut}
-        variant="ghost"
-      >
-        <LogOut className="size-4" />
-        Sign Out
-      </Button>
+      <Sidebar.Menu aria-label="Account">
+        <Sidebar.MenuItem
+          id="sign-out"
+          onAction={handleSignOut}
+          textValue="Sign Out"
+        >
+          <Sidebar.MenuIcon>
+            <LogOut className="size-4" />
+          </Sidebar.MenuIcon>
+          <Sidebar.MenuLabel>Sign Out</Sidebar.MenuLabel>
+        </Sidebar.MenuItem>
+      </Sidebar.Menu>
     </>
   );
 }
