@@ -1,7 +1,7 @@
 "use client";
 
 import { Account } from "@web/app/admin/components/account";
-import { AppSidebar } from "@web/components/app-sidebar";
+import { AppShell } from "@web/components/app-shell";
 import { ADMIN_SIDEBAR_GROUPS } from "@web/config/navigation";
 import { type ReactNode, Suspense } from "react";
 
@@ -12,13 +12,13 @@ export default function DashboardLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <Suspense>
-      <AppSidebar
+      <AppShell
         footer={<Account />}
         groups={ADMIN_SIDEBAR_GROUPS}
         homeUrl="/admin"
       >
         <Suspense>{children}</Suspense>
-      </AppSidebar>
+      </AppShell>
     </Suspense>
   );
 }

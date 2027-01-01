@@ -1,60 +1,15 @@
 "use client";
 
-import { Breadcrumbs, Card, Chip, Link, Typography } from "@heroui/react";
-import { AppLayout, Navbar, Sidebar, useSidebar } from "@heroui-pro/react";
+import { Card, Chip, Link, Typography } from "@heroui/react";
+import { Sidebar, useSidebar } from "@heroui-pro/react";
 import {
   LogoMark,
   MARK_ACCENT_ON_DARK,
   Wordmark,
 } from "@web/components/brand-logo";
-import {
-  FOOTER_NAV_ITEMS,
-  SIDEBAR_GROUPS,
-  type SidebarGroup,
-} from "@web/config/navigation";
+import type { SidebarGroup } from "@web/config/navigation";
 import NextLink from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-
-// Every page sits under the home url, so home only matches itself.
-const matchesPath = (pathname: string, url: string, homeUrl: string) =>
-  pathname === url || (url !== homeUrl && pathname.startsWith(`${url}/`));
-
-// The longest matching url wins, so /cars/makes lights up Makes rather than
-// New registrations (/cars) as well.
-const getCurrentUrl = (
-  groups: readonly SidebarGroup[],
-  pathname: string,
-  homeUrl: string,
-) =>
-  groups
-    .flatMap(({ items }) => items)
-    .filter(({ url }) => matchesPath(pathname, url, homeUrl))
-    .sort((a, b) => b.url.length - a.url.length)[0]?.url;
-
-/**
- * Where the page sits in the sidebar: its group, then its section. Pages
- * under a section (a make, a guide, a post) show the section, as the sidebar
- * does. A group of one has no label of its own, and a page outside the
- * sidebar (About, Contact) is named from the footer links.
- */
-const getCrumbs = (
-  groups: readonly SidebarGroup[],
-  pathname: string,
-  currentUrl?: string,
-) => {
-  const group = groups.find(({ items }) =>
-    items.some(({ url }) => url === currentUrl),
-  );
-  const item = group?.items.find(({ url }) => url === currentUrl);
-
-  if (!group || !item) {
-    const page = FOOTER_NAV_ITEMS.find(({ href }) => href === pathname);
-    return page ? [page.label] : [];
-  }
-
-  return [...(group.items.length > 1 ? [group.label] : []), item.title];
-};
 
 /** The bars and the wordmark in white, as the brand sheet sets them on deep blue. */
 function Brand({ homeUrl }: { homeUrl: string }) {
@@ -212,35 +167,28 @@ function Source() {
 }
 
 /**
- * The shell, on HeroUI Pro's AppLayout. The sidebar takes the "deep-blue" theme
- * from globals.css, the same in light and dark. The router is passed to the
- * layout so menu items navigate client-side. The public site uses the
- * defaults; admin passes its own groups, home and footer.
+ * The sidebar, for AppLayout's `sidebar` slot: `Sidebar` on desktop and
+ * `Sidebar.Mobile` on phones, with the same contents. Both take the "deep-blue"
+ * theme from globals.css, the same in light and dark.
  */
 export function AppSidebar({
-  children,
+  currentUrl,
   footer = (
     <>
       <WhatsNew />
       <Source />
     </>
   ),
-  groups = SIDEBAR_GROUPS,
-  homeUrl = "/",
+  groups,
+  homeUrl,
 }: {
-  children: ReactNode;
-  /** Foot of the sidebar. Hide whatever does not fit the icon strip. */
+  currentUrl?: string;
+  /** Foot of the sidebar. Leave out whatever does not fit the icon strip. */
   footer?: ReactNode;
-  groups?: readonly SidebarGroup[];
+  groups: readonly SidebarGroup[];
   /** Where the logo links to. */
-  homeUrl?: string;
+  homeUrl: string;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const currentUrl = getCurrentUrl(groups, pathname, homeUrl);
-  const crumbs = getCrumbs(groups, pathname, currentUrl);
-
-  // Rendered twice: `Sidebar` on desktop and `Sidebar.Mobile` on phones.
   const body = (
     <>
       <Sidebar.Header>
@@ -254,49 +202,17 @@ export function AppSidebar({
   );
 
   return (
-    <AppLayout
-      className="bg-background"
-      navbar={
-        <Navbar maxWidth="full">
-          <Navbar.Header className="px-4 md:px-10">
-            <AppLayout.MenuToggle />
-            <Sidebar.Trigger aria-label="Toggle sidebar" />
-            <Breadcrumbs className="min-w-0">
-              {crumbs.map((label, index) => (
-                <Breadcrumbs.Item
-                  className={
-                    index === crumbs.length - 1 ? "font-semibold" : "text-muted"
-                  }
-                  key={label}
-                >
-                  {label}
-                </Breadcrumbs.Item>
-              ))}
-            </Breadcrumbs>
-          </Navbar.Header>
-        </Navbar>
-      }
-      navigate={router.push}
-      sidebar={
-        <>
-          <Sidebar className="text-foreground" data-theme="deep-blue">
-            {body}
-            <Sidebar.Rail />
-          </Sidebar>
-          <Sidebar.Mobile
-            className="bg-background text-foreground"
-            data-theme="deep-blue"
-          >
-            {body}
-          </Sidebar.Mobile>
-        </>
-      }
-    >
-      {/* grid-cols-1 lets the column shrink below its content's width, so a
-          long unbroken row cannot widen the page on phones. */}
-      <div className="grid grid-cols-1 gap-4 p-4 md:px-10 md:pb-10">
-        {children}
-      </div>
-    </AppLayout>
+    <>
+      <Sidebar className="text-foreground" data-theme="deep-blue">
+        {body}
+        <Sidebar.Rail />
+      </Sidebar>
+      <Sidebar.Mobile
+        className="bg-background text-foreground"
+        data-theme="deep-blue"
+      >
+        {body}
+      </Sidebar.Mobile>
+    </>
   );
 }

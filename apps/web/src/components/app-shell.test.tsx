@@ -1,5 +1,5 @@
 import { Account } from "@web/app/admin/components/account";
-import { AppSidebar } from "@web/components/app-sidebar";
+import { AppShell } from "@web/components/app-shell";
 import { Gavel } from "lucide-react";
 import { vi } from "vitest";
 import { page } from "vitest/browser";
@@ -21,7 +21,7 @@ vi.mock("@web/app/admin/lib/auth-client", () => ({
   },
 }));
 
-describe("AppSidebar", () => {
+describe("AppShell", () => {
   beforeEach(async () => {
     await page.viewport(1280, 800);
   });
@@ -33,7 +33,7 @@ describe("AppSidebar", () => {
   it("should mark the matching sidebar row as the current page", async () => {
     navigation.pathname = "/coe/pqp";
 
-    const screen = await render(<AppSidebar>Page</AppSidebar>);
+    const screen = await render(<AppShell>Page</AppShell>);
 
     await expect
       .element(screen.getByRole("row", { name: "PQP rates" }))
@@ -46,7 +46,7 @@ describe("AppSidebar", () => {
   it("should mark the deepest match, not its section overview", async () => {
     navigation.pathname = "/cars/makes/bmw";
 
-    const screen = await render(<AppSidebar>Page</AppSidebar>);
+    const screen = await render(<AppShell>Page</AppShell>);
 
     await expect
       .element(screen.getByRole("row", { name: "Makes" }))
@@ -60,7 +60,7 @@ describe("AppSidebar", () => {
     navigation.pathname = "/admin/content/blog/create";
 
     const screen = await render(
-      <AppSidebar
+      <AppShell
         footer="Admin footer"
         groups={[
           {
@@ -80,7 +80,7 @@ describe("AppSidebar", () => {
         homeUrl="/admin"
       >
         Page
-      </AppSidebar>,
+      </AppShell>,
     );
 
     await expect
@@ -98,7 +98,7 @@ describe("AppSidebar", () => {
   it("should mark and open the current group from the icon strip", async () => {
     navigation.pathname = "/coe/pqp";
 
-    const screen = await render(<AppSidebar>Page</AppSidebar>);
+    const screen = await render(<AppShell>Page</AppShell>);
     const group = screen.getByRole("row", { name: "COE", exact: true });
     const link = screen.getByRole("row", { name: "PQP rates" });
 
@@ -116,9 +116,7 @@ describe("AppSidebar", () => {
   });
 
   it("should keep admin sign-out in the icon strip", async () => {
-    const screen = await render(
-      <AppSidebar footer={<Account />}>Page</AppSidebar>,
-    );
+    const screen = await render(<AppShell footer={<Account />}>Page</AppShell>);
 
     await screen
       .getByRole("banner")
