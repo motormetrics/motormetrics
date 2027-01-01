@@ -19,7 +19,8 @@ export default function MainLayout({
         The page runs the full width of the card beside the sidebar; there is
         no max width. Sidebar.Main renders the <main> element itself.
       */}
-      <AppSidebar announcement={<Announcement />}>
+      <AppSidebar>
+        <Announcement />
         {children}
         <Footer />
       </AppSidebar>

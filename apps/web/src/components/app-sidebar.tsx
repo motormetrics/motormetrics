@@ -65,16 +65,20 @@ function Brand({ homeUrl }: { homeUrl: string }) {
       href={homeUrl}
     >
       <LogoMark inner={MARK_ACCENT_ON_DARK} outer="#FFFFFF" size={26} />
-      <Wordmark className="text-lg" colour="#FFFFFF" />
+      {/* HeroUI Pro hides this label when the sidebar collapses to icons. */}
+      <span data-sidebar="label">
+        <Wordmark className="text-lg" colour="#FFFFFF" />
+      </span>
     </NextLink>
   );
 }
 
 /**
- * The groups, written once and rendered twice: `Sidebar` on desktop and
+ * The menu, written once and rendered twice: `Sidebar` on desktop and
  * `Sidebar.Mobile` on phones. `idSuffix` keeps the two trees' row ids apart.
+ * Every submenu starts open, so all the links are in view.
  */
-function Groups({
+function Menu({
   currentUrl,
   groups,
   idSuffix = "",
@@ -83,41 +87,60 @@ function Groups({
   groups: readonly SidebarGroup[];
   idSuffix?: string;
 }) {
-  return groups.map(({ icon: Icon, items, label }) => {
-    const isSolo = items.length === 1;
-
-    return (
-      <Sidebar.Group key={label}>
-        {isSolo ? null : (
-          <Sidebar.GroupLabel className="flex items-center gap-2 uppercase">
-            <Icon aria-hidden="true" className="size-4" />
-            {label}
-          </Sidebar.GroupLabel>
-        )}
-        <Sidebar.Menu aria-label={label}>
-          {items.map(({ title, url }) => (
+  return (
+    <Sidebar.Group>
+      <Sidebar.Menu
+        aria-label="Navigation"
+        defaultExpandedKeys={groups.map(({ label }) => `${label}${idSuffix}`)}
+      >
+        {groups.map(({ icon: Icon, items, label }) =>
+          items.length === 1 ? (
             <Sidebar.MenuItem
-              href={url}
-              id={`${url}${idSuffix}`}
-              isCurrent={url === currentUrl}
-              key={url}
-              textValue={title}
+              href={items[0].url}
+              id={`${items[0].url}${idSuffix}`}
+              isCurrent={items[0].url === currentUrl}
+              key={label}
+              textValue={items[0].title}
             >
-              {isSolo ? (
-                <Sidebar.MenuIcon>
-                  <Icon className="size-4" />
-                </Sidebar.MenuIcon>
-              ) : null}
-              {/* Rows under a label line up with the label's text, past its icon. */}
-              <Sidebar.MenuLabel className={isSolo ? undefined : "ps-6"}>
-                {title}
-              </Sidebar.MenuLabel>
+              <Sidebar.MenuIcon>
+                <Icon className="size-4" />
+              </Sidebar.MenuIcon>
+              <Sidebar.MenuLabel>{items[0].title}</Sidebar.MenuLabel>
             </Sidebar.MenuItem>
-          ))}
-        </Sidebar.Menu>
-      </Sidebar.Group>
-    );
-  });
+          ) : (
+            <Sidebar.MenuItem
+              id={`${label}${idSuffix}`}
+              key={label}
+              textValue={label}
+            >
+              <Sidebar.MenuIcon>
+                <Icon className="size-4" />
+              </Sidebar.MenuIcon>
+              <Sidebar.MenuLabel>
+                {label}
+                <Sidebar.MenuTrigger>
+                  <Sidebar.MenuIndicator />
+                </Sidebar.MenuTrigger>
+              </Sidebar.MenuLabel>
+              <Sidebar.Submenu>
+                {items.map(({ title, url }) => (
+                  <Sidebar.MenuItem
+                    href={url}
+                    id={`${url}${idSuffix}`}
+                    isCurrent={url === currentUrl}
+                    key={url}
+                    textValue={title}
+                  >
+                    <Sidebar.MenuLabel>{title}</Sidebar.MenuLabel>
+                  </Sidebar.MenuItem>
+                ))}
+              </Sidebar.Submenu>
+            </Sidebar.MenuItem>
+          ),
+        )}
+      </Sidebar.Menu>
+    </Sidebar.Group>
+  );
 }
 
 /**
@@ -178,7 +201,6 @@ function Source() {
  * defaults; admin passes its own groups, home and footer.
  */
 export function AppSidebar({
-  announcement,
   children,
   footer = (
     <>
@@ -189,8 +211,6 @@ export function AppSidebar({
   groups = SIDEBAR_GROUPS,
   homeUrl = "/",
 }: {
-  /** Site-wide notice, at the top of the content area. */
-  announcement?: ReactNode;
   children: ReactNode;
   /** Foot of the sidebar. */
   footer?: ReactNode;
@@ -204,7 +224,7 @@ export function AppSidebar({
   const crumbs = getCrumbs(groups, pathname, currentUrl);
 
   return (
-    <Sidebar.Provider collapsible="offcanvas" navigate={router.push}>
+    <Sidebar.Provider navigate={router.push}>
       {/* globals.css paints the band and its active row on the mobile sidebar
           only, so the desktop one takes both from the band's variables. */}
       <Sidebar className="shell-band bg-(--band) [&_[data-current=true]_.sidebar\_\_menu-item-content]:bg-(--band-accent)">
@@ -212,16 +232,20 @@ export function AppSidebar({
           <Brand homeUrl={homeUrl} />
         </Sidebar.Header>
         <Sidebar.Content>
-          <Groups currentUrl={currentUrl} groups={groups} />
+          <Menu currentUrl={currentUrl} groups={groups} />
         </Sidebar.Content>
-        <Sidebar.Footer>{footer}</Sidebar.Footer>
+        {/* The footer does not fit the icon strip. */}
+        <Sidebar.Footer className="in-data-[state=collapsed]:hidden">
+          {footer}
+        </Sidebar.Footer>
+        <Sidebar.Rail />
       </Sidebar>
       <Sidebar.Mobile>
         <Sidebar.Header>
           <Brand homeUrl={homeUrl} />
         </Sidebar.Header>
         <Sidebar.Content>
-          <Groups currentUrl={currentUrl} groups={groups} idSuffix="-mobile" />
+          <Menu currentUrl={currentUrl} groups={groups} idSuffix="-mobile" />
         </Sidebar.Content>
         <Sidebar.Footer>{footer}</Sidebar.Footer>
       </Sidebar.Mobile>
@@ -251,7 +275,6 @@ export function AppSidebar({
           {/* grid-cols-1 lets the column shrink below its content's width,
               so a long unbroken row cannot widen the page on phones. */}
           <div className="grid grid-cols-1 gap-4 p-4 md:px-10 md:pb-10">
-            {announcement}
             {children}
           </div>
         </Sidebar.Main>
