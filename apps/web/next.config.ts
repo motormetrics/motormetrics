@@ -107,10 +107,11 @@ const NEON_REALTIME_ORIGIN = NEON_REALTIME_URL
 // would pull every page out of the static shell. vercel.live and pusher
 // serve the preview toolbar; cartocdn serves the EV charging map's styles,
 // tiles and glyphs. The admin media uploader sends files to the Blob API and
-// reads local video metadata from blob: URLs.
+// reads local video metadata from blob: URLs. React needs 'unsafe-eval' for
+// its development debugging.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://vercel.live",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live",
   "style-src 'self' 'unsafe-inline' https://vercel.live",
   "img-src 'self' blob: data: https://assets.motormetrics.app https://*.blob.vercel-storage.com https://images.unsplash.com https://*.basemaps.cartocdn.com https://vercel.live https://vercel.com",
   "font-src 'self' data: https://vercel.live https://assets.vercel.com",
