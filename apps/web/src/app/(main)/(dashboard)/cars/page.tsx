@@ -27,16 +27,13 @@ import {
   VehicleTypes,
 } from "@web/app/(main)/(dashboard)/cars/components/registrations-report";
 import {
-  ReportFuel,
   ReportFuelSelect,
   ReportHero,
-  ReportKeyNumbers,
   ReportLead,
   ReportMonth,
   type ReportProps,
 } from "@web/app/(main)/(dashboard)/cars/components/report-head";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
-import { KeysAside } from "@web/components/shared/key-numbers";
 import {
   Hairline,
   OverviewGrid,
@@ -45,7 +42,7 @@ import {
   SourceNote,
 } from "@web/components/shared/overview";
 import { PageFaq } from "@web/components/shared/page-faq";
-import { FilterGroup, FiltersPanel } from "@web/components/shared/page-filters";
+import { FilterGroup } from "@web/components/shared/page-filters";
 import { PageHead } from "@web/components/shared/page-head";
 import {
   PageBody,
@@ -118,15 +115,6 @@ async function CarsFaq() {
   );
 }
 
-/** The sections below the head, for the key numbers' "On this page" links. */
-const JUMP_LINKS = [
-  { href: "#cars-trend", label: "New cars by month" },
-  { href: "#cars-fuel", label: "By fuel type" },
-  { href: "#cars-type", label: "By vehicle type" },
-  { href: "#cars-break", label: "Makes this year" },
-  { href: "#cars-compare", label: "Compare two months" },
-];
-
 const SECTION = "flex scroll-mt-4 flex-col gap-4";
 
 /** A line of text that follows the search params, held open by a space. */
@@ -160,8 +148,9 @@ export default function CarsPage({ searchParams }: ReportProps) {
           sidebar, with a "Filters" button in the head where the sidebar does
           not fit. */}
       <PageHead
+        alignToSidebar
         controls={
-          <ScopeControl label="Month">
+          <ScopeControl className="xl:flex-1" label="Month">
             <Suspense fallback={<Skeleton className="h-10 w-40" />}>
               <CarsMonthPicker searchParams={searchParams} />
             </Suspense>
@@ -176,32 +165,7 @@ export default function CarsPage({ searchParams }: ReportProps) {
         title="New car registrations"
       />
 
-      <PageBody
-        rail={
-          <>
-            <FiltersPanel>{filters}</FiltersPanel>
-            <KeysAside
-              eyebrow={
-                <>
-                  New cars ·{" "}
-                  <Slot>
-                    <ReportFuel {...props} />
-                  </Slot>
-                </>
-              }
-              jump={JUMP_LINKS}
-              label="Key numbers"
-              source="Counted in the month of registration. Source: LTA via DataMall."
-            >
-              <SectionErrorBoundary title="Key numbers unavailable">
-                <Suspense fallback={<Skeleton className="h-40 w-full" />}>
-                  <ReportKeyNumbers {...props} />
-                </Suspense>
-              </SectionErrorBoundary>
-            </KeysAside>
-          </>
-        }
-      >
+      <PageBody filters={filters}>
         <section className={SECTION} id="cars-trend">
           <SectionHead
             caption={
@@ -316,8 +280,7 @@ export default function CarsPage({ searchParams }: ReportProps) {
         </section>
       </PageBody>
 
-      {/* Sections the artboard does not draw sit below the two columns, so
-          that on a narrow screen the key figures come before them. */}
+      {/* The remaining sections run the full width, below the sidebar. */}
       <PageBody>
         <Hairline />
 

@@ -17,7 +17,6 @@ import {
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-filters";
 import {
   EvHero,
-  EvKeyNumbers,
   EvLead,
   SelectedMonth,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-head";
@@ -55,7 +54,7 @@ import {
   SourceNote,
 } from "@web/components/shared/overview";
 import { PageFaq } from "@web/components/shared/page-faq";
-import { FilterGroup, FiltersPanel } from "@web/components/shared/page-filters";
+import { FilterGroup } from "@web/components/shared/page-filters";
 import { PageHead } from "@web/components/shared/page-head";
 import {
   PageBody,
@@ -172,6 +171,7 @@ async function MonthControl({ selection }: SelectionProps) {
 
   return (
     <MonthSelect
+      fullWidth
       latestMonth={month}
       months={months}
       wasAdjusted={wasAdjusted}
@@ -219,9 +219,24 @@ async function ElectricCarsOnTheRoad() {
   );
   const cars = data?.entities.find((entity) => entity.name === CARS);
 
-  return data && cars ? (
-    <ElectricFleet entity={cars} linked={false} years={data.years} />
-  ) : null;
+  if (!data || !cars) {
+    return null;
+  }
+
+  const electric = data.entities.reduce(
+    (sum, entity) => sum + (entity.electric.at(-1) ?? 0),
+    0,
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ElectricFleet entity={cars} linked={false} years={data.years} />
+      <Typography.Paragraph className="max-w-prose tabular-nums">
+        Counting every vehicle type, {electric.toLocaleString("en-SG")} electric
+        vehicles were on the road at the end of {data.years.at(-1)}.
+      </Typography.Paragraph>
+    </div>
+  );
 }
 
 /** Reads only cached network data, so it is part of the static shell. */
@@ -273,8 +288,9 @@ export default function ElectricVehiclesPage({ searchParams }: PageProps) {
           fuel type and trend range narrow the trend, so they sit in the right
           sidebar, with a "Filters" button in the head where it does not fit. */}
       <PageHead
+        alignToSidebar
         controls={
-          <ScopeControl label="Month">
+          <ScopeControl className="xl:flex-1" label="Month">
             <Suspense fallback={<Skeleton className="h-10 w-40" />}>
               <MonthControl selection={selection} />
             </Suspense>
@@ -289,16 +305,7 @@ export default function ElectricVehiclesPage({ searchParams }: PageProps) {
         title="EV market share in Singapore"
       />
 
-      <PageBody
-        rail={
-          <>
-            <FiltersPanel>{filters}</FiltersPanel>
-            <SectionErrorBoundary title="Key numbers unavailable">
-              <EvKeyNumbers selection={selection} />
-            </SectionErrorBoundary>
-          </>
-        }
-      >
+      <PageBody filters={filters}>
         <section className="flex flex-col gap-4">
           <SectionErrorBoundary title="Electric share unavailable">
             <EvHero selection={selection} />
@@ -417,8 +424,7 @@ export default function ElectricVehiclesPage({ searchParams }: PageProps) {
         </div>
       </PageBody>
 
-      {/* Sections the artboard does not draw sit below the two columns, so
-          that on a narrow screen the key figures come before them. */}
+      {/* The remaining sections run the full width, below the sidebar. */}
       <PageBody>
         <Hairline />
 

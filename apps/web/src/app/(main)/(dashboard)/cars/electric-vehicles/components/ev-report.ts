@@ -88,8 +88,6 @@ export async function loadEvMonth({
     electrifiedShare: electrifiedShareAt(index),
     index,
     point,
-    previousElectrifiedShare:
-      index > 0 ? electrifiedShareAt(index - 1) : undefined,
     previousMonth: trend[index - 1]?.month,
     previousShare: index > 0 ? shares[index - 1] : undefined,
     share: shares[index] ?? 0,

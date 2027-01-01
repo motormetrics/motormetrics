@@ -13,6 +13,8 @@ export interface MakeMonthFigures {
   make: string;
   /** Every make's registrations in `month`. */
   marketCount: number;
+  /** Every make's registrations from January up to `month`, when known. */
+  marketYearToDate?: number;
   month: string;
   /** The make's registrations in the month before. */
   previousCount: number;
@@ -35,6 +37,7 @@ export function summariseMake({
   count,
   make,
   marketCount,
+  marketYearToDate,
   month,
   previousCount,
   rank,
@@ -69,9 +72,15 @@ export function summariseMake({
     return `${sentence}.`;
   }
 
-  const position =
+  const standing = [
+    marketYearToDate
+      ? `${formatPercentage((yearToDate / marketYearToDate) * 100)} of new cars`
+      : null,
     rank === undefined
-      ? ""
-      : `, the ${rank === 1 ? "most" : `${formatOrdinal(rank)}-most`} of any make`;
-  return `${sentence}. ${formatNumber(yearToDate)} so far in ${month.slice(0, 4)}${position}.`;
+      ? null
+      : `the ${rank === 1 ? "most" : `${formatOrdinal(rank)}-most`} of any make`,
+  ]
+    .filter(Boolean)
+    .join(" and ");
+  return `${sentence}. ${formatNumber(yearToDate)} so far in ${month.slice(0, 4)}${standing ? `, ${standing}` : ""}.`;
 }

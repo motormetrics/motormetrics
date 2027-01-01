@@ -1,3 +1,4 @@
+import { Table } from "@heroui/react";
 import { formatCurrency } from "@motormetrics/utils/format-currency";
 import {
   CATEGORY_DESCRIPTIONS,
@@ -19,13 +20,24 @@ import { PremiumTrendChart } from "@web/app/(main)/(dashboard)/components/premiu
 import { LegendItem } from "@web/components/shared/legend-item";
 import { SectionHead, SourceNote } from "@web/components/shared/overview";
 import { RangeBar } from "@web/components/shared/range-bar";
-import { getCategoryExercises } from "@web/queries/coe";
-import { formatMonthLabel } from "@web/utils/dates/format-month";
+import { getCategoryExercises, getPqpRates } from "@web/queries/coe";
+import {
+  formatMonthLabel,
+  formatMonthName,
+} from "@web/utils/dates/format-month";
 import Link from "next/link";
 import { createSerializer } from "nuqs/server";
 
 /** A year of exercises: two a month. */
 const EXERCISES = 24;
+
+/** LTA publishes a PQP for these; Category E has none. */
+const PQP_CATEGORIES = [
+  "Category A",
+  "Category B",
+  "Category C",
+  "Category D",
+] as const;
 
 const serializeCoe = createSerializer(coeOverviewSearchParams);
 
@@ -93,7 +105,7 @@ export async function CoePremiumsFigure() {
           </span>
         }
       />
-      <ul className="grid @3xl:grid-cols-4 @md:grid-cols-2 grid-cols-1 @md:gap-x-6 @md:gap-y-8 @max-md:divide-y @max-md:divide-separator">
+      <ul className="grid @3xl:grid-cols-3 @md:grid-cols-2 grid-cols-1 @md:gap-x-6 @md:gap-y-8 @max-md:divide-y @max-md:divide-separator">
         {tiles.map((tile) => (
           <li key={tile.key}>
             <Link
@@ -138,6 +150,110 @@ export async function CoePremiumsFigure() {
         exercises, {formatMonthLabel(first.start.month)} to{" "}
         {formatMonthLabel(first.latest.month)}. Select a category to open its
         results.
+      </SourceNote>
+    </section>
+  );
+}
+
+/**
+ * What renewing a COE costs this month, for ten years and for five, in every
+ * category LTA publishes a PQP for. It follows the premiums because /coe/pqp
+ * is the site's top page by search impressions.
+ */
+export async function RenewalFigure() {
+  const rates = await getPqpRates();
+  const [month, previousMonth] = Object.keys(rates).sort().reverse();
+  if (!month) {
+    return null;
+  }
+
+  const rows = PQP_CATEGORIES.flatMap((category) => {
+    const rate = rates[month]?.[category];
+    if (rate === undefined) {
+      return [];
+    }
+    const before = previousMonth ? rates[previousMonth]?.[category] : undefined;
+    return [
+      {
+        category,
+        change:
+          before === undefined ? "—" : signed(changeRatio(rate, before) * 100),
+        // LTA charges half the PQP, rounded up, for a 5-year renewal.
+        fiveYear: Math.ceil(rate / 2),
+        rate,
+      },
+    ];
+  });
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  return (
+    <section
+      aria-labelledby="renewal-heading"
+      className="flex scroll-mt-24 flex-col gap-6"
+      id="renewal"
+    >
+      <SectionHead
+        caption="What renewing costs, for 10 years or 5."
+        link={{ href: "/coe/pqp", label: "PQP rates" }}
+        title={
+          <span id="renewal-heading">
+            Renewing a COE{" "}
+            <span className={PERIOD}>PQP, {formatMonthLabel(month)}</span>
+          </span>
+        }
+      />
+      <Table variant="secondary">
+        <Table.ScrollContainer>
+          <Table.Content
+            aria-label={`Cost of renewing a COE, ${formatMonthLabel(month)}`}
+            className="tabular-nums"
+          >
+            <Table.Header>
+              <Table.Column className="max-md:px-2" isRowHeader>
+                Category
+              </Table.Column>
+              <Table.Column className="text-right max-md:px-2">
+                10 years
+              </Table.Column>
+              <Table.Column className="text-right max-md:px-2">
+                5 years
+              </Table.Column>
+              <Table.Column className="text-right max-md:px-2">
+                {previousMonth
+                  ? `vs ${formatMonthName(previousMonth)}`
+                  : "Change"}
+              </Table.Column>
+            </Table.Header>
+            <Table.Body>
+              {rows.map((row) => (
+                <Table.Row id={row.category} key={row.category}>
+                  <Table.Cell className="max-md:px-2">
+                    <span className="font-semibold">{row.category}</span>
+                    <span className="block text-muted text-xs max-md:hidden">
+                      {CATEGORY_DESCRIPTIONS[row.category]}
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell className="text-right font-semibold max-md:px-2">
+                    {formatCurrency(row.rate)}
+                  </Table.Cell>
+                  <Table.Cell className="text-right max-md:px-2">
+                    {formatCurrency(row.fiveYear)}
+                  </Table.Cell>
+                  <Table.Cell className="text-right max-md:px-2">
+                    {row.change}
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
+      </Table>
+      <SourceNote>
+        Source: LTA. A 5-year renewal costs half the PQP. LTA publishes no PQP
+        for Category E.
       </SourceNote>
     </section>
   );

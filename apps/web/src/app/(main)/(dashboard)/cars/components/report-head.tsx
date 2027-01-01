@@ -7,7 +7,6 @@ import {
 } from "@web/app/(main)/(dashboard)/cars/components/range-hero";
 import { RANGE_MONTHS } from "@web/app/(main)/(dashboard)/cars/components/ranges";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/cars/search-params";
-import { KeyNumberList } from "@web/components/shared/key-numbers";
 import { getDistinctFuelTypes } from "@web/queries/cars";
 import {
   getCarsComparison,
@@ -115,7 +114,6 @@ export const loadRegistrationsReport = cache(
       .slice(Math.max(0, selectedIndex + 1 - HERO_MONTHS), selectedIndex + 1)
       .map(({ total }) => total);
 
-    const lastTwelve = history.slice(-12).map(({ total }) => total);
     const yearMonths = history.filter((row) =>
       row.month.startsWith(`${year}-`),
     );
@@ -137,13 +135,6 @@ export const loadRegistrationsReport = cache(
       yearToDate,
       yearTotal: yearlyTotals.find((entry) => entry.year === year)?.total ?? 0,
       heroRange: rangeSummary(heroWindow, value, `${HERO_MONTHS} months`),
-      monthlyAverage: lastTwelve.length
-        ? Math.round(
-            lastTwelve.reduce((sum, total) => sum + total, 0) /
-              lastTwelve.length,
-          )
-        : 0,
-      bestMonth: lastTwelve.length ? Math.max(...lastTwelve) : 0,
     };
   },
 );
@@ -152,12 +143,6 @@ export const loadRegistrationsReport = cache(
 export async function ReportMonth({ searchParams }: ReportProps) {
   const { month } = await loadRegistrationsReport(searchParams);
   return formatMonthLabel(month);
-}
-
-/** "all fuel types", or the selected fuel type. */
-export async function ReportFuel({ searchParams }: ReportProps) {
-  const { fuelType } = await loadRegistrationsReport(searchParams);
-  return fuelType ?? "all fuel types";
 }
 
 /** The fuel type filter, with the values LTA records passed in. */
@@ -223,58 +208,5 @@ export async function ReportLead({ searchParams }: ReportProps) {
       {change}
       {close}.
     </Typography.Paragraph>
-  );
-}
-
-/**
- * The rail's figures: the selected month against the one before, the year so
- * far, and the average and best of the latest twelve months.
- */
-export async function ReportKeyNumbers({ searchParams }: ReportProps) {
-  const {
-    bestMonth,
-    comparison,
-    history,
-    month,
-    monthlyAverage,
-    previousValue,
-    value,
-    year,
-    yearMonths,
-  } = await loadRegistrationsReport(searchParams);
-  const best = history.slice(-12).find((row) => row.total === bestMonth);
-  const firstMonth = yearMonths.at(0);
-  const lastMonth = yearMonths.at(-1);
-
-  return (
-    <KeyNumberList
-      items={[
-        {
-          label: formatMonthLabel(month),
-          note: `${previousValue > 0 ? `${value < previousValue ? "−" : "+"}${Math.abs(((value - previousValue) / previousValue) * 100).toFixed(1)}% on` : "Against"} ${formatMonthName(comparison.previousMonth.period)}'s ${formatCount(previousValue)}`,
-          value: formatCount(value),
-        },
-        {
-          label: `${year} to date`,
-          note:
-            firstMonth && lastMonth
-              ? `${formatMonthName(firstMonth.month)} to ${formatMonthName(lastMonth.month)}`
-              : undefined,
-          value: formatCount(
-            yearMonths.reduce((sum, row) => sum + row.total, 0),
-          ),
-        },
-        {
-          label: "12-month average",
-          note: "a month",
-          value: formatCount(monthlyAverage),
-        },
-        {
-          label: "Best month",
-          note: best ? formatMonthLabel(best.month) : "Last 12 months",
-          value: formatCount(bestMonth),
-        },
-      ]}
-    />
   );
 }

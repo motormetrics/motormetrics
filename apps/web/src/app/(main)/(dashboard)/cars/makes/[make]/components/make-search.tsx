@@ -10,14 +10,16 @@ import posthog from "posthog-js";
 import type { Key } from "react";
 
 interface MakeSearchProps {
+  /** The make the page is about, shown as the current choice. */
+  make: Make;
   makes: Make[];
 }
 
-export function MakeSearch({ makes }: MakeSearchProps) {
+export function MakeSearch({ make, makes }: MakeSearchProps) {
   const router = useRouter();
 
   const handleSelectionChange = (key: Key | null) => {
-    if (key) {
+    if (key && key !== make) {
       posthog.capture("car_make_searched", { make: key as string });
       router.push(`/cars/makes/${slugify(key as string)}`);
     }
@@ -25,7 +27,9 @@ export function MakeSearch({ makes }: MakeSearchProps) {
 
   return (
     <ComboBox
-      aria-label="Search make"
+      aria-label="Make"
+      defaultValue={make}
+      fullWidth
       onSelectionChange={handleSelectionChange}
     >
       <ComboBox.InputGroup>

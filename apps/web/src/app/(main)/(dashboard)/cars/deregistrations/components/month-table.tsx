@@ -31,8 +31,9 @@ export function MonthTable({
   rows: { counts: number[]; month: string; total: number }[];
   selectedMonth: string;
 }) {
+  // Pulled out by the rows' padding, so the text lines up with the heading.
   return (
-    <div className="flex flex-col">
+    <div className="-mx-2 flex flex-col max-md:-mx-1">
       <div className={cn(ROW, "pb-2 font-semibold text-muted text-xs")}>
         <span className={MONTH_CELL}>Month</span>
         <span className={COUNT_CELL}>Total</span>

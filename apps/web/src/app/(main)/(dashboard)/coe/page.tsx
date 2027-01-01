@@ -12,9 +12,7 @@ import {
 } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
 import {
   CoeExerciseName,
-  CoeRenewalKeys,
   CoeSource,
-  CoeYearAverageKeys,
 } from "@web/app/(main)/(dashboard)/coe/components/coe-head";
 import { COE_FAQS } from "@web/app/(main)/(dashboard)/coe/components/faq-data";
 import { PqpCeiling } from "@web/app/(main)/(dashboard)/coe/components/pqp-ceiling";
@@ -31,7 +29,7 @@ import {
   SectionHead,
 } from "@web/components/shared/overview";
 import { PageFaq } from "@web/components/shared/page-faq";
-import { FilterGroup, FiltersPanel } from "@web/components/shared/page-filters";
+import { FilterGroup } from "@web/components/shared/page-filters";
 import { PageHead } from "@web/components/shared/page-head";
 import { PageBody, RelatedLinks } from "@web/components/shared/page-layout";
 import { StructuredData } from "@web/components/structured-data";
@@ -119,19 +117,7 @@ export default function Page() {
         title="COE bidding results"
       />
 
-      <PageBody
-        rail={
-          <>
-            <FiltersPanel>{filters}</FiltersPanel>
-            <SectionErrorBoundary title="PQP rates unavailable">
-              <CoeRenewalKeys />
-            </SectionErrorBoundary>
-            <SectionErrorBoundary title="Average premium unavailable">
-              <CoeYearAverageKeys />
-            </SectionErrorBoundary>
-          </>
-        }
-      >
+      <PageBody filters={filters}>
         <section className="flex flex-col gap-4" id="coe-premiums">
           <SectionHead caption={<CoeExerciseName />} title="COE premiums" />
           <SectionErrorBoundary title="COE premiums unavailable">
@@ -165,8 +151,7 @@ export default function Page() {
         </section>
       </PageBody>
 
-      {/* Sections the artboard does not draw sit below the two columns, so
-          that on a narrow screen the key figures come before them. */}
+      {/* The remaining sections run the full width, below the sidebar. */}
       <PageBody>
         <Hairline />
 

@@ -1,7 +1,6 @@
 import { Skeleton, Typography } from "@heroui/react";
 import {
   DeregistrationsHero,
-  DeregistrationsKeyNumbers,
   DeregistrationsLead,
   ReportMonth,
 } from "@web/app/(main)/(dashboard)/cars/deregistrations/components/deregistrations-head";
@@ -117,23 +116,18 @@ export default function DeregistrationsPage({ searchParams }: PageProps) {
         title="Deregistrations"
       />
 
-      {/* No filters on this page: the right sidebar holds key figures only. */}
-      <PageBody
-        rail={
-          <SectionErrorBoundary title="Key numbers unavailable">
-            <DeregistrationsKeyNumbers report={report} />
-          </SectionErrorBoundary>
-        }
-      >
+      <PageBody>
         <section className="flex flex-col gap-4">
           <SectionErrorBoundary title="Deregistrations summary unavailable">
             <DeregistrationsHero report={report} />
           </SectionErrorBoundary>
-          <Typography.Paragraph className="max-w-prose tabular-nums">
-            <Suspense fallback={<Skeleton className="h-12 w-full" />}>
+          {/* The boundary sits outside the paragraph: the skeleton is a div,
+              which a paragraph cannot hold. */}
+          <Suspense fallback={<Skeleton className="h-12 w-full" />}>
+            <Typography.Paragraph className="max-w-prose tabular-nums">
               <DeregistrationsLead report={report} />
-            </Suspense>
-          </Typography.Paragraph>
+            </Typography.Paragraph>
+          </Suspense>
           <Typography.Paragraph color="muted" size="sm">
             Source: LTA via DataMall. Scrapped or exported, by the COE category
             the quota returns to.
@@ -145,11 +139,7 @@ export default function DeregistrationsPage({ searchParams }: PageProps) {
         <SectionErrorBoundary title="Deregistrations unavailable">
           <DeregistrationsReport report={report} />
         </SectionErrorBoundary>
-      </PageBody>
 
-      {/* Sections the artboard does not draw sit below the two columns, so
-          that on a narrow screen the key figures come before them. */}
-      <PageBody>
         <Hairline />
 
         <DeregistrationsAbout />

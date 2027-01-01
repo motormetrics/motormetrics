@@ -55,7 +55,14 @@ export function FuelTypeTable({
   const leadCount = Math.max(1, ...rows.map((row) => row.count));
 
   return (
-    <div className={cn("flex flex-col", isPending && "opacity-70")}>
+    // Pulled out by the rows' padding, so the text lines up with the section's
+    // heading and the tint of a hovered row reaches past it.
+    <div
+      className={cn(
+        "-mx-2 flex flex-col max-md:-mx-1",
+        isPending && "opacity-70",
+      )}
+    >
       <div className={cn(ROW, "pb-2 font-semibold text-muted text-xs")}>
         <span className={NAME_CELL}>Fuel type</span>
         <span className={CARS_CELL}>Cars</span>

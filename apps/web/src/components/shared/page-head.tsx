@@ -22,6 +22,7 @@ import type { ComponentProps, ReactNode } from "react";
  * and source. `sub` takes a node so a page can stream it in its own Suspense.
  */
 export function PageHead({
+  alignToSidebar = false,
   badge,
   contentType,
   controls,
@@ -31,6 +32,11 @@ export function PageHead({
   sub,
   title,
 }: {
+  /**
+   * Line the controls up with both edges of the filters sidebar below. For a
+   * page whose control is a select; a row of tabs is wider than the sidebar.
+   */
+  alignToSidebar?: boolean;
   /** Status chip rendered beside the title, e.g. a "Beta" marker. */
   badge?: ReactNode;
   /** What the share pill reports to analytics; dashboards by default. */
@@ -51,8 +57,20 @@ export function PageHead({
   title: string;
 }) {
   return (
-    <div className="flex flex-wrap items-end gap-6">
-      <div className={cn("flex flex-col gap-2", description && "max-w-prose")}>
+    <div
+      className={cn(
+        "flex flex-wrap items-end gap-6",
+        // The grid `PageBody` draws for its sections and sidebar.
+        alignToSidebar && "xl:grid xl:grid-cols-4 xl:gap-10",
+      )}
+    >
+      <div
+        className={cn(
+          "flex flex-col gap-2",
+          description && "max-w-prose",
+          alignToSidebar && "xl:col-span-3",
+        )}
+      >
         {eyebrow ? (
           <Typography.Paragraph
             className="uppercase"
@@ -88,7 +106,12 @@ export function PageHead({
       {/* `min-w-0` so a control wider than the phone — the COE range tabs run
           to 452px — clips into its own scroll area instead of stretching the
           page. */}
-      <div className="flex min-w-0 max-w-full flex-wrap items-end gap-x-4 gap-y-2 sm:ml-auto">
+      <div
+        className={cn(
+          "flex min-w-0 max-w-full flex-wrap items-end gap-x-4 gap-y-2 max-md:w-full sm:ml-auto",
+          alignToSidebar && "xl:ml-0 xl:flex-nowrap xl:gap-x-2",
+        )}
+      >
         {controls}
         {filters ? <FiltersSheet>{filters}</FiltersSheet> : null}
         <SharePill contentType={contentType} title={title} />

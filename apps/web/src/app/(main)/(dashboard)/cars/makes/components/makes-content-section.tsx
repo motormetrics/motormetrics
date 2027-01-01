@@ -97,8 +97,8 @@ export function MakesContentSection({
 
 /**
  * What the page had before and the artboard leaves out: the summary, the
- * movers, the electric-only makes and the directory. Rendered below the two
- * columns, so that on a narrow screen the key figures come before them.
+ * movers, the electric-only makes and the directory. Rendered the
+ * full width, below the sidebar.
  */
 export function MakesSecondarySection({
   searchParams,

@@ -1,4 +1,4 @@
-import { cn, Typography } from "@heroui/react";
+import { cn } from "@heroui/react";
 import type { ReactNode } from "react";
 
 /** One ruled key number: label, figure and an optional note. */
@@ -9,10 +9,9 @@ export interface KeyNumber {
 }
 
 /**
- * One cell of the key-number grid. `KeyNumberList` draws a whole list; a page
- * whose figures stream renders the cells itself inside its own `<dl>`.
+ * One cell of the key-number grid.
  */
-export function KeyNumberItem({ label, note, value }: KeyNumber) {
+function KeyNumberItem({ label, note, value }: KeyNumber) {
   return (
     <div className="flex min-w-0 flex-col gap-1 py-4">
       <dt className="font-semibold text-muted text-xs">{label}</dt>
@@ -26,11 +25,9 @@ export function KeyNumberItem({ label, note, value }: KeyNumber) {
 
 /**
  * The ruled grid the key numbers sit in: four across under the head, then
- * `besideHead` across once the head grid puts them in its right half. The
- * Makes, COE premiums, PQP, deregistrations and EV pages stay four across;
- * the other pages drop to two.
+ * `besideHead` across once the head grid puts them in its right half.
  */
-export function KeyNumberGrid({
+function KeyNumberGrid({
   besideHead = 2,
   children,
 }: {
@@ -64,56 +61,5 @@ export function KeyNumberList({
         <KeyNumberItem key={index} {...item} />
       ))}
     </KeyNumberGrid>
-  );
-}
-
-/**
- * The key numbers beside the page head on a wide column and under it before
- * then, closed by the "on this page" links to each figure and the source.
- * The eyebrow, links and source are fixed copy, so they stay in the static
- * shell; only `children` may stream.
- */
-export function KeysAside({
-  children,
-  eyebrow,
-  jump,
-  label,
-  source,
-}: {
-  children: ReactNode;
-  eyebrow: ReactNode;
-  jump: { href: string; label: string }[];
-  label: string;
-  source: ReactNode;
-}) {
-  return (
-    <aside aria-label={label} className="flex min-w-0 flex-col gap-4">
-      <Typography.Paragraph
-        className="uppercase"
-        color="muted"
-        size="xs"
-        weight="semibold"
-      >
-        {eyebrow}
-      </Typography.Paragraph>
-      {children}
-      <nav aria-label="On this page">
-        <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-          {jump.map((item) => (
-            <li key={item.label}>
-              <a
-                className="font-medium text-accent no-underline transition-colors hover:text-accent"
-                href={item.href}
-              >
-                {item.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <Typography.Paragraph color="muted" size="xs">
-        {source}
-      </Typography.Paragraph>
-    </aside>
   );
 }

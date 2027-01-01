@@ -1,6 +1,4 @@
 import { Skeleton } from "@heroui/react";
-import { formatDateToMonthYear } from "@motormetrics/utils/format-date-to-month-year";
-import { deriveChargingNetworkGrowth } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/charging-network";
 import {
   loadEvMonth,
   type SelectionProps,
@@ -10,43 +8,16 @@ import {
   formatPoints,
   shareRange,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-summary";
-import {
-  CHARGING_POINT_TARGET_2030,
-  ELECTRIC_POPULATION_FUEL_TYPE,
-} from "@web/app/(main)/(dashboard)/cars/electric-vehicles/constants";
-import {
-  KeyNumberGrid,
-  KeyNumberItem,
-  KeysAside,
-} from "@web/components/shared/key-numbers";
 import { RangeBar } from "@web/components/shared/range-bar";
 import { RangeFigure, RangeHero } from "@web/components/shared/range-hero";
-import {
-  getEvChargingNetworkSummary,
-  getEvChargingRegistrationsByMonth,
-} from "@web/queries/ev-charging";
-import { getVehiclePopulationByYearAndFuelType } from "@web/queries/vehicle-population";
 import {
   formatMonthLabel,
   formatMonthName,
 } from "@web/utils/dates/format-month";
-import { shiftMonth } from "@web/utils/dates/month-arithmetic";
 import { Suspense } from "react";
 
 /** Months the range bar under the headline share spans. */
 const RANGE_MONTHS = 12;
-
-const formatCount = (value: number) => value.toLocaleString("en-SG");
-
-/** The links the comp lists under the key numbers, to each figure below. */
-const JUMP_LINKS = [
-  { href: "#ev-share", label: "Electric share by month and year" },
-  { href: "#ev-trend", label: "Registrations by month" },
-  { href: "#ev-mix", label: "New cars by fuel type" },
-  { href: "#ev-makes", label: "Leading electric makes" },
-  { href: "#ev-road", label: "On the road" },
-  { href: "#ev-charging", label: "Charging and incentives" },
-];
 
 /** "August 2026", wherever a label names the selected month. */
 export async function SelectedMonth({ selection }: SelectionProps) {
@@ -137,103 +108,4 @@ export async function EvLead({ selection }: SelectionProps) {
     share: data.share,
     total: data.total,
   });
-}
-
-/** Electric vehicles of every type on the road at the latest year end. */
-async function loadElectricOnTheRoad() {
-  const byFuelType = await getVehiclePopulationByYearAndFuelType();
-  // Rows come back newest year first.
-  const year = byFuelType.at(0)?.year;
-
-  const total = byFuelType
-    .filter(
-      (row) =>
-        row.year === year && row.fuelType === ELECTRIC_POPULATION_FUEL_TYPE,
-    )
-    .reduce((sum, row) => sum + row.total, 0);
-
-  return { total, year };
-}
-
-async function EvKeyNumberItems({ selection }: SelectionProps) {
-  const [data, onTheRoad, network, monthly] = await Promise.all([
-    selection.then(loadEvMonth),
-    loadElectricOnTheRoad(),
-    getEvChargingNetworkSummary(),
-    getEvChargingRegistrationsByMonth(),
-  ]);
-  const growth = deriveChargingNetworkGrowth(monthly);
-  const monthLabel = data ? formatMonthLabel(data.point.month) : "";
-
-  const keyNumbers = [
-    ...(data
-      ? [
-          {
-            label: `New electric cars, ${monthLabel}`,
-            note: `of ${formatCount(data.total)} new cars`,
-            value: formatCount(data.point.BEV),
-          },
-          {
-            label: `Electric, petrol-electric and diesel-electric share, ${monthLabel}`,
-            note:
-              data.previousMonth && data.previousElectrifiedShare !== undefined
-                ? `${formatPoints(data.electrifiedShare - data.previousElectrifiedShare)} on ${formatMonthName(data.previousMonth)}`
-                : undefined,
-            value: `${data.electrifiedShare.toFixed(1)}%`,
-          },
-        ]
-      : []),
-    ...(onTheRoad.total > 0
-      ? [
-          {
-            label: "Electric vehicles on the road",
-            note: `All vehicle types, 31 December ${onTheRoad.year}`,
-            value: formatCount(onTheRoad.total),
-          },
-        ]
-      : []),
-    ...(network.connectors > 0
-      ? [
-          {
-            label: "Public charging points",
-            note: [
-              growth?.growthPercent != null
-                ? `${growth.growthPercent >= 0 ? "+" : "−"}${Math.abs(growth.growthPercent).toFixed(0)}% on ${formatDateToMonthYear(shiftMonth(growth.asOf, -12))}`
-                : null,
-              `${((network.connectors / CHARGING_POINT_TARGET_2030) * 100).toFixed(1)}% of the 2030 target`,
-            ]
-              .filter(Boolean)
-              .join(" · "),
-            value: formatCount(network.connectors),
-          },
-        ]
-      : []),
-  ];
-
-  return keyNumbers.map((keyNumber) => (
-    <KeyNumberItem key={keyNumber.label} {...keyNumber} />
-  ));
-}
-
-/**
- * The key numbers in the right sidebar, under the filters, then links to
- * each figure.
- */
-export function EvKeyNumbers({ selection }: SelectionProps) {
-  return (
-    <KeysAside
-      eyebrow="Electric cars"
-      jump={JUMP_LINKS}
-      label="Key numbers"
-      source="Source: LTA via DataMall; charging points from LTA."
-    >
-      <KeyNumberGrid besideHead={4}>
-        <Suspense
-          fallback={<Skeleton className="col-span-full my-4 h-16 w-full" />}
-        >
-          <EvKeyNumberItems selection={selection} />
-        </Suspense>
-      </KeyNumberGrid>
-    </KeysAside>
-  );
 }

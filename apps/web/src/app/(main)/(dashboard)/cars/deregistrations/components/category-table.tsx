@@ -28,8 +28,9 @@ export function CategoryTable({
 }) {
   const largest = Math.max(...rows.map(({ count }) => count));
 
+  // Pulled out by the rows' padding, so the text lines up with the heading.
   return (
-    <div className="flex flex-col">
+    <div className="-mx-2 flex flex-col max-md:-mx-1">
       <div className="flex items-end gap-4 px-2 pb-2 font-semibold text-muted text-xs max-md:gap-2 max-md:px-1">
         <span className="min-w-0 flex-1">Category</span>
         <span className="min-w-0 flex-1 max-lg:hidden">Description</span>

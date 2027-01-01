@@ -1,8 +1,12 @@
 import { COE_CATEGORIES } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
 import type { COECategory } from "@web/types";
 
-/** Shared by the column header and every row, so the columns line up. */
-export const EXERCISE_ROW = "flex items-center gap-4 px-4 py-2 max-md:px-2";
+/**
+ * Shared by the column header and every row, so the columns line up. Pulled
+ * out by its own padding, so the text lines up with the section's heading.
+ */
+export const EXERCISE_ROW =
+  "-mx-4 flex items-center gap-4 px-4 py-2 max-md:-mx-2 max-md:px-2";
 export const EXERCISE_CELL =
   "flex w-28 shrink-0 flex-col items-end gap-px max-xl:w-24 max-md:w-16";
 /** The yearly list's phone fold: a narrow year, the cells sharing the rest. */

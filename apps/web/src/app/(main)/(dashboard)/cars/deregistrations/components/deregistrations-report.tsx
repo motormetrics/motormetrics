@@ -170,10 +170,7 @@ export function DeregistrationsReport({ report }: ReportProps) {
   );
 }
 
-/**
- * The note on what the figures count. Static copy, rendered below the two
- * columns so that on a narrow screen the key figures come before it.
- */
+/** The note on what the figures count. */
 export function DeregistrationsAbout() {
   return (
     <section className="flex scroll-mt-4 flex-col gap-4" id="dr-about">

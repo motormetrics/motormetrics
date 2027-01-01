@@ -14,15 +14,12 @@ import {
   FuelTypeRadios,
   PeriodSwitch,
 } from "@web/app/(main)/(dashboard)/cars/makes/components/makes-filters";
-import {
-  MakesKeyNumbers,
-  MakesPeriod,
-} from "@web/app/(main)/(dashboard)/cars/makes/components/makes-head";
+import { MakesPeriod } from "@web/app/(main)/(dashboard)/cars/makes/components/makes-head";
 import { RaceSection } from "@web/app/(main)/(dashboard)/cars/makes/components/race-section";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
 import { Hairline, OverviewPage } from "@web/components/shared/overview";
 import { PageFaq } from "@web/components/shared/page-faq";
-import { FilterGroup, FiltersPanel } from "@web/components/shared/page-filters";
+import { FilterGroup } from "@web/components/shared/page-filters";
 import { PageHead } from "@web/components/shared/page-head";
 import {
   PageBody,
@@ -138,21 +135,11 @@ export default function CarMakesPage({ searchParams }: PageProps) {
         title="Makes"
       />
 
-      <PageBody
-        rail={
-          <>
-            <FiltersPanel>{filters}</FiltersPanel>
-            <SectionErrorBoundary title="Key numbers unavailable">
-              <MakesKeyNumbers />
-            </SectionErrorBoundary>
-          </>
-        }
-      >
+      <PageBody filters={filters}>
         <MakesContentSection searchParams={searchParams} />
       </PageBody>
 
-      {/* Sections the artboard does not draw sit below the two columns, so
-          that on a narrow screen the key figures come before them. */}
+      {/* The remaining sections run the full width, below the sidebar. */}
       <PageBody>
         <Hairline />
 

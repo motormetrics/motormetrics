@@ -8,7 +8,6 @@ import {
 } from "@web/app/(main)/(dashboard)/coe/pqp/components/pqp-filters";
 import {
   PQPAnswer,
-  PQPKeyNumbers,
   PQPLead,
   PQPSource,
 } from "@web/app/(main)/(dashboard)/coe/pqp/components/pqp-headline";
@@ -20,20 +19,16 @@ import {
   PQPTradeoffs,
   PQPTrend,
 } from "@web/app/(main)/(dashboard)/coe/pqp/components/pqp-report";
-import {
-  type PQPPageProps,
-  SelectedLabel,
-} from "@web/app/(main)/(dashboard)/coe/pqp/components/pqp-view";
+import type { PQPPageProps } from "@web/app/(main)/(dashboard)/coe/pqp/components/pqp-view";
 import { PQP_CATEGORY_KEYS } from "@web/app/(main)/(dashboard)/coe/pqp/search-params";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
-import { KeysAside } from "@web/components/shared/key-numbers";
 import {
   Hairline,
   OverviewPage,
   SectionHead,
 } from "@web/components/shared/overview";
 import { PageFaq } from "@web/components/shared/page-faq";
-import { FilterGroup, FiltersPanel } from "@web/components/shared/page-filters";
+import { FilterGroup } from "@web/components/shared/page-filters";
 import { PageHead } from "@web/components/shared/page-head";
 import { PageBody, RelatedLinks } from "@web/components/shared/page-layout";
 import { StructuredData } from "@web/components/structured-data";
@@ -108,16 +103,6 @@ const structuredData: WithContext<WebPage> = {
     url: SITE_URL,
   },
 };
-
-/** The sections below the head, for the key numbers' "On this page" links. */
-const JUMP_LINKS = [
-  { href: "#renewal-calculator", label: "Renewal calculator" },
-  { href: "#pqp-trend", label: "PQP by month" },
-  { href: "#pqp-rates", label: "Rates by category" },
-  { href: "#pqp-cmp", label: "PQP against the premium" },
-  { href: "#pqp-months", label: "Month by month" },
-  { href: "#pqp-notes", label: "Renewing versus bidding" },
-];
 
 /**
  * The questions and their FAQPage schema, with the month's rates quoted. It
@@ -209,30 +194,7 @@ export default function PQPRatesPage({ searchParams }: PQPPageProps) {
         title="PQP rates"
       />
 
-      <PageBody
-        rail={
-          <>
-            <FiltersPanel>{filters}</FiltersPanel>
-            <KeysAside
-              eyebrow={
-                <>
-                  Key numbers ·{" "}
-                  <SelectedLabel part="both" searchParams={searchParams} />
-                </>
-              }
-              jump={JUMP_LINKS}
-              label="Key numbers"
-              source="Source: LTA via DataMall."
-            >
-              <SectionErrorBoundary title="Key numbers unavailable">
-                <Suspense fallback={<Skeleton className="h-40 w-full" />}>
-                  <PQPKeyNumbers searchParams={searchParams} />
-                </Suspense>
-              </SectionErrorBoundary>
-            </KeysAside>
-          </>
-        }
-      >
+      <PageBody filters={filters}>
         <section className="flex flex-col gap-4">
           <SectionErrorBoundary title="PQP unavailable">
             <Suspense fallback={<Skeleton className="h-44 w-full max-w-xl" />}>
@@ -250,8 +212,7 @@ export default function PQPRatesPage({ searchParams }: PQPPageProps) {
         <PQPMonths searchParams={searchParams} />
       </PageBody>
 
-      {/* Sections the artboard does not draw sit below the two columns, so
-          that on a narrow screen the key figures come before them. */}
+      {/* The remaining sections run the full width, below the sidebar. */}
       <PageBody>
         <Hairline />
         <PQPRates searchParams={searchParams} />

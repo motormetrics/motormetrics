@@ -27,6 +27,7 @@ export async function CarsMonthPicker({
 
   return (
     <MonthSelect
+      fullWidth
       latestMonth={months[0]}
       months={months}
       wasAdjusted={wasAdjusted}

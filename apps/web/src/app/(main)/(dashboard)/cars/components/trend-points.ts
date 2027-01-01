@@ -41,3 +41,29 @@ export function trendPoints(
     };
   });
 }
+
+/** Months since year zero, so two can be subtracted. */
+const monthIndex = (month: string) => {
+  const [year, monthPart] = month.split("-").map(Number);
+  return year * 12 + monthPart;
+};
+
+/**
+ * The mean of the months the chart covers. A fuel type's series leaves out the
+ * months it registered nothing, so the total is shared over the calendar
+ * months from first to last rather than over the rows.
+ */
+export function averagePerMonth(
+  series: { month: string; total: number }[],
+): number {
+  const first = series.at(0);
+  const last = series.at(-1);
+  if (!first || !last) {
+    return 0;
+  }
+
+  const total = series.reduce((sum, row) => sum + row.total, 0);
+  return Math.round(
+    total / (monthIndex(last.month) - monthIndex(first.month) + 1),
+  );
+}

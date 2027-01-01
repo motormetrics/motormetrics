@@ -23,21 +23,21 @@ export function FilterGroup({
 }
 
 /**
- * The page's filters as a tinted panel at the top of the right sidebar. Shown
- * once the sidebar sits beside the sections; before then `FiltersSheet` in
- * the page head carries the same controls.
+ * The page's filters as a tinted panel, which is the whole of the right
+ * sidebar. Shown once it fits beside the sections; before then `FiltersSheet`
+ * in the page head carries the same controls.
  */
 export function FiltersPanel({ children }: { children: ReactNode }) {
   return (
-    <section
+    <aside
       aria-label="Filters"
-      className="flex flex-col gap-4 rounded-2xl bg-surface-secondary p-5 max-xl:hidden"
+      className="flex min-w-0 flex-col gap-4 rounded-2xl bg-surface-secondary p-5 max-xl:hidden xl:sticky xl:top-20"
     >
       <Typography.Heading className="text-base" level={2}>
         Filters
       </Typography.Heading>
       {children}
-    </section>
+    </aside>
   );
 }
 
@@ -50,7 +50,7 @@ export function FiltersSheet({ children }: { children: ReactNode }) {
   return (
     <Sheet placement="right">
       <Sheet.Trigger>
-        <Button className="xl:hidden" variant="outline">
+        <Button className="xl:hidden" size="sm" variant="outline">
           <ListFilter aria-hidden="true" className="size-4" />
           Filters
         </Button>

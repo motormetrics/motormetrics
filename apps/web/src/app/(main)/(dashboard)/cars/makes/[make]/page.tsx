@@ -1,5 +1,4 @@
 import { Skeleton, Typography } from "@heroui/react";
-import { formatOrdinal } from "@motormetrics/utils/format-ordinal";
 import { slugify } from "@motormetrics/utils/slugify";
 import { TwoShadeTrendChart } from "@web/app/(main)/(dashboard)/cars/components/two-shade-trend-chart";
 import { CoeComparisonChart } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/coe-comparison-chart";
@@ -10,7 +9,6 @@ import {
   MakeReport,
 } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/make-report";
 import { MakeSearch } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/make-search";
-import { percentage } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/percentage";
 import { periodLabel } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/period";
 import { summariseMake } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/summary";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/cars/makes/[make]/search-params";
@@ -19,7 +17,6 @@ import { pairsWithMake } from "@web/app/(main)/(dashboard)/cars/makes/compare/[p
 import { PeriodSwitch } from "@web/app/(main)/(dashboard)/cars/makes/components/makes-filters";
 import { axisTicks } from "@web/app/(main)/(dashboard)/components/overview-series";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
-import { KeyNumberList, KeysAside } from "@web/components/shared/key-numbers";
 import { MakeAvatar } from "@web/components/shared/make-avatar";
 import { MonthSelect } from "@web/components/shared/month-select";
 import {
@@ -30,7 +27,7 @@ import {
   SourceNote,
 } from "@web/components/shared/overview";
 import { PageFaq } from "@web/components/shared/page-faq";
-import { FilterGroup, FiltersPanel } from "@web/components/shared/page-filters";
+import { FilterGroup } from "@web/components/shared/page-filters";
 import { PageHead } from "@web/components/shared/page-head";
 import {
   PageBody,
@@ -60,11 +57,9 @@ import {
 } from "@web/queries/cars/makes/period-totals";
 import { getCarLogoMap } from "@web/queries/logos";
 import type { Make } from "@web/types";
-import { percentageChange } from "@web/utils/change-ratio";
 import {
   formatChartMonth,
   formatMonthLabel,
-  formatMonthName,
 } from "@web/utils/dates/format-month";
 import { shiftMonth } from "@web/utils/dates/month-arithmetic";
 import { fetchMonthsForCars, getMonthOrLatest } from "@web/utils/dates/months";
@@ -136,6 +131,7 @@ async function loadMakeSummary(make: string): Promise<string | undefined> {
     month,
     previousCount: countIn(previousMonth),
     rank: yearEntry ? yearTotals.indexOf(yearEntry) + 1 : undefined,
+    marketYearToDate: yearTotals.reduce((sum, entry) => sum + entry.count, 0),
     yearToDate: yearEntry?.count ?? 0,
   });
 }
@@ -215,23 +211,20 @@ function MakeHeadSkeleton() {
   );
 }
 
-/** The sections of the report, for the key numbers' "On this page" links. */
-const JUMP_LINKS = [
-  { href: "#make-trend", label: "By month" },
-  { href: "#make-fuel-types", label: "By fuel type" },
-  { href: "#make-vehicle-types", label: "By vehicle type" },
-  { href: "#make-peers", label: "Against other makes" },
-];
-
 export default function CarMakePage({
   params,
   searchParams: searchParamsPromise,
 }: PageProps) {
-  // The month and the fuel type narrow the page, so they sit in the right
-  // sidebar, with a "Filters" button in the head where the sidebar does not
-  // fit. Built once and handed to both.
+  // The make, the month and the fuel type set what the page shows, so they sit
+  // in the right sidebar, with a "Filters" button in the head where the sidebar
+  // does not fit. Built once and handed to both.
   const filters = (
     <>
+      <FilterGroup label="Make">
+        <Suspense fallback={<Skeleton className="h-10 w-full" />}>
+          <MakeSelect params={params} />
+        </Suspense>
+      </FilterGroup>
       <FilterGroup label="Month">
         <Suspense fallback={<Skeleton className="h-10 w-full" />}>
           <MakeMonthSelect searchParams={searchParamsPromise} />
@@ -262,18 +255,7 @@ export default function CarMakePage({
         />
       </Suspense>
 
-      <PageBody
-        rail={
-          <>
-            <FiltersPanel>{filters}</FiltersPanel>
-            <SectionErrorBoundary title="Key numbers unavailable">
-              <Suspense fallback={<Skeleton className="h-72 w-full" />}>
-                <MakeRail params={params} searchParams={searchParamsPromise} />
-              </Suspense>
-            </SectionErrorBoundary>
-          </>
-        }
-      >
+      <PageBody filters={filters}>
         <SectionErrorBoundary title="Make data unavailable">
           <Suspense
             fallback={
@@ -292,8 +274,7 @@ export default function CarMakePage({
         </SectionErrorBoundary>
       </PageBody>
 
-      {/* Sections the artboard does not draw sit below the two columns, so
-          that on a narrow screen the key figures come before them. */}
+      {/* The remaining sections run the full width, below the sidebar. */}
       <PageBody>
         <SectionErrorBoundary title="Make breakdown unavailable">
           <Suspense fallback={<Skeleton className="h-96 w-full" />}>
@@ -516,102 +497,18 @@ async function MakeFuelTypeSelect({ params, searchParams }: PageProps) {
   return <FuelTypeSelect fuelTypes={fuelTypeOptions} />;
 }
 
-/**
- * The right sidebar under the filters: the make's key numbers for the
- * selected period, the way back to every make, and the picker that jumps to
- * another make's page.
- */
-async function MakeRail({ params, searchParams }: PageProps) {
+/** The make the page is about, in the filters. Choosing another opens its page. */
+async function MakeSelect({ params }: Pick<PageProps, "params">) {
   const [{ exactMake }, makes] = await Promise.all([
     resolveMake(params),
     getDistinctMakes(),
   ]);
 
   return (
-    <>
-      <KeysAside
-        eyebrow={`Key numbers · ${exactMake}`}
-        jump={JUMP_LINKS}
-        label="Key numbers"
-        source="Source: LTA via DataMall."
-      >
-        <Suspense fallback={<Skeleton className="h-40 w-full" />}>
-          <MakeKeyNumbers make={exactMake} searchParams={searchParams} />
-        </Suspense>
-      </KeysAside>
-      <div className="flex flex-col gap-2">
-        <Typography.Paragraph color="muted" size="xs" weight="semibold">
-          Go to another make
-        </Typography.Paragraph>
-        <MakeSearch makes={makes.map(({ make }) => make)} />
-        <SectionLink className="ml-0 self-start" href="/cars/makes">
-          All makes
-        </SectionLink>
-      </div>
-    </>
-  );
-}
-
-/**
- * The make's figures for the selected period, month and fuel type: the ones
- * the page used to open on, now beside the report.
- */
-async function MakeKeyNumbers({
-  make,
-  searchParams,
-}: {
-  make: string;
-  searchParams: Promise<SearchParams>;
-}) {
-  const {
-    fuelType,
-    makesCount,
-    marketTotal,
-    month,
-    monthCount,
-    periodCaption,
-    previousMonthCount,
-    previousTotal,
-    rank,
-    total,
-  } = await loadMakeReport(make, searchParams);
-  const formatCount = (value: number) => value.toLocaleString("en-SG");
-  const changeOn = (current: number, previous: number) =>
-    previous > 0
-      ? `${current < previous ? "−" : "+"}${Math.abs(percentageChange(current, previous)).toFixed(1)}%`
-      : null;
-  const yearChange = changeOn(total, previousTotal);
-  const monthChange = changeOn(monthCount, previousMonthCount);
-
-  return (
-    <KeyNumberList
-      besideHead={4}
-      items={[
-        {
-          label: fuelType ? `New ${fuelType} cars` : "New cars",
-          note: `${periodCaption}${yearChange ? ` · ${yearChange} on a year earlier` : ""}`,
-          value: formatCount(total),
-        },
-        {
-          label: "Rank",
-          note: fuelType
-            ? `of ${makesCount} makes, all fuel types`
-            : `of ${makesCount} makes`,
-          value: rank > 0 ? formatOrdinal(rank) : "–",
-        },
-        {
-          label: "Share of new cars",
-          note: `of ${formatCount(marketTotal)} new cars`,
-          value: percentage(total, marketTotal),
-        },
-        {
-          label: formatMonthLabel(month),
-          note: monthChange
-            ? `${monthChange} on ${formatMonthName(shiftMonth(month, -1))}`
-            : "none the month before",
-          value: formatCount(monthCount),
-        },
-      ]}
+    <MakeSearch
+      key={exactMake}
+      make={exactMake}
+      makes={makes.map(({ make }) => make)}
     />
   );
 }
