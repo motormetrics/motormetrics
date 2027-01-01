@@ -157,9 +157,9 @@ function Source() {
 }
 
 /**
- * HeroUI Pro's inset sidebar: a Deep Blue band around the page's card, the
- * same in both themes (the band's colours are set in globals.css, as the
- * sidebar has no colour tokens of its own). The router is passed to the
+ * HeroUI Pro's default sidebar: a Deep Blue band beside the page, the same in
+ * both themes (the band's colours are set in globals.css, as the sidebar has
+ * no colour tokens of its own). The router is passed to the
  * provider so menu items navigate client-side.
  */
 export function InsetVariant({
@@ -176,12 +176,10 @@ export function InsetVariant({
   const crumbs = getCrumbs(pathname, currentUrl);
 
   return (
-    <Sidebar.Provider
-      collapsible="offcanvas"
-      navigate={router.push}
-      variant="inset"
-    >
-      <Sidebar>
+    <Sidebar.Provider collapsible="offcanvas" navigate={router.push}>
+      {/* globals.css paints the band and its active row on the inset variant
+          only, so the default variant takes both from the band's variables. */}
+      <Sidebar className="shell-band bg-(--band) [&_[data-current=true]_.sidebar\_\_menu-item-content]:bg-(--band-accent)">
         <Sidebar.Header>
           <Brand />
         </Sidebar.Header>
@@ -207,7 +205,7 @@ export function InsetVariant({
       </Sidebar.Mobile>
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Phones: the band becomes a strip with the logo and the menu button. */}
-        <div className="shell-band flex items-center justify-between px-4 py-2 md:hidden">
+        <div className="shell-band flex items-center justify-between bg-(--band) px-4 py-2 md:hidden">
           <Brand />
           <Sidebar.Trigger />
         </div>
