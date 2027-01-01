@@ -15,7 +15,9 @@ function MakeHeader({
 }) {
   return (
     <span className="inline-flex items-center justify-end gap-2">
-      <MakeAvatar logoUrl={logoUrl} make={name} size="sm" />
+      <span className="max-md:hidden">
+        <MakeAvatar logoUrl={logoUrl} make={name} size="sm" />
+      </span>
       <SeriesSwatch series={series} />
       {name}
     </span>
@@ -46,7 +48,7 @@ export function SummaryTable({
       <Table.ScrollContainer>
         <Table.Content
           aria-label={`${nameA} and ${nameB} compared`}
-          className="min-w-max tabular-nums"
+          className="tabular-nums md:min-w-max"
         >
           <Table.Header>
             <Table.Column isRowHeader>Measure</Table.Column>
@@ -56,7 +58,9 @@ export function SummaryTable({
             <Table.Column className="text-right">
               <MakeHeader logoUrl={logoUrlB} name={nameB} series="b" />
             </Table.Column>
-            <Table.Column className="text-right">Gap</Table.Column>
+            <Table.Column className="text-right max-md:hidden">
+              Gap
+            </Table.Column>
           </Table.Header>
           <Table.Body>
             {rows.map((row) => (
@@ -87,7 +91,9 @@ export function SummaryTable({
                 >
                   {row.b}
                 </Table.Cell>
-                <Table.Cell className="text-right">{row.gap}</Table.Cell>
+                <Table.Cell className="text-right max-md:hidden">
+                  {row.gap}
+                </Table.Cell>
               </Table.Row>
             ))}
           </Table.Body>
