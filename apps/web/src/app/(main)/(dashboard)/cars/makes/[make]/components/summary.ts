@@ -13,6 +13,8 @@ export interface MakeMonthFigures {
   make: string;
   /** Every make's registrations in `month`. */
   marketCount: number;
+  /** Every make's registrations from January up to `month`, when known. */
+  marketYearToDate?: number;
   month: string;
   /** The make's registrations in the month before. */
   previousCount: number;
@@ -28,25 +30,26 @@ const formatNumber = (value: number): string => value.toLocaleString("en-SG");
  * The summary line under the make's trend chart, e.g. "BMW registered 612 new
  * cars in September 2026, up 8.0% on August — 14.5% of the market. 7,340 so
  * far in 2026, the 2nd-most of any make." Plain text gives search engines the
- * make's figures as a sentence, not only as chart bars. `undefined` when the
- * make registered nothing in the month.
+ * make's figures as a sentence, not only as chart bars. A make with none in the
+ * month keeps the year's figures; `undefined` when it has none this year.
  */
 export function summariseMake({
   count,
   make,
   marketCount,
+  marketYearToDate,
   month,
   previousCount,
   rank,
   yearToDate,
 }: MakeMonthFigures): string | undefined {
-  if (count <= 0) {
+  if (count <= 0 && yearToDate <= 0) {
     return undefined;
   }
 
-  let sentence = `${make} registered ${formatNumber(count)} new ${count === 1 ? "car" : "cars"} in ${formatMonthLabel(month)}`;
+  let sentence = `${make} registered ${count > 0 ? formatNumber(count) : "no"} new ${count === 1 ? "car" : "cars"} in ${formatMonthLabel(month)}`;
 
-  if (previousCount > 0) {
+  if (count > 0 && previousCount > 0) {
     const previousMonth = shiftMonth(month, -1);
     // Name the year only when the comparison crosses into the previous one.
     const previousName =
@@ -60,7 +63,7 @@ export function summariseMake({
         : `, ${change > 0 ? "up" : "down"} ${formatPercentage(Math.abs(change))} on ${previousName}`;
   }
 
-  if (marketCount > 0) {
+  if (count > 0 && marketCount > 0) {
     sentence += ` — ${formatPercentage((count / marketCount) * 100)} of the market`;
   }
 
@@ -69,9 +72,15 @@ export function summariseMake({
     return `${sentence}.`;
   }
 
-  const position =
+  const standing = [
+    marketYearToDate
+      ? `${formatPercentage((yearToDate / marketYearToDate) * 100)} of new cars`
+      : null,
     rank === undefined
-      ? ""
-      : `, the ${rank === 1 ? "most" : `${formatOrdinal(rank)}-most`} of any make`;
-  return `${sentence}. ${formatNumber(yearToDate)} so far in ${month.slice(0, 4)}${position}.`;
+      ? null
+      : `the ${rank === 1 ? "most" : `${formatOrdinal(rank)}-most`} of any make`,
+  ]
+    .filter(Boolean)
+    .join(" and ");
+  return `${sentence}. ${formatNumber(yearToDate)} so far in ${month.slice(0, 4)}${standing ? `, ${standing}` : ""}.`;
 }

@@ -1,21 +1,23 @@
 import { cn, Typography } from "@heroui/react";
+import { FiltersPanel } from "@web/components/shared/page-filters";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
  * The body of a data page: the sections on the left and, on a wide column,
- * a sticky right sidebar for the page's filters and key figures. Before then
- * the sidebar falls under the sections, and the filters open from the
- * "Filters" button in the page head instead.
+ * the page's filters in a sticky right sidebar. The sidebar answers "what am I
+ * looking at?" and holds nothing else, so a page without filters has none and
+ * its sections run the full width. Before the wide column, the filters open
+ * from the "Filters" button in the page head instead.
  */
 export function PageBody({
   children,
-  rail,
+  filters,
 }: {
   children: ReactNode;
-  rail?: ReactNode;
+  filters?: ReactNode;
 }) {
-  if (!rail) {
+  if (!filters) {
     return <div className="flex min-w-0 flex-col gap-10">{children}</div>;
   }
 
@@ -24,12 +26,7 @@ export function PageBody({
       <div className="flex min-w-0 flex-col gap-10 xl:col-span-3">
         {children}
       </div>
-      <aside
-        aria-label="Filters and key figures"
-        className="flex min-w-0 flex-col gap-8 xl:sticky xl:top-20"
-      >
-        {rail}
-      </aside>
+      <FiltersPanel>{filters}</FiltersPanel>
     </div>
   );
 }

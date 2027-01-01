@@ -46,11 +46,11 @@ export const buildResultsFaqs = (exercises: CoeExercise[]): Faq[] => {
   return [
     {
       question: "What is the highest COE price ever?",
-      answer: `${records ? `${records} ` : ""}The records table on this page lists the highest closing premium in each category across every exercise on record, with the exercise in which each record was set.`,
+      answer: `${records ? `${records} ` : ""}The Average premium by year table gives the highest closing premium in each category for every year on record.`,
     },
     {
       question: "What is the average COE price this year?",
-      answer: `${averages ? `${averages} ` : ""}The By year table gives the mean of each year's exercises in every category, with the year's high. The current year is year to date, so it moves with each exercise.`,
+      answer: `${averages ? `${averages} ` : ""}The Average premium by year table gives the mean of each year's exercises in every category, with the year's high. The current year is year to date, so it moves with each exercise.`,
     },
     {
       question: "How often is COE bidding held?",

@@ -67,9 +67,8 @@ function tally<T>(
 /**
  * Every figure the report draws for the selected period, month and fuel type.
  * `MakeReport` hands the promise to each section, which awaits it behind its
- * own boundary; the queries are cached. Wrapped in React's `cache` so
- * the filters and the key numbers, which sit outside the report, share the one
- * computation per request.
+ * own boundary; the queries are cached. Wrapped in React's `cache` so the
+ * filters, which sit outside the report, share the one computation per request.
  */
 export const loadMakeReport = cache(async function loadMakeReport(
   make: string,
@@ -117,7 +116,6 @@ export const loadMakeReport = cache(async function loadMakeReport(
   );
 
   const total = sumBy(selectedRows, (row) => row.count);
-  const previousTotal = sumBy(previousRows, (row) => row.count);
   const makeTotal = sumBy(windowRows, (row) => row.count);
 
   const fuelTotals = tally(
@@ -195,13 +193,15 @@ export const loadMakeReport = cache(async function loadMakeReport(
   }
 
   // The summary line reads the selected month across every fuel type, whatever
-  // the switch is set to; the rank is the year to date's, so only on that range.
+  // the switch is set to; the rank and the share of the year are the year to
+  // date's, so only on that range.
   const countWhere = (match: (row: { month: string }) => boolean) =>
     sumBy(crossTab.filter(match), (row) => row.count);
   const summary = summariseMake({
     count: countWhere((row) => row.month === month),
     make,
     marketCount: marketByMonth.get(month) ?? 0,
+    marketYearToDate: range === "ytd" ? marketTotal : undefined,
     month,
     previousCount: countWhere((row) => row.month === shiftMonth(month, -1)),
     rank: range === "ytd" && rank > 0 ? rank : undefined,
@@ -252,16 +252,11 @@ export const loadMakeReport = cache(async function loadMakeReport(
     fuelType,
     fuelTypeOptions,
     logoUrlBySlug,
-    makesCount: makeTotals.length,
     makeTotal,
-    marketTotal,
     mixRows,
     month,
-    monthCount: makeByMonth.get(month) ?? 0,
     peers,
     periodCaption,
-    previousMonthCount: makeByMonth.get(shiftMonth(month, -1)) ?? 0,
-    previousTotal,
     range,
     rank,
     series,
@@ -294,8 +289,7 @@ export async function MakeReport({
   make: string;
   /**
    * `lead` is the sections the artboard draws, beside the right sidebar;
-   * `more` is the rest, below the two columns so that on a narrow screen the
-   * key figures come before them. Both read the one `loadMakeReport` result.
+   * `more` is the rest, the full width below it. Both read the one `loadMakeReport` result.
    */
   part: "lead" | "more";
   searchParams: Promise<SearchParams>;

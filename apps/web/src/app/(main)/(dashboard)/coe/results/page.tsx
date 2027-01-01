@@ -14,7 +14,6 @@ import { PremiumsTrend } from "@web/app/(main)/(dashboard)/coe/premiums/componen
 import { buildResultsFaqs } from "@web/app/(main)/(dashboard)/coe/results/components/faq-data";
 import { PeriodSelect } from "@web/app/(main)/(dashboard)/coe/results/components/period-select";
 import { PremiumsByYear } from "@web/app/(main)/(dashboard)/coe/results/components/premiums-by-year";
-import { RecordHighs } from "@web/app/(main)/(dashboard)/coe/results/components/record-highs";
 import {
   ResultsByExercise,
   ResultsByExerciseCaption,
@@ -35,7 +34,7 @@ import {
   SectionLink,
 } from "@web/components/shared/overview";
 import { PageFaq } from "@web/components/shared/page-faq";
-import { FilterGroup, FiltersPanel } from "@web/components/shared/page-filters";
+import { FilterGroup } from "@web/components/shared/page-filters";
 import { PageHead } from "@web/components/shared/page-head";
 import {
   PageBody,
@@ -159,8 +158,9 @@ export default function COEResultsPage({ searchParams }: PageProps) {
           right sidebar, with a "Filters" button in the head where the sidebar
           does not fit. */}
       <PageHead
+        alignToSidebar
         controls={
-          <ScopeControl label="Period">
+          <ScopeControl className="xl:flex-1" label="Period">
             <Suspense fallback={<Skeleton className="h-10 w-40" />}>
               <PeriodSelect />
             </Suspense>
@@ -171,16 +171,7 @@ export default function COEResultsPage({ searchParams }: PageProps) {
         title="COE price history"
       />
 
-      <PageBody
-        rail={
-          <>
-            <FiltersPanel>{filters}</FiltersPanel>
-            <SectionErrorBoundary title="Record COE prices unavailable">
-              <RecordHighs />
-            </SectionErrorBoundary>
-          </>
-        }
-      >
+      <PageBody filters={filters}>
         {/* The plotted series and the period follow the URL, so only the
             caption, the legend and the chart wait; the title is in the
             shell. */}
@@ -212,8 +203,7 @@ export default function COEResultsPage({ searchParams }: PageProps) {
         </section>
       </PageBody>
 
-      {/* Sections the artboard does not draw sit below the two columns, so
-          that on a narrow screen the key figures come before them. */}
+      {/* The remaining sections run the full width, below the sidebar. */}
       <PageBody>
         <Hairline />
 

@@ -3,9 +3,6 @@ import type {
   Range,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/search-params";
 
-/** Fuel type recorded against battery-electric vehicles in `vehicle_population`. */
-export const ELECTRIC_POPULATION_FUEL_TYPE = "Electric";
-
 /** The first month LTA's monthly data lists Electric as its own fuel type. */
 export const FIRST_ELECTRIC_MONTH = "2022-07";
 

@@ -1,4 +1,7 @@
-import { trendPoints } from "@web/app/(main)/(dashboard)/cars/components/trend-points";
+import {
+  averagePerMonth,
+  trendPoints,
+} from "@web/app/(main)/(dashboard)/cars/components/trend-points";
 import { shiftMonth } from "@web/utils/dates/month-arithmetic";
 
 const seriesOf = (start: string, length: number) =>
@@ -57,5 +60,29 @@ describe("trendPoints", () => {
     expect(
       points.filter((point) => point.year).map((point) => point.year),
     ).toEqual(["2016", "2017", "2018", "2019"]);
+  });
+});
+
+describe("averagePerMonth", () => {
+  it("should average the months in the series", () => {
+    expect(
+      averagePerMonth([
+        { month: "2026-10", total: 4202 },
+        { month: "2026-11", total: 4529 },
+      ]),
+    ).toBe(4366);
+  });
+
+  it("should count a month the series leaves out as zero", () => {
+    expect(
+      averagePerMonth([
+        { month: "2025-12", total: 6 },
+        { month: "2026-02", total: 3 },
+      ]),
+    ).toBe(3);
+  });
+
+  it("should return zero for an empty series", () => {
+    expect(averagePerMonth([])).toBe(0);
   });
 });

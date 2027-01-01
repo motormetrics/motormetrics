@@ -10,13 +10,10 @@ import {
 import {
   CarCategoriesTrendFigure,
   CoePremiumsFigure,
+  RenewalFigure,
 } from "@web/app/(main)/(dashboard)/components/coe-figures";
 import { buildHomeFaqs } from "@web/app/(main)/(dashboard)/components/faq-data";
-import {
-  MarketAsOf,
-  NewCarsKeyNumbers,
-  PqpKeyNumbers,
-} from "@web/app/(main)/(dashboard)/components/market-head";
+import { MarketAsOf } from "@web/app/(main)/(dashboard)/components/market-head";
 import { MarketLinks } from "@web/app/(main)/(dashboard)/components/market-links";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
 import { Hairline, OverviewPage } from "@web/components/shared/overview";
@@ -126,27 +123,20 @@ export default function HomePage() {
       <OrganizationStructuredData />
 
       {/* The home page always reports the latest month and exercise: it has
-          no month parameter, so the head carries no scope control and the
-          sidebar no filters. Everything here reads cached data only, so it is
+          no month parameter, so the head carries no scope control and there
+          are no filters. Everything here reads cached data only, so it is
           all part of the static shell and no section needs a Suspense
           boundary. */}
       <PageHead sub={<MarketAsOf />} title="Singapore car market" />
 
-      <PageBody
-        rail={
-          <>
-            <SectionErrorBoundary title="PQP rates unavailable">
-              <PqpKeyNumbers />
-            </SectionErrorBoundary>
-            <SectionErrorBoundary title="Key numbers unavailable">
-              <NewCarsKeyNumbers />
-            </SectionErrorBoundary>
-          </>
-        }
-      >
+      <PageBody>
         {/* COE leads the car figures, as the navigation does. */}
         <SectionErrorBoundary title="COE premiums unavailable">
           <CoePremiumsFigure />
+        </SectionErrorBoundary>
+        <Hairline />
+        <SectionErrorBoundary title="PQP rates unavailable">
+          <RenewalFigure />
         </SectionErrorBoundary>
         <Hairline />
         <SectionErrorBoundary title="Category A and B premiums unavailable">
@@ -160,11 +150,6 @@ export default function HomePage() {
         <SectionErrorBoundary title="Leading makes unavailable">
           <TopMakesFigure />
         </SectionErrorBoundary>
-      </PageBody>
-
-      {/* Sections the artboard does not draw sit below the two columns, so
-          that on a narrow screen the key figures come before them. */}
-      <PageBody>
         <Hairline />
         <SectionErrorBoundary title="Vehicle figures unavailable">
           <RoadFigure />

@@ -9,7 +9,7 @@ import type { Faq } from "@web/components/shared/page-faq";
 export const buildElectricVehiclesFaqs = (summary?: string): Faq[] => [
   {
     question: "How many electric cars are there in Singapore?",
-    answer: `${summary ? `${summary} Source: LTA. ` : ""}The electric share headline at the top of this page gives the number of electric cars registered in the selected month and their share of new car registrations, with the change on the month before. The key numbers also give the number of electric vehicles already on the road.`,
+    answer: `${summary ? `${summary} Source: LTA. ` : ""}The electric share headline at the top of this page gives the number of electric cars registered in the selected month and their share of new car registrations, with the change on the month before. The Electric cars on the road section gives the number already on the road.`,
   },
   {
     question: "What is the difference between a BEV, a PHEV and a hybrid?",
@@ -20,7 +20,7 @@ export const buildElectricVehiclesFaqs = (summary?: string): Faq[] => [
     question:
       "How many new cars are electric, petrol-electric or diesel-electric?",
     answer:
-      "The New cars by fuel type section gives electric cars, petrol-electric and diesel-electric cars, their plug-in versions, and petrol and diesel cars as shares of the month's new car registrations. The key numbers give electric, petrol-electric and diesel-electric cars combined.",
+      "The New cars by fuel type section gives electric cars, petrol-electric and diesel-electric cars, their plug-in versions, and petrol and diesel cars as shares of the month's new car registrations. The summary under the electric share headline gives electric, petrol-electric and diesel-electric cars combined.",
   },
   {
     question: "Which COE category is an electric car in?",

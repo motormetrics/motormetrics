@@ -9,7 +9,10 @@ import {
   lookup,
   type ReportProps,
 } from "@web/app/(main)/(dashboard)/cars/components/report-head";
-import { trendPoints } from "@web/app/(main)/(dashboard)/cars/components/trend-points";
+import {
+  averagePerMonth,
+  trendPoints,
+} from "@web/app/(main)/(dashboard)/cars/components/trend-points";
 import { axisTicks } from "@web/app/(main)/(dashboard)/components/overview-series";
 import { percentageChange } from "@web/utils/change-ratio";
 import {
@@ -55,7 +58,7 @@ export async function TrendCaption({ searchParams }: ReportProps) {
     return null;
   }
 
-  return `${fuelType ? `${fuelType} registrations` : "Registrations"} peaked at ${formatCount(peak.total)} in ${formatMonthLabel(peak.month)} over this window; ${formatMonthLabel(month)}, highlighted, had ${formatCount(value)}.`;
+  return `${fuelType ? `${fuelType} registrations` : "Registrations"} peaked at ${formatCount(peak.total)} in ${formatMonthLabel(peak.month)} over this window; ${formatMonthLabel(month)}, highlighted, had ${formatCount(value)}. The average was ${formatCount(averagePerMonth(series))} a month.`;
 }
 
 export async function TrendChart({ searchParams }: ReportProps) {

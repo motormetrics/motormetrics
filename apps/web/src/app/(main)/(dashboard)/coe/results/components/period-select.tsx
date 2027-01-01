@@ -29,7 +29,7 @@ export function PeriodSelect() {
   );
 
   return (
-    <NativeSelect className="max-md:w-full">
+    <NativeSelect className="max-md:w-full" fullWidth>
       <NativeSelect.Trigger
         aria-busy={isPending}
         aria-label="Period"

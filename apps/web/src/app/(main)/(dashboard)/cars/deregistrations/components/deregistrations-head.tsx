@@ -1,18 +1,10 @@
 import { Skeleton, Typography } from "@heroui/react";
 import { NumberValue } from "@heroui-pro/react";
-import {
-  CATEGORIES,
-  type ReportProps,
-} from "@web/app/(main)/(dashboard)/cars/deregistrations/components/report-data";
+import type { ReportProps } from "@web/app/(main)/(dashboard)/cars/deregistrations/components/report-data";
 import {
   leadSentence,
   rangeStats,
 } from "@web/app/(main)/(dashboard)/cars/deregistrations/components/summary";
-import {
-  KeyNumberGrid,
-  KeyNumberItem,
-  KeysAside,
-} from "@web/components/shared/key-numbers";
 import { RangeBar } from "@web/components/shared/range-bar";
 import { RangeFigure, RangeHero } from "@web/components/shared/range-hero";
 import {
@@ -22,17 +14,6 @@ import {
 import { Suspense } from "react";
 
 const formatCount = (value: number) => value.toLocaleString("en-SG");
-
-/** The four COE categories the key numbers set beside the head. */
-const KEY_CATEGORIES = CATEGORIES.slice(0, 4);
-
-/** The links the comp lists under the key numbers, to each figure below. */
-const JUMP_LINKS = [
-  { href: "#dr-trend", label: "Deregistrations by month" },
-  { href: "#dr-categories", label: "By category" },
-  { href: "#dr-months", label: "Month by month" },
-  { href: "#dr-about", label: "What a deregistration is" },
-];
 
 /** "August 2026", wherever a label names the selected month. */
 export async function ReportMonth({ report }: ReportProps) {
@@ -134,63 +115,5 @@ export async function DeregistrationsLead({ report }: ReportProps) {
   return (
     leadSentence(categories, total, month, change) ??
     `No deregistration data available for ${formatMonthLabel(month)}.`
-  );
-}
-
-async function CategoryKeyNumbers({ report }: ReportProps) {
-  const { total, totals } = await report;
-
-  return KEY_CATEGORIES.map(({ color, name }) => {
-    const count = totals.get(name) ?? 0;
-
-    return (
-      <KeyNumberItem
-        key={name}
-        label={
-          <span className="flex items-center gap-2">
-            <span
-              aria-hidden
-              className="size-2.5 shrink-0 rounded-xs"
-              style={{ backgroundColor: color }}
-            />
-            {name}
-          </span>
-        }
-        note={`${total > 0 ? ((count / total) * 100).toFixed(1) : "0.0"}% of the month`}
-        value={formatCount(count)}
-      />
-    );
-  });
-}
-
-/**
- * The key numbers beside the page head: the four COE categories for the
- * selected month, then links to each figure. They sit in their own column of
- * the head grid, so on a wide page they start level with the title.
- */
-export function DeregistrationsKeyNumbers({ report }: ReportProps) {
-  return (
-    <KeysAside
-      eyebrow={
-        <>
-          Key numbers ·{" "}
-          <Suspense fallback=" ">
-            <ReportMonth report={report} />
-          </Suspense>
-        </>
-      }
-      jump={JUMP_LINKS}
-      label="Key numbers"
-      source="Source: LTA via DataMall."
-    >
-      {/* Four across, under the head or in its right half. */}
-      <KeyNumberGrid besideHead={4}>
-        <Suspense
-          fallback={<Skeleton className="col-span-full my-4 h-16 w-full" />}
-        >
-          <CategoryKeyNumbers report={report} />
-        </Suspense>
-      </KeyNumberGrid>
-    </KeysAside>
   );
 }
