@@ -3,161 +3,101 @@
 exports[`Footer > should render the shell footer with navigation 1`] = `
 <div>
   <footer
-    class="mt-auto flex flex-col gap-8 border-separator border-t pt-8"
+    class="mt-auto flex flex-col gap-4 border-separator border-t pt-8"
   >
     <nav
       aria-label="Site sections"
     >
       <ul
-        class="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4"
+        class="flex flex-wrap gap-x-4 gap-y-2"
       >
-        <li
-          class="flex flex-col gap-4"
-        >
-          <p
-            class="typography typography--align-start typography--color-muted typography--body-xs typography--weight-semibold uppercase"
-            data-slot="typography"
-            data-type="body-xs"
+        <li>
+          <a
+            class="font-medium text-muted text-sm transition-colors hover:text-accent"
+            href="/coe"
           >
-            COE data
-          </p>
-          <ul
-            class="flex flex-col gap-2"
-          >
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/coe"
-              >
-                COE overview
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/coe/pqp"
-              >
-                PQP rates
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/coe/results"
-              >
-                Premium history
-              </a>
-            </li>
-          </ul>
+            COE overview
+          </a>
         </li>
-        <li
-          class="flex flex-col gap-4"
-        >
-          <p
-            class="typography typography--align-start typography--color-muted typography--body-xs typography--weight-semibold uppercase"
-            data-slot="typography"
-            data-type="body-xs"
+        <li>
+          <a
+            class="font-medium text-muted text-sm transition-colors hover:text-accent"
+            href="/coe/pqp"
           >
-            Electric
-          </p>
-          <ul
-            class="flex flex-col gap-2"
-          >
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/cars/electric-vehicles"
-              >
-                Electric vehicles
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/cars/electric-vehicles/charging"
-              >
-                EV charging
-              </a>
-            </li>
-          </ul>
+            PQP rates
+          </a>
         </li>
-        <li
-          class="flex flex-col gap-4"
-        >
-          <p
-            class="typography typography--align-start typography--color-muted typography--body-xs typography--weight-semibold uppercase"
-            data-slot="typography"
-            data-type="body-xs"
+        <li>
+          <a
+            class="font-medium text-muted text-sm transition-colors hover:text-accent"
+            href="/coe/results"
           >
-            Vehicle data
-          </p>
-          <ul
-            class="flex flex-col gap-2"
-          >
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/cars"
-              >
-                New registrations
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/cars/deregistrations"
-              >
-                Deregistrations
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/cars/makes"
-              >
-                Makes
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/cars/annual"
-              >
-                Vehicle population
-              </a>
-            </li>
-          </ul>
+            Premium history
+          </a>
         </li>
-        <li
-          class="flex flex-col gap-4"
-        >
-          <p
-            class="typography typography--align-start typography--color-muted typography--body-xs typography--weight-semibold uppercase"
-            data-slot="typography"
-            data-type="body-xs"
+        <li>
+          <a
+            class="font-medium text-muted text-sm transition-colors hover:text-accent"
+            href="/cars/electric-vehicles"
           >
-            Tools
-          </p>
-          <ul
-            class="flex flex-col gap-2"
+            Electric vehicles
+          </a>
+        </li>
+        <li>
+          <a
+            class="font-medium text-muted text-sm transition-colors hover:text-accent"
+            href="/cars/electric-vehicles/charging"
           >
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/cars/parf"
-              >
-                PARF calculator
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-medium text-muted text-sm transition-colors hover:text-accent"
-                href="/cars/arf"
-              >
-                ARF calculator
-              </a>
-            </li>
-          </ul>
+            EV charging
+          </a>
+        </li>
+        <li>
+          <a
+            class="font-medium text-muted text-sm transition-colors hover:text-accent"
+            href="/cars"
+          >
+            New registrations
+          </a>
+        </li>
+        <li>
+          <a
+            class="font-medium text-muted text-sm transition-colors hover:text-accent"
+            href="/cars/deregistrations"
+          >
+            Deregistrations
+          </a>
+        </li>
+        <li>
+          <a
+            class="font-medium text-muted text-sm transition-colors hover:text-accent"
+            href="/cars/makes"
+          >
+            Makes
+          </a>
+        </li>
+        <li>
+          <a
+            class="font-medium text-muted text-sm transition-colors hover:text-accent"
+            href="/cars/annual"
+          >
+            Vehicle population
+          </a>
+        </li>
+        <li>
+          <a
+            class="font-medium text-muted text-sm transition-colors hover:text-accent"
+            href="/cars/parf"
+          >
+            PARF calculator
+          </a>
+        </li>
+        <li>
+          <a
+            class="font-medium text-muted text-sm transition-colors hover:text-accent"
+            href="/cars/arf"
+          >
+            ARF calculator
+          </a>
         </li>
       </ul>
     </nav>

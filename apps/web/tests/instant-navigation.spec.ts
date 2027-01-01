@@ -8,15 +8,6 @@ test.describe("Instant Navigations", () => {
   test.describe.configure({ mode: "serial" });
   test.setTimeout(90_000);
 
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      window.localStorage.setItem(
-        "motormetrics:notification-prompt-dismissed",
-        "true",
-      );
-    });
-  });
-
   test("should show car registrations shell instantly from home", async ({
     page,
   }) => {

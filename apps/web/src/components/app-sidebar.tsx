@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, Chip, Link, Typography } from "@heroui/react";
+import { Typography } from "@heroui/react";
 import { Sidebar, useSidebar } from "@heroui-pro/react";
 import {
   LogoMark,
@@ -108,50 +108,6 @@ function Menu({
   );
 }
 
-/**
- * What is new on the site, above the source line. Temporary: remove it once the
- * COE renewals data has been out for a month or so (around 2027-01-01).
- *
- * Transparent, as the sidebar's theme has no surface colour of its own: a
- * default (white) card would carry the theme's light text.
- */
-function WhatsNew() {
-  const { isMobile, isOpen } = useSidebar();
-
-  // Does not fit the icon strip.
-  if (!isMobile && !isOpen) {
-    return null;
-  }
-
-  return (
-    <Card
-      className="gap-2 border border-separator bg-default"
-      variant="transparent"
-    >
-      <Card.Header className="gap-1">
-        <Chip color="accent" size="sm" variant="primary">
-          New
-        </Chip>
-        <Typography.Heading className="text-sm" level={4}>
-          COE renewals
-        </Typography.Heading>
-        <Typography.Paragraph color="muted" size="sm">
-          See how many owners renew their COE each month.
-        </Typography.Paragraph>
-      </Card.Header>
-      <Card.Footer>
-        {/* The site's link colour is the accent, which sinks into the blue. */}
-        <Link
-          className="text-foreground text-xs underline"
-          href="/coe/pqp?trend=renewals#pqp-trend"
-        >
-          View on PQP rates
-        </Link>
-      </Card.Footer>
-    </Card>
-  );
-}
-
 function Source() {
   const { isMobile, isOpen } = useSidebar();
 
@@ -178,12 +134,7 @@ function Source() {
  */
 export function AppSidebar({
   currentUrl,
-  footer = (
-    <>
-      <WhatsNew />
-      <Source />
-    </>
-  ),
+  footer = <Source />,
   groups,
   homeUrl,
 }: {

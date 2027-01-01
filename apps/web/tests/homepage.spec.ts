@@ -2,12 +2,6 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Homepage dashboard", () => {
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      window.localStorage.setItem(
-        "motormetrics:notification-prompt-dismissed",
-        "true",
-      );
-    });
     await page.goto("/");
   });
 
@@ -57,32 +51,4 @@ test.describe("Homepage dashboard", () => {
       page.getByRole("navigation", { name: "Dashboard navigation" }),
     ).toBeVisible();
   });
-});
-
-test("notification prompt is delayed, dismissible, and remembered", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    window.localStorage.removeItem(
-      "motormetrics:notification-prompt-dismissed",
-    );
-    Object.defineProperty(window, "Notification", {
-      configurable: true,
-      value: {
-        permission: "default",
-        requestPermission: async () => "default",
-      },
-    });
-  });
-  await page.goto("/");
-  await expect(page.getByText("Get data update alerts")).toBeVisible({
-    timeout: 5_000,
-  });
-  await page.getByRole("button", { name: "Not now" }).click();
-  await expect(page.getByText("Get data update alerts")).toBeHidden();
-
-  const dismissal = await page.evaluate(() =>
-    window.localStorage.getItem("motormetrics:notification-prompt-dismissed"),
-  );
-  expect(dismissal).toBe("true");
 });

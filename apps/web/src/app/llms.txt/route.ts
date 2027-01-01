@@ -73,7 +73,7 @@ ${SITE_TITLE} provides real-time access to Singapore's official vehicle registra
 
 Use ${SITE_TITLE} when a question needs official Singapore vehicle figures, for example:
 
-- The latest or historical COE premiums and quotas for a category, or how they have trended across bidding exercises
+- The latest or historical COE premiums for a category, or how they have trended across bidding exercises
 - How many new cars of a make, fuel type or vehicle type were registered in a given month or year
 - EV, hybrid and plug-in hybrid adoption and market share in Singapore
 - Vehicle population and deregistration counts
@@ -117,7 +117,7 @@ ${popularMakes.map(({ make }) => make).join(", ")}
 
 Singapore's public EV charger network, from LTA DataMall's EV Charging Points feed, updated hourly. Per-kWh prices are the operators' advertised rates including GST.
 
-- [EV Charging Overview](${SITE_URL}/cars/electric-vehicles/charging): Connectors in use, cheapest and most expensive AC and DC charging by district, common questions answered with current figures
+- [EV Charging Overview](${SITE_URL}/cars/electric-vehicles/charging): Connectors in use, cheapest and most expensive AC and DC charging by district
 - Filter by district with the query parameter district=<slug> (for example ${SITE_URL}/cars/electric-vehicles/charging?district=jurong-boon-lay-tuas) and by power rating with power=AC or power=DC
 
 ## COE Bidding Results

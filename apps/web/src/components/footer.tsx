@@ -12,21 +12,17 @@ import Link from "next/link";
 const COPYRIGHT_YEAR = new Date().getFullYear();
 
 /**
- * The header pills open their sections in dropdowns, which render no anchors
- * until opened. These columns repeat the same groups as plain links, so every
- * section is reachable from every page without JavaScript.
+ * The sidebar's rows render no anchors, so this row is what links every section
+ * from every page for a crawler or without JavaScript.
  */
-const SECTION_COLUMNS = PRIMARY_NAV_ITEMS.flatMap(
+const SECTION_LINKS = PRIMARY_NAV_ITEMS.flatMap(
   ({ href, label, sections = [] }) =>
-    sections.map((section) => ({
-      label: section.label,
-      links: [
-        ...(section.withOverview
-          ? [{ title: `${label} overview`, url: href as string }]
-          : []),
-        ...section.items.map(({ title, url }) => ({ title, url })),
-      ],
-    })),
+    sections.flatMap((section) => [
+      ...(section.withOverview
+        ? [{ title: `${label} overview`, url: href as string }]
+        : []),
+      ...section.items.map(({ title, url }) => ({ title, url })),
+    ]),
 );
 
 export function Footer({
@@ -35,31 +31,17 @@ export function Footer({
   navItems?: readonly NavItem[];
 }) {
   return (
-    <footer className="mt-auto flex flex-col gap-8 border-separator border-t pt-8">
+    <footer className="mt-auto flex flex-col gap-4 border-separator border-t pt-8">
       <nav aria-label="Site sections">
-        <ul className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4">
-          {SECTION_COLUMNS.map(({ label, links }) => (
-            <li className="flex flex-col gap-4" key={label}>
-              <Typography.Paragraph
-                className="uppercase"
-                color="muted"
-                size="xs"
-                weight="semibold"
+        <ul className="flex flex-wrap gap-x-4 gap-y-2">
+          {SECTION_LINKS.map(({ title, url }) => (
+            <li key={url}>
+              <Link
+                className="font-medium text-muted text-sm transition-colors hover:text-accent"
+                href={url}
               >
-                {label}
-              </Typography.Paragraph>
-              <ul className="flex flex-col gap-2">
-                {links.map(({ title, url }) => (
-                  <li key={url}>
-                    <Link
-                      className="font-medium text-muted text-sm transition-colors hover:text-accent"
-                      href={url}
-                    >
-                      {title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+                {title}
+              </Link>
             </li>
           ))}
         </ul>

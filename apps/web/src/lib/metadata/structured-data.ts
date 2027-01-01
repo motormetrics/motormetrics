@@ -40,7 +40,7 @@ interface FAQSection {
 
 /**
  * Generate FAQPage schema from FAQ sections.
- * Eligible for Google FAQ rich snippets in SERPs.
+ * Google no longer shows FAQ results, so this is for other readers only.
  */
 export function generateFAQPageSchema(sections: FAQSection[]): FAQPage {
   return {
