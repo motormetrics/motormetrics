@@ -1,16 +1,25 @@
 import { sortByName } from "@motormetrics/utils/sorting";
 import {
+  Activity,
+  BarChart3,
   BookOpen,
   Calculator,
   Calendar,
   CarFront,
+  Database,
+  Edit3,
   FileMinus,
   FilePlus,
+  FileText,
   Gavel,
+  LayoutDashboard,
   LayoutGrid,
   type LucideIcon,
   PlugZap,
+  Settings,
   TrendingUp,
+  Users,
+  Workflow,
   Zap,
 } from "lucide-react";
 import type { Route } from "next";
@@ -240,6 +249,65 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
     items: [
       { title: "Guides", url: "/learn" },
       { title: "Blog", url: "/blog" },
+    ],
+  },
+];
+
+/** The same sidebar in admin. */
+export const ADMIN_SIDEBAR_GROUPS: readonly SidebarGroup[] = [
+  {
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    items: [{ title: "Dashboard", url: "/admin" }],
+  },
+  {
+    label: "Data Management",
+    icon: Database,
+    items: [
+      { title: "Car Registrations", url: "/admin/data/cars" },
+      { title: "COE Results", url: "/admin/data/coe" },
+    ],
+  },
+  {
+    label: "Content Management",
+    icon: Edit3,
+    items: [
+      { title: "Blog", url: "/admin/content/blog" },
+      { title: "Social Media", url: "/admin/content/social" },
+      { title: "Announcements", url: "/admin/content/announcements" },
+    ],
+  },
+  {
+    label: "Workflows",
+    icon: Workflow,
+    items: [{ title: "Workflows", url: "/admin/workflows" }],
+  },
+  {
+    label: "Analytics",
+    icon: BarChart3,
+    items: [{ title: "Analytics", url: "/admin/analytics" }],
+  },
+  {
+    label: "System Health",
+    icon: Activity,
+    items: [{ title: "System Health", url: "/admin/health" }],
+  },
+  {
+    label: "Users",
+    icon: Users,
+    items: [{ title: "Users", url: "/admin/users" }],
+  },
+  {
+    label: "Logs",
+    icon: FileText,
+    items: [{ title: "Logs", url: "/admin/logs" }],
+  },
+  {
+    label: "Settings",
+    icon: Settings,
+    items: [
+      { title: "General", url: "/admin/settings" },
+      { title: "Maintenance", url: "/admin/settings/maintenance" },
     ],
   },
 ];
