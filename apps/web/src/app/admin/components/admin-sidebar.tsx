@@ -2,7 +2,7 @@
 
 import { Button, Typography } from "@heroui/react";
 import { authClient } from "@web/app/admin/lib/auth-client";
-import { SiteSidebar } from "@web/components/site-sidebar";
+import { AppSidebar } from "@web/components/app-sidebar";
 import { ADMIN_SIDEBAR_GROUPS } from "@web/config/navigation";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -47,13 +47,13 @@ function Account() {
   );
 }
 
-/** The site's sidebar with the admin sections in it. */
-export const AppSidebar = ({ children }: { children: ReactNode }) => (
-  <SiteSidebar
+/** The app's sidebar with the admin sections in it. */
+export const AdminSidebar = ({ children }: { children: ReactNode }) => (
+  <AppSidebar
     footer={<Account />}
     groups={ADMIN_SIDEBAR_GROUPS}
     homeUrl="/admin"
   >
     {children}
-  </SiteSidebar>
+  </AppSidebar>
 );

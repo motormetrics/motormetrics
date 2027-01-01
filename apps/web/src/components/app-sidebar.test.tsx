@@ -1,4 +1,4 @@
-import { SiteSidebar } from "@web/components/site-sidebar";
+import { AppSidebar } from "@web/components/app-sidebar";
 import { Gavel } from "lucide-react";
 import { vi } from "vitest";
 import { page } from "vitest/browser";
@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-describe("SiteSidebar", () => {
+describe("AppSidebar", () => {
   beforeEach(async () => {
     await page.viewport(1280, 800);
   });
@@ -23,7 +23,7 @@ describe("SiteSidebar", () => {
   it("should mark the matching sidebar row as the current page", async () => {
     navigation.pathname = "/coe/pqp";
 
-    const screen = await render(<SiteSidebar>Page</SiteSidebar>);
+    const screen = await render(<AppSidebar>Page</AppSidebar>);
 
     await expect
       .element(screen.getByRole("row", { name: "PQP rates" }))
@@ -36,7 +36,7 @@ describe("SiteSidebar", () => {
   it("should mark the deepest match, not its section overview", async () => {
     navigation.pathname = "/cars/makes/bmw";
 
-    const screen = await render(<SiteSidebar>Page</SiteSidebar>);
+    const screen = await render(<AppSidebar>Page</AppSidebar>);
 
     await expect
       .element(screen.getByRole("row", { name: "Makes" }))
@@ -50,7 +50,7 @@ describe("SiteSidebar", () => {
     navigation.pathname = "/admin/content/blog/create";
 
     const screen = await render(
-      <SiteSidebar
+      <AppSidebar
         footer="Admin footer"
         groups={[
           {
@@ -70,7 +70,7 @@ describe("SiteSidebar", () => {
         homeUrl="/admin"
       >
         Page
-      </SiteSidebar>,
+      </AppSidebar>,
     );
 
     await expect

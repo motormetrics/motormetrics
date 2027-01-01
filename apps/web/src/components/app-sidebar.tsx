@@ -177,7 +177,7 @@ function Source() {
  * provider so menu items navigate client-side. The public site uses the
  * defaults; admin passes its own groups, home and footer.
  */
-export function SiteSidebar({
+export function AppSidebar({
   announcement,
   children,
   footer = (

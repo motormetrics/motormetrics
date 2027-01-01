@@ -1,4 +1,4 @@
-import { AppSidebar } from "@web/app/admin/components/app-sidebar";
+import { AdminSidebar } from "@web/app/admin/components/admin-sidebar";
 import { type ReactNode, Suspense } from "react";
 
 export default function DashboardLayout({
@@ -6,9 +6,9 @@ export default function DashboardLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <Suspense>
-      <AppSidebar>
+      <AdminSidebar>
         <Suspense>{children}</Suspense>
-      </AppSidebar>
+      </AdminSidebar>
     </Suspense>
   );
 }
