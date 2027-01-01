@@ -9,7 +9,7 @@ import {
 } from "@web/components/brand-logo";
 import type { SidebarGroup } from "@web/config/navigation";
 import NextLink from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 /** The bars and the wordmark in white, as the brand sheet sets them on deep blue. */
 function Brand({ homeUrl }: { homeUrl: string }) {
@@ -29,9 +29,9 @@ function Brand({ homeUrl }: { homeUrl: string }) {
 }
 
 /**
- * Every submenu starts open, so all the links are in view. In the icon strip
- * the submenus are hidden, so a parent row stands in for its links: it takes
- * the current-page mark, and pressing it opens the sidebar.
+ * Every submenu starts open, so all the links are in view. When a submenu is
+ * hidden, closed by the reader or in the icon strip, its parent row takes the
+ * current-page mark. In the icon strip, pressing that row opens the sidebar.
  */
 function Menu({
   currentUrl,
@@ -42,12 +42,16 @@ function Menu({
 }) {
   const { isMobile, isOpen, setOpen } = useSidebar();
   const isCollapsed = !isMobile && !isOpen;
+  const [expandedKeys, setExpandedKeys] = useState<Set<string | number>>(
+    () => new Set(groups.map(({ label }) => label)),
+  );
 
   return (
     <Sidebar.Group>
       <Sidebar.Menu
         aria-label="Navigation"
-        defaultExpandedKeys={groups.map(({ label }) => label)}
+        expandedKeys={expandedKeys}
+        onExpandedChange={setExpandedKeys}
       >
         {groups.map(({ icon: Icon, items, label }) =>
           items.length === 1 ? (
@@ -67,7 +71,8 @@ function Menu({
             <Sidebar.MenuItem
               id={label}
               isCurrent={
-                isCollapsed && items.some(({ url }) => url === currentUrl)
+                (isCollapsed || !expandedKeys.has(label)) &&
+                items.some(({ url }) => url === currentUrl)
               }
               key={label}
               onAction={isCollapsed ? () => setOpen(true) : undefined}

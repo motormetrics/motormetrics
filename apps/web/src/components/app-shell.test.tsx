@@ -115,6 +115,21 @@ describe("AppShell", () => {
     await expect.element(link).toBeVisible();
   });
 
+  it("should mark a closed group that holds the current page", async () => {
+    navigation.pathname = "/coe/pqp";
+
+    const screen = await render(<AppShell>Page</AppShell>);
+    const group = screen.getByRole("row", { name: "COE", exact: true });
+
+    await expect.element(group).not.toHaveAttribute("data-current", "true");
+
+    await group.click();
+    await expect
+      .element(screen.getByRole("row", { name: "PQP rates" }))
+      .not.toBeInTheDocument();
+    await expect.element(group).toHaveAttribute("data-current", "true");
+  });
+
   it("should keep admin sign-out in the icon strip", async () => {
     const screen = await render(<AppShell footer={<Account />}>Page</AppShell>);
 
