@@ -207,7 +207,8 @@ export function InsetVariant({
         {/* Phones: the band becomes a strip with the logo and the menu button. */}
         <div className="shell-band flex items-center justify-between bg-(--band) px-4 py-2 md:hidden">
           <Brand />
-          <Sidebar.Trigger />
+          {/* A ghost button's own colour is near black, lost on the band. */}
+          <Sidebar.Trigger className="text-foreground" />
         </div>
         <Sidebar.Main className="bg-background">
           <div className="flex items-center gap-2 px-4 pt-4 max-md:hidden md:px-10">
