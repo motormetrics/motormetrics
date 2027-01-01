@@ -152,9 +152,8 @@ function Menu({
  * What is new on the site, above the source line. Temporary: remove it once the
  * COE renewals data has been out for a month or so (around 2027-01-01).
  *
- * Transparent on the Deep Blue band: inside the sidebar `--default` and
- * `--separator` are the band's own tint and rule, and the text takes the band's
- * foreground, so a default (white) card would carry light text.
+ * Transparent, as the sidebar's theme has no surface colour of its own: a
+ * default (white) card would carry the theme's light text.
  */
 function WhatsNew() {
   const { isMobile, isOpen } = useSidebar();
@@ -181,7 +180,7 @@ function WhatsNew() {
         </Typography.Paragraph>
       </Card.Header>
       <Card.Footer>
-        {/* The site's link colour is the accent, which sinks into the band. */}
+        {/* The site's link colour is the accent, which sinks into the blue. */}
         <Link
           className="text-foreground text-xs underline"
           href="/coe/pqp?trend=renewals#pqp-trend"
@@ -213,11 +212,10 @@ function Source() {
 }
 
 /**
- * The shell, on HeroUI Pro's AppLayout: the sidebar is a Deep Blue band, the
- * same in both themes (its colours are set in globals.css, as the sidebar has
- * no colour tokens of its own). The router is passed to the layout so menu
- * items navigate client-side. The public site uses the defaults; admin passes
- * its own groups, home and footer.
+ * The shell, on HeroUI Pro's AppLayout. The sidebar takes the "deep-blue" theme
+ * from globals.css, the same in light and dark. The router is passed to the
+ * layout so menu items navigate client-side. The public site uses the
+ * defaults; admin passes its own groups, home and footer.
  */
 export function AppSidebar({
   children,
@@ -281,14 +279,16 @@ export function AppSidebar({
       navigate={router.push}
       sidebar={
         <>
-          {/* globals.css paints the band and its active row on the mobile
-              sidebar only, so the desktop one takes both from the band's
-              variables. */}
-          <Sidebar className="shell-band bg-(--band) [&_[data-current=true]_.sidebar\_\_menu-item-content]:bg-(--band-accent)">
+          <Sidebar className="text-foreground" data-theme="deep-blue">
             {body}
             <Sidebar.Rail />
           </Sidebar>
-          <Sidebar.Mobile>{body}</Sidebar.Mobile>
+          <Sidebar.Mobile
+            className="bg-background text-foreground"
+            data-theme="deep-blue"
+          >
+            {body}
+          </Sidebar.Mobile>
         </>
       }
     >
