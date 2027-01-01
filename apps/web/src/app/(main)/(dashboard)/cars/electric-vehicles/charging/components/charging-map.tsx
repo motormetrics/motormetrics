@@ -33,8 +33,8 @@ export function ChargingMap({
   searchParams: Promise<SearchParams>;
 }) {
   return (
-    // Bleeds to the edge of the inset content area by cancelling its padding
-    // (`p-4 md:px-10` on `Sidebar.Main`'s content in InsetVariant). Keep the two
+    // Bleeds to the edge of the content area by cancelling its padding
+    // (`p-4 md:px-10` on `Sidebar.Main`'s content in SiteSidebar). Keep the two
     // in step.
     <div className="-mx-4 scroll-mt-6 md:-mx-10" id={MAP_ANCHOR_ID}>
       {/* <Card className="gap-4 p-6"> */}

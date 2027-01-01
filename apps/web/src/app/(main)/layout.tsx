@@ -1,8 +1,8 @@
 import { Announcement } from "@web/components/announcement";
 import { CoeResultsLive } from "@web/components/coe-results-live";
 import { Footer } from "@web/components/footer";
-import { InsetVariant } from "@web/components/inset-variant";
 import { NotificationPrompt } from "@web/components/notification-prompt";
+import { SiteSidebar } from "@web/components/site-sidebar";
 import { SurveyPrompt } from "@web/components/survey-prompt";
 import type { ReactNode } from "react";
 
@@ -19,10 +19,10 @@ export default function MainLayout({
         The page runs the full width of the card beside the sidebar; there is
         no max width. Sidebar.Main renders the <main> element itself.
       */}
-      <InsetVariant announcement={<Announcement />}>
+      <SiteSidebar announcement={<Announcement />}>
         {children}
         <Footer />
-      </InsetVariant>
+      </SiteSidebar>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { Button, Typography } from "@heroui/react";
 import { authClient } from "@web/app/admin/lib/auth-client";
-import { InsetVariant } from "@web/components/inset-variant";
+import { SiteSidebar } from "@web/components/site-sidebar";
 import { ADMIN_SIDEBAR_GROUPS } from "@web/config/navigation";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -49,11 +49,11 @@ function Account() {
 
 /** The site's sidebar with the admin sections in it. */
 export const AppSidebar = ({ children }: { children: ReactNode }) => (
-  <InsetVariant
+  <SiteSidebar
     footer={<Account />}
     groups={ADMIN_SIDEBAR_GROUPS}
     homeUrl="/admin"
   >
     {children}
-  </InsetVariant>
+  </SiteSidebar>
 );
