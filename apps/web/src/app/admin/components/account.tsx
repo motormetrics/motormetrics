@@ -2,15 +2,12 @@
 
 import { Button, Typography } from "@heroui/react";
 import { authClient } from "@web/app/admin/lib/auth-client";
-import { AppSidebar } from "@web/components/app-sidebar";
-import { ADMIN_SIDEBAR_GROUPS } from "@web/config/navigation";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 /** Who is signed in, and the way out. */
-function Account() {
+export function Account() {
   const router = useRouter();
   const { data: session } = authClient.useSession();
 
@@ -46,14 +43,3 @@ function Account() {
     </>
   );
 }
-
-/** The app's sidebar with the admin sections in it. */
-export const AdminSidebar = ({ children }: { children: ReactNode }) => (
-  <AppSidebar
-    footer={<Account />}
-    groups={ADMIN_SIDEBAR_GROUPS}
-    homeUrl="/admin"
-  >
-    {children}
-  </AppSidebar>
-);
