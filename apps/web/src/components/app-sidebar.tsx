@@ -177,7 +177,7 @@ function Source() {
  * provider so menu items navigate client-side. The public site uses the
  * defaults; admin passes its own groups, home and footer.
  */
-export function InsetVariant({
+export function AppSidebar({
   announcement,
   children,
   footer = (
@@ -205,8 +205,8 @@ export function InsetVariant({
 
   return (
     <Sidebar.Provider collapsible="offcanvas" navigate={router.push}>
-      {/* globals.css paints the band and its active row on the inset variant
-          only, so the default variant takes both from the band's variables. */}
+      {/* globals.css paints the band and its active row on the mobile sidebar
+          only, so the desktop one takes both from the band's variables. */}
       <Sidebar className="shell-band bg-(--band) [&_[data-current=true]_.sidebar\_\_menu-item-content]:bg-(--band-accent)">
         <Sidebar.Header>
           <Brand homeUrl={homeUrl} />

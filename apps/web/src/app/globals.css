@@ -114,9 +114,9 @@
   --chart-5: oklch(51.27% 0.1324 253.03);
 }
 
-/* The shell's Deep Blue band: the inset sidebar and the phone strip. HeroUI
-   Pro's sidebar has no colour tokens of its own, so the band is set on its
-   classes here. It is the same in both themes, including the active row,
+/* The shell's Deep Blue band: the sidebar and the phone strip. HeroUI Pro's
+   sidebar has no colour tokens of its own, so the band is set on its classes
+   here. It is the same in both themes, including the active row,
    which keeps the light theme's accent. */
 :root {
   --band: oklch(30.67% 0.0915 254.64);
@@ -127,12 +127,10 @@
   --band-rule: oklch(100% 0 0 / 12%);
 }
 
-.sidebar__provider:has(.sidebar--inset),
 .sidebar__mobile {
   background: var(--band);
 }
 
-.sidebar--inset,
 .sidebar__mobile,
 .shell-band {
   --foreground: var(--band-foreground);
@@ -142,28 +140,25 @@
   color: var(--band-foreground);
 }
 
-:is(.sidebar--inset, .sidebar__mobile) .sidebar__menu-label {
+.sidebar__mobile .sidebar__menu-label {
   color: var(--band-foreground);
 }
 
-:is(.sidebar--inset, .sidebar__mobile)
-  :is(.sidebar__group-label, .sidebar__menu-icon) {
+.sidebar__mobile :is(.sidebar__group-label, .sidebar__menu-icon) {
   color: var(--band-muted);
 }
 
-:is(.sidebar--inset, .sidebar__mobile)
-  .sidebar__menu-item:hover
-  .sidebar__menu-item-content {
+.sidebar__mobile .sidebar__menu-item:hover .sidebar__menu-item-content {
   background: var(--band-hover);
 }
 
-:is(.sidebar--inset, .sidebar__mobile)
+.sidebar__mobile
   .sidebar__menu-item[data-current="true"]
   .sidebar__menu-item-content {
   background: var(--band-accent);
 }
 
-:is(.sidebar--inset, .sidebar__mobile)
+.sidebar__mobile
   .sidebar__menu-item[data-current="true"]
   :is(.sidebar__menu-label, .sidebar__menu-icon) {
   color: oklch(100% 0 0);
