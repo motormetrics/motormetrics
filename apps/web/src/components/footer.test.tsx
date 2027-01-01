@@ -1,7 +1,19 @@
 import { Footer } from "@web/components/footer";
+import { vi } from "vitest";
 import { render } from "vitest-browser-react";
 
+// The footer reads the copyright year on import, so the date is pinned before
+// it loads to keep the snapshot the same every year.
+vi.hoisted(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-06-15"));
+});
+
 describe("Footer", () => {
+  beforeAll(() => {
+    vi.useRealTimers();
+  });
+
   it("should render the shell footer with navigation", async () => {
     const screen = await render(<Footer />);
 
