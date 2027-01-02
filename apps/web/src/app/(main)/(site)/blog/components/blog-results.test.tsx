@@ -1,6 +1,7 @@
 import { BlogResults } from "@web/app/(main)/(site)/blog/components/blog-results";
 import type { PostSummary } from "@web/app/(main)/(site)/blog/components/post/utils";
 import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
+import posthog from "posthog-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 
@@ -59,6 +60,7 @@ const titles = (screen: Screen) =>
 describe("BlogResults", () => {
   beforeEach(() => {
     fetchMock.mockReset();
+    vi.mocked(posthog.capture).mockClear();
     vi.stubGlobal("fetch", fetchMock);
   });
 
@@ -120,5 +122,47 @@ describe("BlogResults", () => {
       .element(screen.getByText("No posts match “scrap value”."))
       .toBeInTheDocument();
     consoleError.mockRestore();
+  });
+
+  it("should record a settled search once, with its result count", async () => {
+    await renderResults("byd");
+
+    await expect
+      .poll(() => vi.mocked(posthog.capture).mock.calls, { timeout: 3000 })
+      .toEqual([
+        ["blog_searched", { match: "text", query: "byd", result_count: 1 }],
+      ]);
+  });
+
+  it("should record a search that fell back to similar posts", async () => {
+    fetchMock.mockResolvedValue(Response.json(["parf", "premiums"]));
+    await renderResults("scrap value");
+
+    await expect
+      .poll(() => vi.mocked(posthog.capture).mock.calls, { timeout: 4000 })
+      .toEqual([
+        [
+          "blog_searched",
+          { match: "similar", query: "scrap value", result_count: 2 },
+        ],
+      ]);
+  });
+
+  it("should record a slow similar search as soon as its posts arrive", async () => {
+    // Answers after the search has already settled.
+    fetchMock.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return Response.json(["parf"]);
+    });
+    const screen = await renderResults("scrap value");
+
+    await expect
+      .poll(() => titles(screen), { timeout: 4000 })
+      .toEqual(["PARF rebates explained"]);
+    await expect
+      .poll(() => vi.mocked(posthog.capture).mock.calls.length, {
+        timeout: 500,
+      })
+      .toBe(1);
   });
 });

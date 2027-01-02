@@ -1,5 +1,11 @@
 import { type Faq, PageFaq } from "@web/components/shared/page-faq";
+import posthog from "posthog-js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+
+vi.mock("posthog-js", () => ({
+  default: { capture: vi.fn() },
+}));
 
 const FAQS: Faq[] = [
   {
@@ -13,6 +19,10 @@ const FAQS: Faq[] = [
 ];
 
 describe("PageFaq", () => {
+  beforeEach(() => {
+    vi.mocked(posthog.capture).mockClear();
+  });
+
   it("should render every question under the section heading", async () => {
     const screen = await render(<PageFaq faqs={FAQS} />);
 
@@ -63,5 +73,19 @@ describe("PageFaq", () => {
 
     await expect.element(trigger).toHaveAttribute("aria-expanded", "true");
     await expect.element(screen.getByText(FAQS[1].answer)).toBeVisible();
+  });
+
+  it("should record a question when it opens, not when it closes", async () => {
+    const screen = await render(<PageFaq expandFirst faqs={FAQS} />);
+    const trigger = screen.getByRole("button", { name: FAQS[1].question });
+    expect(posthog.capture).not.toHaveBeenCalled();
+
+    await trigger.click();
+    await trigger.click();
+
+    await expect.element(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(posthog.capture).toHaveBeenCalledExactlyOnceWith("faq_opened", {
+      question: FAQS[1].question,
+    });
   });
 });

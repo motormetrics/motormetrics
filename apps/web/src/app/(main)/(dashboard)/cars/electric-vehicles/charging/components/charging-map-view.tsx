@@ -15,10 +15,12 @@ import { SiteLocator } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/
 import { SitePopup } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/site-popup";
 import { siteParam } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/search-params";
 // import { getPostalDistrict } from "@web/config/postal-districts";
+import { districtForPostalCode } from "@web/config/postal-districts";
 import type { EvChargingMapSite } from "@web/queries/ev-charging/map-sites";
 import type { FeatureCollection, Point } from "geojson";
 import { setWorkerUrl } from "maplibre-gl";
 import { parseAsString, useQueryState } from "nuqs";
+import posthog from "posthog-js";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
@@ -40,6 +42,13 @@ interface SelectedSite {
   /** The district filter at the time of the click, so a change closes it. */
   district: string;
 }
+
+const captureSelection = (site: EvChargingMapSite, source: "map" | "search") =>
+  posthog.capture("charging_site_selected", {
+    district: districtForPostalCode(site.postalCode)?.slug ?? null,
+    operator: site.operator,
+    source,
+  });
 
 const toFeatureCollection = (
   sites: EvChargingMapSite[],
@@ -176,6 +185,7 @@ export function ChargingMapView({
               clusterThresholds={[10, 50]}
               data={collection}
               onPointClick={(feature, coordinates) => {
+                captureSelection(feature.properties, "map");
                 setSelected({
                   site: feature.properties,
                   coordinates,
@@ -209,7 +219,10 @@ export function ChargingMapView({
         </Map>
 
         <SiteLocator
-          onPick={(site) => setSiteId(site.locationId)}
+          onPick={(site) => {
+            captureSelection(site, "search");
+            setSiteId(site.locationId);
+          }}
           sites={sites}
         />
 

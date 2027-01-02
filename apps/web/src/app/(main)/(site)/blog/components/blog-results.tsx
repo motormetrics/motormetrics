@@ -6,10 +6,14 @@ import {
 } from "@web/app/(main)/(site)/blog/components/blog-list";
 import { blogSearchParams } from "@web/app/(main)/(site)/blog/search-params";
 import { useQueryState } from "nuqs";
+import posthog from "posthog-js";
 import { useEffect, useState } from "react";
 
 /** How long typing has to stop before the server is asked for similar posts. */
 const TYPING_PAUSE_MS = 500;
+
+/** How long a search has to stand before it counts as one the reader meant. */
+const SEARCH_SETTLED_MS = 1500;
 
 interface SimilarPosts {
   ids: string[];
@@ -30,6 +34,7 @@ export function BlogResults({
 }: Pick<BlogListProps, "categories" | "posts" | "trends">) {
   const [value] = useQueryState("q", blogSearchParams.q);
   const [similar, setSimilar] = useState<SimilarPosts>();
+  const [settledQuery, setSettledQuery] = useState("");
 
   const query = value.trim();
   const needle = query.toLowerCase();
@@ -81,6 +86,30 @@ export function BlogResults({
         (id) => posts.find((post) => post.id === id) ?? [],
       )
     : matches;
+  const resultCount = results.length;
+
+  // Timed from the last keystroke, apart from the results, so waiting for
+  // similar posts does not delay the event past the reader opening one.
+  useEffect(() => {
+    const timer = setTimeout(() => setSettledQuery(query), SEARCH_SETTLED_MS);
+
+    return () => {
+      clearTimeout(timer);
+      setSettledQuery("");
+    };
+  }, [query]);
+
+  useEffect(() => {
+    if (!query || settledQuery !== query || isSearching) {
+      return;
+    }
+
+    posthog.capture("blog_searched", {
+      match: needsSimilar ? "similar" : "text",
+      query,
+      result_count: resultCount,
+    });
+  }, [isSearching, needsSimilar, query, resultCount, settledQuery]);
 
   return (
     <BlogList
