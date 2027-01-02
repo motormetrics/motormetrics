@@ -54,7 +54,7 @@ export default function PrivacyPage() {
           <Typography.Heading level={1}>Privacy Policy</Typography.Heading>
         </div>
         <Typography.Paragraph color="muted" size="sm">
-          Last updated: December 2024
+          Last updated: January 2027
         </Typography.Paragraph>
       </div>
 
@@ -93,6 +93,13 @@ export default function PrivacyPage() {
             We collect anonymous data to understand how people use our website
             and make it better. This includes page views, user sessions, and
             where our visitors are from.
+          </p>
+          <p>
+            We may also record visits, including the pages shown, clicks and
+            scrolling, to find out where our website is hard to use. What you
+            type into a field is hidden in these recordings, but text shown on
+            the page, such as your blog search or calculator results, can
+            appear.
           </p>
         </div>
       </section>
