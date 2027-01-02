@@ -218,10 +218,12 @@ export function RenewalResults({
               ))}
             </dl>
             <BarChart
+              aria-label={`Estimated renewal cost a year: ${formatCurrency(ten.perYear)} over 10 years, ${formatCurrency(five.perYear)} over 5 years.`}
               data={rows}
               height={rows.length * 56 + 28}
               layout="vertical"
               margin={{ bottom: 0, left: 0, right: 16, top: 0 }}
+              role="group"
             >
               <BarChart.Grid horizontal={false} />
               <BarChart.XAxis tickFormatter={compactCurrency} type="number" />

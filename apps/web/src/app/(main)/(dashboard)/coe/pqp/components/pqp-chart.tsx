@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@heroui/react";
 import { ChartTooltip } from "@heroui-pro/react";
 import { LineChart } from "@heroui-pro/react/line-chart";
 import { formatCurrency } from "@motormetrics/utils/format-currency";
@@ -65,43 +64,23 @@ const LABEL_CLEARANCE = 16;
 /** The plot area's height: 300 less the top margin and the x-axis. */
 const PLOT_HEIGHT = 244;
 
-/** "+0.4% vs previous month", with a true minus for a fall. */
 /**
- * "+0.4% vs previous month" for the PQP. Renewals show the change in COEs
- * instead ("+151 vs previous month"): a category can renew none in a month,
- * and a percentage on zero is meaningless. A fall takes a true minus.
- */
-const formatChange = (
-  current: number,
-  previous: number,
-  unit: PQPChartUnit,
-): string => {
-  const difference = current - previous;
-  const sign = difference < 0 ? "−" : "+";
-  if (unit === "count" || previous === 0) {
-    return `${sign}${FORMAT[unit](Math.abs(difference))} vs previous month`;
-  }
-  return `${sign}${Math.abs((difference / previous) * 100).toFixed(1)}% vs previous month`;
-};
-
-/**
- * The 12-month PQP trend, one line per category on a shared axis: the selected
- * category in the accent and heavier, the other in a lighter blue behind it.
+ * The 12-month PQP trend, one line per category on a shared axis: the first
+ * in the accent, the second in a lighter blue.
  *
  * Pro's chart rather than hand-rolled SVG, since it carries axes, gridlines and
- * a tooltip. The y-axis spans the data, not zero; the section's source note
- * says so.
+ * a tooltip. The y-axis spans the data, not zero.
  */
 export function PQPChart({
   data,
-  selected,
+  label,
   series,
   ticks,
   unit = "currency",
 }: {
   data: PQPTrendPoint[];
-  /** The key drawn in the accent. */
-  selected: string;
+  /** The chart in words, for screen readers. */
+  label: string;
   series: PQPSeries[];
   /** Ticks from `axisTicks`. */
   ticks: number[];
@@ -109,13 +88,8 @@ export function PQPChart({
 }) {
   const format = FORMAT[unit];
   const lastIndex = data.length - 1;
-  // The selected line is drawn last so it sits on top.
-  const ordered = [...series].sort(
-    (left, right) =>
-      Number(left.key === selected) - Number(right.key === selected),
-  );
   const colorOf = (key: string) =>
-    key === selected ? "var(--chart-1)" : "var(--chart-4)";
+    key === series[0]?.key ? "var(--chart-1)" : "var(--chart-4)";
 
   // Where the two end labels would collide, nudge the higher one up and the
   // lower one down. The y-axis is linear, so values stand in for positions.
@@ -138,7 +112,7 @@ export function PQPChart({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-4">
-        {[...ordered].reverse().map(({ key, label }) => (
+        {series.map(({ key, label }) => (
           <span
             className="inline-flex items-center gap-2 text-foreground text-sm"
             key={key}
@@ -153,9 +127,11 @@ export function PQPChart({
         ))}
       </div>
       <LineChart
+        aria-label={label}
         data={data}
         height={300}
         margin={{ bottom: 0, left: 0, right: 74, top: 12 }}
+        role="group"
       >
         <LineChart.Grid
           horizontal={({ index, x1, x2, y1, y2 }: GridLineProps) => (
@@ -207,8 +183,7 @@ export function PQPChart({
           ticks={ticks}
           width={56}
         />
-        {ordered.map(({ key, label }) => {
-          const isSelected = key === selected;
+        {series.map(({ key, label }) => {
           const color = colorOf(key);
           return (
             <LineChart.Line
@@ -229,10 +204,7 @@ export function PQPChart({
                     />
                     {index === lastIndex ? (
                       <text
-                        className={cn(
-                          "font-semibold text-xs tabular-nums",
-                          isSelected ? "fill-chart-1" : "fill-muted",
-                        )}
+                        className="fill-foreground font-semibold text-xs tabular-nums"
                         dominantBaseline="middle"
                         x={cx + 10}
                         y={cy + labelOffset(key)}
@@ -247,7 +219,7 @@ export function PQPChart({
               key={key}
               name={label}
               stroke={color}
-              strokeWidth={isSelected ? 2.25 : 1.75}
+              strokeWidth={2}
               type="linear"
             />
           );
@@ -258,17 +230,10 @@ export function PQPChart({
             if (!active || !point) {
               return null;
             }
-            const position = data.findIndex(
-              (entry) => entry.title === point.title,
-            );
-            const previous = position > 0 ? data[position - 1] : undefined;
-            const selectedLabel =
-              series.find((item) => item.key === selected)?.label ?? selected;
-
             return (
               <ChartTooltip>
                 <ChartTooltip.Header>{point.title}</ChartTooltip.Header>
-                {[...ordered].reverse().map(({ key, label }) => (
+                {series.map(({ key, label }) => (
                   <ChartTooltip.Item key={key}>
                     <ChartTooltip.Indicator color={colorOf(key)} />
                     <ChartTooltip.Label>{label}</ChartTooltip.Label>
@@ -277,11 +242,6 @@ export function PQPChart({
                     </ChartTooltip.Value>
                   </ChartTooltip.Item>
                 ))}
-                <span className="text-muted text-xs tabular-nums">
-                  {previous
-                    ? `${selectedLabel} ${formatChange(Number(point[selected]), Number(previous[selected]), unit)}`
-                    : "First month shown"}
-                </span>
               </ChartTooltip>
             );
           }}
