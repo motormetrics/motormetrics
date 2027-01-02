@@ -304,9 +304,7 @@ export const ADMIN_SIDEBAR_GROUPS: readonly SidebarGroup[] = [
   {
     label: "Settings",
     icon: Settings,
-    items: [
-      { title: "General", url: "/admin/settings" },
-    ],
+    items: [{ title: "General", url: "/admin/settings" }],
   },
 ];
 
