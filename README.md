@@ -114,7 +114,7 @@ Shared dependency versions live in [pnpm-workspace.yaml](pnpm-workspace.yaml) an
 
 REST handlers and data workflows run within the web application. See [API routes](apps/web/src/app/api/v1/), [workflow implementations](apps/web/src/workflows/) and [cron configuration](apps/web/vercel.ts) for the current endpoints and schedules. Live charging ingestion runs every three hours as a Vercel schedule in the same file.
 
-The [MCP server README](apps/mcp/README.md) describes the blog and maintenance tools and client setup. [Architecture documentation](docs/architecture/) provides system diagrams.
+The [MCP server README](apps/mcp/README.md) describes the blog tools and client setup. [Architecture documentation](docs/architecture/) provides system diagrams.
 
 ## Deployment
 

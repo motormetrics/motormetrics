@@ -38,7 +38,6 @@ const adminPermissions: Permissions[] = [
   { dashboard: ["view"] },
   { post: ["read", "create", "update", "delete"] },
   { social: ["read", "edit", "approve", "archive"] },
-  { maintenance: ["read", "update"] },
   { workflow: ["read", "trigger"] },
 ];
 

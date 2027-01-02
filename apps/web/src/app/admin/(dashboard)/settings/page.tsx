@@ -1,4 +1,4 @@
-import { Card, Chip, Separator } from "@heroui/react";
+import { Card, Separator } from "@heroui/react";
 import {
   AlertTriangle,
   Bell,
@@ -7,9 +7,7 @@ import {
   Lock,
   Settings,
   Users,
-  Wrench,
 } from "lucide-react";
-import Link from "next/link";
 
 const SettingsPage = () => {
   return (
@@ -25,37 +23,6 @@ const SettingsPage = () => {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        {/* Maintenance Settings */}
-        <Link href="/settings/maintenance">
-          <Card className="cursor-pointer transition-colors">
-            <Card.Header>
-              <Card.Title className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Wrench className="size-5" />
-                  Maintenance Mode
-                </div>
-                <Chip>Inactive</Chip>
-              </Card.Title>
-              <Card.Description>
-                Enable maintenance mode to temporarily disable site access for
-                updates and repairs.
-              </Card.Description>
-            </Card.Header>
-            <Card.Content>
-              <div className="flex flex-col gap-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted">Status:</span>
-                  <span className="text-green-600">Normal Operation</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted">Last Maintenance:</span>
-                  <span>Never</span>
-                </div>
-              </div>
-            </Card.Content>
-          </Card>
-        </Link>
-
         {/* Site Configuration */}
         <Card className="cursor-pointer opacity-60">
           <Card.Header>
