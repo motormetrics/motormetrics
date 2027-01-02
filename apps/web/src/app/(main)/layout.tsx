@@ -2,7 +2,6 @@ import { Announcement } from "@web/components/announcement";
 import { AppShell } from "@web/components/app-shell";
 import { CoeResultsLive } from "@web/components/coe-results-live";
 import { Footer } from "@web/components/footer";
-import { NotificationPrompt } from "@web/components/notification-prompt";
 import { SurveyPrompt } from "@web/components/survey-prompt";
 import type { ReactNode } from "react";
 
@@ -11,7 +10,6 @@ export default function MainLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <div className="min-h-screen text-foreground">
-      <NotificationPrompt />
       <SurveyPrompt />
       <CoeResultsLive />
 

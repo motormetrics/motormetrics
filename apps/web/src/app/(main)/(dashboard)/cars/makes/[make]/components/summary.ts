@@ -27,7 +27,7 @@ export interface MakeMonthFigures {
 const formatNumber = (value: number): string => value.toLocaleString("en-SG");
 
 /**
- * The summary line under the make's trend chart, e.g. "BMW registered 612 new
+ * The make's search snippet, e.g. "BMW registered 612 new
  * cars in September 2026, up 8.0% on August — 14.5% of the market. 7,340 so
  * far in 2026, the 2nd-most of any make." Plain text gives search engines the
  * make's figures as a sentence, not only as chart bars. A make with none in the
@@ -83,4 +83,30 @@ export function summariseMake({
     .filter(Boolean)
     .join(" and ");
   return `${sentence}. ${formatNumber(yearToDate)} so far in ${month.slice(0, 4)}${standing ? `, ${standing}` : ""}.`;
+}
+
+/**
+ * The line under the opening figure: "5.4% of new cars · 5th-most of any
+ * make". The rank is left out when it is not known.
+ */
+export function describeStanding({
+  count,
+  marketCount,
+  rank,
+}: {
+  count: number;
+  /** Every make's registrations over the same period. */
+  marketCount: number;
+  rank?: number;
+}): string {
+  const share = (count / (marketCount || 1)) * 100;
+
+  return [
+    `${share < 0.1 ? "Under 0.1%" : formatPercentage(share)} of new cars`,
+    rank === undefined
+      ? null
+      : `${rank === 1 ? "most" : `${formatOrdinal(rank)}-most`} of any make`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

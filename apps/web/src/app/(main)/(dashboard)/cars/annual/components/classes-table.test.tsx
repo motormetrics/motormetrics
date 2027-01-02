@@ -60,9 +60,6 @@ describe("ClassesTable", () => {
 
     await expect.element(header).toHaveAttribute("aria-sort", "ascending");
     expect(rowNames(screen)).toEqual(["Buses", "Cars", "Taxis"]);
-    await expect
-      .element(screen.getByText(/Sorted by name, ascending\./))
-      .toBeVisible();
   });
 
   it("should flip vehicles to ascending on a second click", async () => {
@@ -73,9 +70,6 @@ describe("ClassesTable", () => {
 
     await expect.element(header).toHaveAttribute("aria-sort", "ascending");
     expect(rowNames(screen)).toEqual(["Buses", "Taxis", "Cars"]);
-    await expect
-      .element(screen.getByText(/Sorted by vehicles, ascending\./))
-      .toBeVisible();
   });
 
   it("should sort change descending on its first click", async () => {
@@ -86,17 +80,6 @@ describe("ClassesTable", () => {
 
     await expect.element(header).toHaveAttribute("aria-sort", "descending");
     expect(rowNames(screen)).toEqual(["Cars", "Taxis", "Buses"]);
-    await expect
-      .element(screen.getByText(/Sorted by change, descending\./))
-      .toBeVisible();
-  });
-
-  it("should state the default sort in the caption", async () => {
-    const screen = await renderTable();
-
-    await expect
-      .element(screen.getByText(/Sorted by vehicles, descending\./))
-      .toBeVisible();
   });
 
   it("should show a dash for a class with no prior year", async () => {

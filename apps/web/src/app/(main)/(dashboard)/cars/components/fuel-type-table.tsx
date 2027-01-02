@@ -40,12 +40,13 @@ const formatCount = (value: number): string => value.toLocaleString("en-SG");
 export function FuelTypeTable({
   previousMonthName,
   rows,
-  year,
+  yearLabel,
 }: {
   /** "Feb", for the change column's header. */
   previousMonthName: string;
   rows: FuelTypeRow[];
-  year: number;
+  /** "2026 to date", or "All of 2025" for an earlier year. */
+  yearLabel: string;
 }) {
   const [isPending, startTransition] = useTransition();
   const [selected, setSelected] = useQueryState(
@@ -70,7 +71,7 @@ export function FuelTypeTable({
           <span className={NAME_CELL}>Fuel type</span>
           <span className={CARS_CELL}>Cars</span>
           <span className={cn(SHARE_CELL, "block text-right")}>Share</span>
-          <span className={YEAR_CELL}>{year} to date</span>
+          <span className={YEAR_CELL}>{yearLabel}</span>
           <span className={CHANGE_CELL}>vs {previousMonthName}</span>
         </div>
         {rows.map((row) => {

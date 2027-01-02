@@ -1,5 +1,4 @@
 import { formatCurrency } from "@motormetrics/utils/format-currency";
-import { AllCategories } from "@web/app/(main)/(dashboard)/coe/components/all-categories";
 import {
   CategoryFilter,
   CategoryFilterView,
@@ -13,12 +12,11 @@ import {
 import {
   CoeExerciseName,
   CoeSource,
+  CoeSummary,
 } from "@web/app/(main)/(dashboard)/coe/components/coe-head";
-import { COE_FAQS } from "@web/app/(main)/(dashboard)/coe/components/faq-data";
 import { PqpCeiling } from "@web/app/(main)/(dashboard)/coe/components/pqp-ceiling";
 import {
   CategoryCards,
-  ClosingPremiums,
   PremiumsByExercise,
 } from "@web/app/(main)/(dashboard)/coe/components/premiums-by-exercise";
 import { coeOverviewSearchParams } from "@web/app/(main)/(dashboard)/coe/components/search-params";
@@ -27,14 +25,12 @@ import {
   Hairline,
   OverviewPage,
   SectionHead,
+  SectionLink,
 } from "@web/components/shared/overview";
-import { PageFaq } from "@web/components/shared/page-faq";
 import { FilterGroup } from "@web/components/shared/page-filters";
 import { PageHead } from "@web/components/shared/page-head";
-import { PageBody, RelatedLinks } from "@web/components/shared/page-layout";
-import { StructuredData } from "@web/components/structured-data";
+import { PageBody } from "@web/components/shared/page-layout";
 import { SITE_URL } from "@web/config";
-import { generateFAQPageSchema } from "@web/lib/metadata";
 import { baseOpenGraph, baseTwitter } from "@web/lib/metadata/social";
 import { getCoeResults } from "@web/queries/coe";
 import type { Metadata } from "next";
@@ -50,8 +46,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = "Latest COE Results Singapore";
   const description =
     latest && categoryA !== undefined && categoryB !== undefined
-      ? `${formatExercise(latest)}: Cat A ${formatCurrency(categoryA)}, Cat B ${formatCurrency(categoryB)}. Premiums, quota and bids for every COE category, and the next bidding date.`
-      : "The latest COE bidding results in Singapore: premiums, quota and bids for every category, and the next bidding date.";
+      ? `${formatExercise(latest)}: Cat A ${formatCurrency(categoryA)}, Cat B ${formatCurrency(categoryB)}. Premiums for every COE category, and the next bidding exercise.`
+      : "The latest COE bidding results in Singapore: premiums for every category, and the next bidding exercise.";
 
   return {
     title,
@@ -119,11 +115,11 @@ export default function Page() {
 
       <PageBody filters={filters}>
         <section className="flex flex-col gap-4" id="coe-premiums">
-          <SectionHead caption={<CoeExerciseName />} title="COE premiums" />
+          <SectionHead title="COE premiums" />
           <SectionErrorBoundary title="COE premiums unavailable">
             <CategoryCards />
           </SectionErrorBoundary>
-          <CoeSource />
+          <CoeSummary />
         </section>
 
         <Hairline />
@@ -137,21 +133,9 @@ export default function Page() {
             <PremiumsByExercise />
           </SectionErrorBoundary>
         </section>
-
-        <Hairline />
-
-        <section
-          aria-label="Closing premiums"
-          className="scroll-mt-4"
-          id="coe-closing"
-        >
-          <SectionErrorBoundary title="Closing premiums unavailable">
-            <ClosingPremiums />
-          </SectionErrorBoundary>
-        </section>
       </PageBody>
 
-      {/* The remaining sections run the full width, below the sidebar. */}
+      {/* The renewal rates run the full width, below the sidebar. */}
       <PageBody>
         <Hairline />
 
@@ -165,36 +149,11 @@ export default function Page() {
           </SectionErrorBoundary>
         </section>
 
-        <Hairline />
-
-        <section
-          aria-label="All categories"
-          className="scroll-mt-4"
-          id="coe-all"
-        >
-          <SectionErrorBoundary title="Category breakdown unavailable">
-            <AllCategories />
-          </SectionErrorBoundary>
-        </section>
-
-        <Hairline />
-
-        <StructuredData
-          data={{
-            "@context": "https://schema.org",
-            ...generateFAQPageSchema([{ items: COE_FAQS }]),
-          }}
-        />
-        <PageFaq faqs={COE_FAQS} />
+        <div className="flex flex-wrap items-center gap-4">
+          <CoeSource />
+          <SectionLink href="/learn/coe">How COE bidding works</SectionLink>
+        </div>
       </PageBody>
-
-      <RelatedLinks
-        links={[
-          { href: "/coe/results", label: "Premium history" },
-          { href: "/coe/pqp", label: "PQP rates" },
-          { href: "/learn/coe", label: "Guide: how COE bidding works" },
-        ]}
-      />
     </OverviewPage>
   );
 }

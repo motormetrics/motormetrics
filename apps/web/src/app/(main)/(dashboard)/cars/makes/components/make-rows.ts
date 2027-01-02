@@ -3,11 +3,9 @@ import type {
   FuelFilter,
   Range,
 } from "@web/app/(main)/(dashboard)/cars/makes/search-params";
-import { LOGOS_CACHE_TAG } from "@web/lib/cache-tags/logos";
 import type { MakeRegistrationStat } from "@web/queries/cars";
 import {
   getCarsLatestMonth,
-  getFuelTypeData,
   getMakeRegistrationStats,
 } from "@web/queries/cars";
 import {
@@ -22,9 +20,6 @@ import {
 } from "@web/utils/dates/format-month";
 import { shiftMonth } from "@web/utils/dates/month-arithmetic";
 import { cacheLife, cacheTag } from "next/cache";
-
-/** The `cars.fuelType` value that means battery-electric and nothing else. */
-const BEV_FUEL_TYPE = "Electric";
 
 /** Below this many cars a year earlier, a percentage change says little. */
 export const MIN_BASE = 20;
@@ -112,40 +107,6 @@ export function periodLabel(latestMonth: string, range: Range): string {
       ? formatMonthName(start)
       : formatMonthLabel(start);
   return `${from} to ${formatMonthLabel(end)}`;
-}
-
-/** How many makes the summary line names: the leader and two behind it. */
-const SUMMARY_MAKES = 3;
-
-/**
- * The summary line under the "All makes" table, e.g. "From January to August
- * 2026, BMW led with 7,340 registrations, ahead of Mercedes-Benz (6,120) and
- * Audi (3,100)." Plain text gives search engines the ranking as a sentence.
- */
-export function summariseLeaders(
-  rows: Pick<MakeRow, "count" | "make">[],
-  latestMonth: string | null,
-  range: Range,
-  fuel: FuelFilter | null = null,
-): string | undefined {
-  const [leader, ...runnersUp] = rows.slice(0, SUMMARY_MAKES);
-  if (!leader || !latestMonth) {
-    return undefined;
-  }
-
-  const period = `${range === "month" ? "In" : "From"} ${periodLabel(latestMonth, range)}`;
-  const registrations = fuel
-    ? `${fuel.toLowerCase()} registrations`
-    : "registrations";
-  const lead = `${period}, ${leader.make} led with ${leader.count.toLocaleString("en-SG")} ${registrations}`;
-  if (runnersUp.length === 0) {
-    return `${lead}.`;
-  }
-
-  const behind = runnersUp
-    .map(({ count, make }) => `${make} (${count.toLocaleString("en-SG")})`)
-    .join(" and ");
-  return `${lead}, ahead of ${behind}.`;
 }
 
 /**
@@ -284,7 +245,7 @@ export function buildTotalsFromFuelRows(
 /**
  * Every make's totals for the active range and fuel filter.
  *
- * Cached per range and fuel filter so the four sections that read the same
+ * Cached per range and fuel filter so the sections that read the same
  * rows behind their own Suspense boundaries share one entry, and the reshaping
  * work is done once per data release rather than once per request. Cached per
  * latest month too, so every range and fuel filter moves to a new month at
@@ -358,92 +319,4 @@ export async function loadMakeRows(
     rows,
     total: rows.reduce((sum, row) => sum + row.count, 0),
   };
-}
-
-export interface ElectricOnlyMake {
-  count: number;
-  logoUrl: string | null;
-  make: string;
-  slug: string;
-}
-
-export interface ElectricOnlySummary {
-  makes: ElectricOnlyMake[];
-  sharePercent: number;
-}
-
-/**
- * Decide which makes sell nothing but battery-electric cars by comparing each
- * make's Electric registrations for the latest year against its total for the
- * same year — a make whose two figures agree has no petrol, diesel or hybrid
- * line at all.
- */
-export function selectElectricOnlyMakes(
-  stats: MakeRegistrationStat[],
-  electricByMake: Map<string, number>,
-  logoUrlBySlug: Record<string, string> = {},
-): ElectricOnlySummary {
-  const grandTotal = stats.reduce((sum, stat) => sum + stat.count, 0);
-  const electricOnly = stats
-    .filter(
-      (stat) => stat.count > 0 && electricByMake.get(stat.make) === stat.count,
-    )
-    .sort((a, b) => b.count - a.count);
-
-  const electricOnlyTotal = electricOnly.reduce(
-    (sum, stat) => sum + stat.count,
-    0,
-  );
-
-  return {
-    makes: electricOnly.map((stat) => {
-      const slug = slugify(stat.make);
-      return {
-        count: stat.count,
-        logoUrl: logoUrlBySlug[slug] ?? null,
-        make: stat.make,
-        slug,
-      };
-    }),
-    sharePercent: grandTotal > 0 ? (electricOnlyTotal / grandTotal) * 100 : 0,
-  };
-}
-
-export async function loadElectricOnlyMakes(): Promise<ElectricOnlySummary | null> {
-  "use cache";
-  cacheLife("max");
-  cacheTag(
-    "cars:months",
-    "cars:makes",
-    `cars:fuel:${BEV_FUEL_TYPE}`,
-    LOGOS_CACHE_TAG,
-  );
-
-  const latestMonth = await getCarsLatestMonth();
-  if (!latestMonth) {
-    return null;
-  }
-
-  const [stats, electric, logoUrlBySlug] = await Promise.all([
-    getMakeRegistrationStats(latestMonth),
-    getFuelTypeData(BEV_FUEL_TYPE, { latestMonth }),
-    getCarLogoMap(),
-  ]);
-
-  const latestYear = latestMonth.slice(0, 4);
-  const electricByMake = new Map<string, number>();
-  for (const row of electric.data) {
-    if (
-      row.fuelType !== BEV_FUEL_TYPE ||
-      !row.month.startsWith(`${latestYear}-`)
-    ) {
-      continue;
-    }
-    electricByMake.set(
-      row.make,
-      (electricByMake.get(row.make) ?? 0) + row.count,
-    );
-  }
-
-  return selectElectricOnlyMakes(stats, electricByMake, logoUrlBySlug);
 }

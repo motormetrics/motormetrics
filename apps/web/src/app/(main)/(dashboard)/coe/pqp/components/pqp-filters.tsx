@@ -2,14 +2,13 @@
 
 import { cn } from "@heroui/react";
 import { Segment } from "@heroui-pro/react";
-import type { PQPCategoryKey } from "@web/app/(main)/(dashboard)/coe/pqp/search-params";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import posthog from "posthog-js";
 import { useTransition } from "react";
 
 /**
- * The two switches in the page's filters: which category it reports on, and
- * which renewal term its figures are quoted for.
+ * The page's switches: which renewal term the figures are quoted for, and what
+ * the trend chart plots.
  *
  * `shallow: false` throughout, so the server re-renders the report against the
  * new selection and no rate data crosses into the client bundle.
@@ -27,59 +26,6 @@ const TREND_VIEWS = [
 /** In the filters panel each switch spans the row and its items share the width. */
 const SEGMENT_CLASS = "w-full";
 const SEGMENT_ITEM_CLASS = "flex-1 px-2";
-
-/** The category switch and every selectable row read and write one value. */
-export function usePQPCategory(categories: readonly PQPCategoryKey[]) {
-  const [isPending, startTransition] = useTransition();
-  const [category, setCategory] = useQueryState(
-    "category",
-    parseAsStringLiteral(categories)
-      .withDefault(categories[0])
-      .withOptions({ shallow: false, startTransition }),
-  );
-
-  const selectCategory = (option: PQPCategoryKey) => {
-    posthog.capture("dashboard_filter_changed", {
-      filter: "category",
-      value: option,
-    });
-    setCategory(option);
-  };
-
-  return { category, isPending, selectCategory };
-}
-
-/**
- * Which category the headline, the chart and the stat cells report on.
- *
- * The list is a prop rather than a constant here: it is owned by
- * `PQP_REPORTED_CATEGORIES` in the query, and a `"use client"` module cannot
- * import it without pulling the database client into the browser bundle.
- */
-export function CategoryTabs({
-  categories,
-}: {
-  categories: readonly PQPCategoryKey[];
-}) {
-  const { category, isPending, selectCategory } = usePQPCategory(categories);
-
-  return (
-    <Segment
-      aria-label="COE category"
-      className={cn(SEGMENT_CLASS, isPending && "opacity-70")}
-      onSelectionChange={(key) => selectCategory(key as PQPCategoryKey)}
-      selectedKey={category}
-      size="md"
-      variant="ghost"
-    >
-      {categories.map((option) => (
-        <Segment.Item className={SEGMENT_ITEM_CLASS} id={option} key={option}>
-          Cat {option}
-        </Segment.Item>
-      ))}
-    </Segment>
-  );
-}
 
 /**
  * Whether the figures are quoted for a five- or ten-year renewal.

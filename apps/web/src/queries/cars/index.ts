@@ -1,5 +1,4 @@
 export * from "@web/queries/cars/categories";
-export * from "@web/queries/cars/compare";
 export * from "@web/queries/cars/dimension-stats";
 export * from "@web/queries/cars/electric-vehicles";
 export * from "@web/queries/cars/filter-options";

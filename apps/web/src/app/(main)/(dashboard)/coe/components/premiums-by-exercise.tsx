@@ -2,10 +2,6 @@ import {
   CategoryCardsSelected,
   CategoryCardsView,
 } from "@web/app/(main)/(dashboard)/coe/components/category-cards";
-import {
-  ClosingPremiumsSelected,
-  ClosingPremiumsView,
-} from "@web/app/(main)/(dashboard)/coe/components/closing-premiums-view";
 import { loadCoeOverview } from "@web/app/(main)/(dashboard)/coe/components/overview-loader";
 import {
   PremiumsByExerciseSelected,
@@ -59,28 +55,6 @@ export async function CategoryCards() {
       }
     >
       <CategoryCardsSelected data={data} />
-    </Suspense>
-  );
-}
-
-/** The closing premiums table for the exercises shown, in the static shell. */
-export async function ClosingPremiums() {
-  const data = await loadCoeOverview();
-
-  if (!data) {
-    return null;
-  }
-
-  return (
-    <Suspense
-      fallback={
-        <ClosingPremiumsView
-          data={data}
-          range={coeOverviewSearchParams.range.defaultValue}
-        />
-      }
-    >
-      <ClosingPremiumsSelected data={data} />
     </Suspense>
   );
 }

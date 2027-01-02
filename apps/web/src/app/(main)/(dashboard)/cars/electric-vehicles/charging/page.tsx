@@ -5,9 +5,7 @@ import { AnimatedSection } from "@web/app/(main)/(dashboard)/cars/electric-vehic
 // import { Bento } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/bento";
 import { ChargingMap } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/charging-map";
 import {
-  // ChargingIntro,
   ChargingLead,
-  ChargingQuestions,
   ChargingSource,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/charging-overview";
 import { DistrictSelect } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/district-select";
@@ -17,9 +15,9 @@ import { getChargingStats } from "@web/app/(main)/(dashboard)/cars/electric-vehi
 import { PriceSummary } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/price-summary";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/search-params";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
-import { Hairline, OverviewPage } from "@web/components/shared/overview";
+import { OverviewPage, SourceNote } from "@web/components/shared/overview";
 import { PageHead } from "@web/components/shared/page-head";
-import { RelatedLinks, ScopeControl } from "@web/components/shared/page-layout";
+import { ScopeControl } from "@web/components/shared/page-layout";
 import { StructuredData } from "@web/components/structured-data";
 import { SITE_TITLE, SITE_URL } from "@web/config";
 import { generateBreadcrumbSchema } from "@web/lib/metadata";
@@ -133,13 +131,6 @@ export default function ChargingPage({ searchParams }: PageProps) {
         </Typography.Paragraph>
       </div>
 
-      {/* The price tiles below carry these figures now; the as-of line moved
-          under the title.
-      <Suspense fallback={<Skeleton className="h-16 max-w-prose" />}>
-        <ChargingIntro />
-      </Suspense>
-      */}
-
       {/*
         The map runs edge to edge under the title, and the price tiles are
         pulled up over its lower edge. `-mt-24 md:-mt-80` must match
@@ -185,18 +176,7 @@ export default function ChargingPage({ searchParams }: PageProps) {
         <ChargingEmptyState />
       </Suspense>
 
-      <Hairline />
-
-      <Suspense fallback={null}>
-        <ChargingQuestions />
-      </Suspense>
-
-      <RelatedLinks
-        links={[
-          { href: "/cars/electric-vehicles", label: "Electric vehicles" },
-          { href: "/cars", label: "New registrations" },
-        ]}
-      />
+      <SourceNote>Source: LTA DataMall EV Charging Points.</SourceNote>
     </OverviewPage>
   );
 }

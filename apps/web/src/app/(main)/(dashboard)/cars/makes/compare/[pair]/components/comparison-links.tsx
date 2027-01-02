@@ -23,12 +23,10 @@ export async function pairNames(
  * section.
  */
 export async function ComparisonLinks({
-  eyebrow,
   link,
   pairs,
   title,
 }: {
-  eyebrow: string;
   link?: { href: string; label: string };
   pairs: readonly ComparePair[];
   title: string;
@@ -46,7 +44,7 @@ export async function ComparisonLinks({
 
   return (
     <section className="flex flex-col gap-4">
-      <SectionHead eyebrow={eyebrow} link={link} title={title} />
+      <SectionHead link={link} title={title} />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {links.map(({ names, slug }) =>
           names ? (

@@ -9,8 +9,8 @@ type CategoryKey<T extends string> = T extends `Category ${infer Key}`
 /**
  * The categories the page reports on, derived from the query's list so the two
  * cannot drift. To bring Categories C and D back, widen
- * `PQP_REPORTED_CATEGORIES` in `queries/coe/pqp/overview.ts` — this, the tabs
- * and every table follow from it.
+ * `PQP_REPORTED_CATEGORIES` in `queries/coe/pqp/overview.ts` — every
+ * table follows from it.
  */
 export type PQPCategoryKey = CategoryKey<
   (typeof PQP_REPORTED_CATEGORIES)[number]
@@ -29,9 +29,6 @@ export type PQPTerm = (typeof PQP_TERMS)[number];
 const PQP_TREND_VIEWS = ["rate", "renewals"] as const;
 
 export const searchParams = {
-  category: parseAsStringLiteral(PQP_CATEGORY_KEYS).withDefault(
-    PQP_CATEGORY_KEYS[0],
-  ),
   term: parseAsStringLiteral(PQP_TERMS).withDefault("10"),
   trend: parseAsStringLiteral(PQP_TREND_VIEWS).withDefault("rate"),
 };

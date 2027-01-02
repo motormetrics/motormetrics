@@ -9,10 +9,9 @@ import {
   premiumAxisTicks,
   toCategoryKey,
 } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
+import { historyCaption } from "@web/app/(main)/(dashboard)/coe/components/overview-figures";
 import { coeOverviewSearchParams } from "@web/app/(main)/(dashboard)/coe/components/search-params";
 import {
-  type CategoryMove,
-  coeCaption,
   exerciseName,
   signed,
 } from "@web/app/(main)/(dashboard)/components/market-copy";
@@ -80,13 +79,6 @@ export async function CoePremiumsFigure() {
     return null;
   }
 
-  const moves: CategoryMove[] = tiles.map((tile) => ({
-    change: tile.change,
-    isHigh: tile.premium >= tile.high,
-    isLow: tile.premium <= tile.low,
-    key: tile.key,
-    premium: tile.premium,
-  }));
   const first = tiles[0];
 
   return (
@@ -96,7 +88,6 @@ export async function CoePremiumsFigure() {
       id="coe-premiums"
     >
       <SectionHead
-        caption={coeCaption(moves, EXERCISES)}
         link={{ href: "/coe", label: "COE bidding results" }}
         title={
           <span id="coe-premiums-heading">
@@ -144,13 +135,6 @@ export async function CoePremiumsFigure() {
           </li>
         ))}
       </ul>
-      <SourceNote>
-        Source: LTA via DataMall · Quota premium at the close of the latest
-        exercise. Each bar runs from the low to the high of the last {EXERCISES}{" "}
-        exercises, {formatMonthLabel(first.start.month)} to{" "}
-        {formatMonthLabel(first.latest.month)}. Select a category to open its
-        results.
-      </SourceNote>
     </section>
   );
 }
@@ -196,7 +180,6 @@ export async function RenewalFigure() {
       id="renewal"
     >
       <SectionHead
-        caption="What renewing costs, for 10 years or 5."
         link={{ href: "/coe/pqp", label: "PQP rates" }}
         title={
           <span id="renewal-heading">
@@ -251,10 +234,6 @@ export async function RenewalFigure() {
           </Table.Content>
         </Table.ScrollContainer>
       </Table>
-      <SourceNote>
-        Source: LTA. A 5-year renewal costs half the PQP. LTA publishes no PQP
-        for Category E.
-      </SourceNote>
     </section>
   );
 }
@@ -282,8 +261,6 @@ export async function CarCategoriesTrendFigure() {
     second: premiumB.get(`${exercise.month}:${exercise.biddingNo}`),
     title: formatExercise(exercise),
   }));
-  const first = window[0];
-  const latest = window[window.length - 1];
 
   return (
     <section
@@ -304,8 +281,11 @@ export async function CarCategoriesTrendFigure() {
         <LegendItem className="bg-chart-4" label="Category B premium" />
       </div>
       <PremiumTrendChart
-        ariaLabel={`Category A and Category B premiums, ${exerciseName(first)} to ${exerciseName(latest)}`}
         data={data}
+        label={[
+          historyCaption("Category A", window),
+          historyCaption("Category B", categoryB.slice(-EXERCISES)),
+        ].join(" ")}
         name="Category A premium"
         secondName="Category B premium"
         ticks={premiumAxisTicks(
@@ -314,11 +294,7 @@ export async function CarCategoriesTrendFigure() {
           ),
         )}
       />
-      <SourceNote>
-        Source: LTA via DataMall · Quota premium at the close of each exercise,{" "}
-        {exerciseName(first)} to {exerciseName(latest)}. The axis spans the
-        data, not zero.
-      </SourceNote>
+      <SourceNote>Axis does not start at zero.</SourceNote>
     </section>
   );
 }

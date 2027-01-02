@@ -1,4 +1,7 @@
-import { summariseMake } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/summary";
+import {
+  describeStanding,
+  summariseMake,
+} from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/summary";
 import { describe, expect, it } from "vitest";
 
 const figures = {
@@ -90,5 +93,28 @@ describe("summariseMake", () => {
     expect(
       summariseMake({ ...figures, count: 0, yearToDate: 0 }),
     ).toBeUndefined();
+  });
+});
+
+describe("describeStanding", () => {
+  it("should give the share of new cars and the rank", () => {
+    expect(describeStanding({ count: 2684, marketCount: 49717, rank: 5 })).toBe(
+      "5.4% of new cars · 5th-most of any make",
+    );
+    expect(
+      describeStanding({ count: 12297, marketCount: 49717, rank: 1 }),
+    ).toBe("24.7% of new cars · most of any make");
+  });
+
+  it("should leave out the rank when it is not known", () => {
+    expect(describeStanding({ count: 965, marketCount: 49717 })).toBe(
+      "1.9% of new cars",
+    );
+  });
+
+  it("should not round a small share down to zero", () => {
+    expect(describeStanding({ count: 3, marketCount: 49717, rank: 55 })).toBe(
+      "Under 0.1% of new cars · 55th-most of any make",
+    );
   });
 });

@@ -100,20 +100,40 @@ async function PriceSwitches({ searchParams }: PriceListProps) {
 }
 
 async function PriceRows({ searchParams }: PriceListProps) {
-  const [{ district, order, power }, { observedAt }] = await Promise.all([
-    loadSearchParams(searchParams),
-    getChargingStats(),
+  const [{ district, order, power }, { observedAt, stats }] = await Promise.all(
+    [loadSearchParams(searchParams), getChargingStats()],
+  );
+  const scoped = { district: district || undefined, observedAt };
+  // The tiles' rates as well, from the same cached entries, so the note covers
+  // a $0.00 in a tile when the list shows none.
+  const [locations, cheapestDc, cheapestAc] = await Promise.all([
+    getEvChargingPriceRankings({ ...scoped, order, powerRating: power }),
+    getEvChargingPriceRankings({
+      ...scoped,
+      order: "cheapest",
+      powerRating: "DC",
+    }),
+    getEvChargingPriceRankings({
+      ...scoped,
+      order: "cheapest",
+      powerRating: "AC",
+    }),
   ]);
-  const locations = await getEvChargingPriceRankings({
-    powerRating: power,
-    order,
-    district: district || undefined,
-    observedAt,
-  });
+  const showsZeroRate =
+    stats?.medianPerKwh === 0 ||
+    [...locations, cheapestDc[0], cheapestAc[0]].some(
+      (location) => location?.pricePerKwh === 0,
+    );
   const scope = getPostalDistrict(district)?.name ?? "Singapore";
 
   return (
     <>
+      {showsZeroRate ? (
+        <Typography.Paragraph color="muted" size="xs">
+          {ZERO_RATE_DISCLAIMER}
+        </Typography.Paragraph>
+      ) : null}
+
       {locations.length === 0 ? (
         <Typography.Paragraph color="muted" size="sm">
           No {power} chargers with a per-kWh price in {scope} yet.
@@ -130,15 +150,6 @@ async function PriceRows({ searchParams }: PriceListProps) {
           ))}
         </ol>
       )}
-
-      <Typography.Paragraph color="muted" size="xs">
-        Per-kWh rates from LTA DataMall · {scope}
-      </Typography.Paragraph>
-      {locations.some((location) => location.pricePerKwh === 0) ? (
-        <Typography.Paragraph color="muted" size="xs">
-          {ZERO_RATE_DISCLAIMER}
-        </Typography.Paragraph>
-      ) : null}
     </>
   );
 }

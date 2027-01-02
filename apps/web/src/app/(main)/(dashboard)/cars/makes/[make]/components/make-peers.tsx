@@ -1,25 +1,26 @@
 import { cn, Skeleton } from "@heroui/react";
 import { NumberValue } from "@heroui-pro/react";
 import { slugify } from "@motormetrics/utils/slugify";
-import type { MakeSectionProps } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/make-report";
+import type {
+  MakeReportData,
+  MakeSectionProps,
+} from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/make-report";
 import {
   BarHeader,
   BarRow,
 } from "@web/app/(main)/(dashboard)/cars/makes/components/bar-row";
 import { MakeAvatar } from "@web/components/shared/make-avatar";
-import { SectionHead, SourceNote } from "@web/components/shared/overview";
+import { SectionHead } from "@web/components/shared/overview";
 import Link from "next/link";
-import { Suspense } from "react";
-
-async function PeersCaption({ report }: Pick<MakeSectionProps, "report">) {
-  const { periodCaption } = await report;
-
-  return `${periodCaption} · all fuel types`;
-}
 
 /** One bar per make against the leader, the current make picked out. */
-async function PeerRows({ make, report }: MakeSectionProps) {
-  const { logoUrlBySlug, peers } = await report;
+function PeerRows({
+  make,
+  report: { logoUrlBySlug, peers },
+}: {
+  make: string;
+  report: MakeReportData;
+}) {
   const peerLeader = peers[0]?.count ?? 0;
 
   return (
@@ -68,9 +69,8 @@ async function PeerRows({ make, report }: MakeSectionProps) {
 }
 
 /**
- * The largest makes in the period, the current make always among them. The
- * heading and the note are in the static shell; the caption and the bars wait
- * behind their own boundaries.
+ * The largest makes in the period, the current make among them when it
+ * registered any.
  */
 export function MakePeers({ make, report }: MakeSectionProps) {
   return (
@@ -78,22 +78,18 @@ export function MakePeers({ make, report }: MakeSectionProps) {
       <SectionHead
         caption={
           // A non-breaking space holds the caption's line until it arrives.
-          <Suspense fallback={"\u00a0"}>
-            <PeersCaption report={report} />
-          </Suspense>
+          report ? `${report.periodCaption} · all fuel types` : "\u00a0"
         }
         link={{ href: "/cars/makes", label: "All makes" }}
         title="Against other makes"
       />
       <div className="flex flex-col">
-        <Suspense fallback={<Skeleton className="h-56 w-full" />}>
+        {report ? (
           <PeerRows make={make} report={report} />
-        </Suspense>
+        ) : (
+          <Skeleton className="h-56 w-full" />
+        )}
       </div>
-      <SourceNote>
-        The largest makes by registrations in the period, always including{" "}
-        {make}.
-      </SourceNote>
     </section>
   );
 }

@@ -9,7 +9,7 @@ import {
 } from "@web/app/(main)/(dashboard)/cars/arf/components/arf-rates";
 import { axisTicks } from "@web/app/(main)/(dashboard)/components/overview-series";
 import { LegendItem } from "@web/components/shared/legend-item";
-import { SectionHead, SourceNote } from "@web/components/shared/overview";
+import { SectionHead } from "@web/components/shared/overview";
 import { compactCurrency } from "@web/utils/formatting/chart-axis";
 
 /** One bar: a schedule's ARF on the entered OMV. */
@@ -23,9 +23,9 @@ interface ScheduleRow {
 }
 
 /**
- * Figure 1: the ARF on the entered OMV under each schedule LTA has applied, on
- * one zero-based scale, with the selected schedule in the darker shade. The
- * pair to the PARF page's old-against-new comparison.
+ * The ARF on the entered OMV under each schedule LTA has applied, on one
+ * zero-based scale, with the selected schedule in the darker shade. The pair to
+ * the PARF page's old-against-new comparison.
  */
 export function ArfSchedules({
   omv,
@@ -50,17 +50,15 @@ export function ArfSchedules({
     zero: true,
   });
   const [current, ...earlier] = rows;
-  // "A $100,000 OMV pays $200,000 on the current tiers (From Feb 2023),
+  // For screen readers: "A $100,000 OMV pays $200,000 on the current tiers (From Feb 2023),
   // against $160,000 (Feb 2022 to Feb 2023) and $152,000 (Before Feb 2022)."
-  const caption = `A ${formatCurrency(omv)} OMV pays ${formatCurrency(current.value)} on the current tiers (${current.label}), against ${earlier
+  const label = `A ${formatCurrency(omv)} OMV pays ${formatCurrency(current.value)} on the current tiers (${current.label}), against ${earlier
     .map(({ label, value }) => `${formatCurrency(value)} (${label})`)
     .join(" and ")}.`;
 
   return (
     <section className="flex scroll-mt-20 flex-col gap-4" id="arf-schedules">
       <SectionHead
-        caption={caption}
-        eyebrow="Figure 1 · Current and earlier tiers"
         title="ARF on this OMV under each schedule"
         trailing={
           <>
@@ -70,10 +68,12 @@ export function ArfSchedules({
         }
       />
       <BarChart
+        aria-label={label}
         data={rows}
         height={rows.length * 56 + 28}
         layout="vertical"
         margin={{ bottom: 0, left: 0, right: 16, top: 0 }}
+        role="group"
       >
         <BarChart.Grid horizontal={false} />
         <BarChart.XAxis
@@ -123,10 +123,6 @@ export function ArfSchedules({
           }}
         />
       </BarChart>
-      <SourceNote>
-        Source: LTA · Bars start at $0 on a shared scale. Schedules are keyed to
-        when the car&apos;s COE was obtained.
-      </SourceNote>
     </section>
   );
 }

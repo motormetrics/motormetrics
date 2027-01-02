@@ -1,15 +1,9 @@
 import { slugify } from "@motormetrics/utils/slugify";
+import { TableDisclosure } from "@web/app/(main)/(dashboard)/cars/makes/compare/[pair]/components/disclosure";
 import { ConcentrationCard } from "@web/app/(main)/(dashboard)/cars/makes/components/concentration-card";
-import { ElectricOnlyMakes } from "@web/app/(main)/(dashboard)/cars/makes/components/electric-only-makes";
-import { FastestGrowing } from "@web/app/(main)/(dashboard)/cars/makes/components/fastest-growing";
-import { MakesLead } from "@web/app/(main)/(dashboard)/cars/makes/components/makes-head";
 import { MakesIndex } from "@web/app/(main)/(dashboard)/cars/makes/components/makes-index";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
-import {
-  Hairline,
-  OverviewGrid,
-  SectionHead,
-} from "@web/components/shared/overview";
+import { Hairline } from "@web/components/shared/overview";
 import { StructuredData } from "@web/components/structured-data";
 import { SITE_URL } from "@web/config";
 import { generateItemListSchema } from "@web/lib/metadata";
@@ -37,20 +31,15 @@ async function MakesItemList() {
 }
 
 /**
- * Every make as a plain link. The index above only shows makes with
- * registrations in the selected period, so this keeps a link in the HTML to
- * the pages of makes no longer sold.
+ * Every make as a plain link, closed by default. The index above only shows
+ * makes with registrations in the selected period, so this keeps a link in the
+ * HTML to the pages of makes no longer sold.
  */
-async function MakesDirectory() {
+export async function MakesDirectory() {
   const makes = await getDistinctMakes();
 
   return (
-    <section className="flex flex-col gap-4">
-      <SectionHead
-        caption={`${makes.length} makes`}
-        eyebrow="Directory"
-        title="Every make, A to Z"
-      />
+    <TableDisclosure title={`All ${makes.length} makes`}>
       <ul className="flex flex-wrap gap-x-4 gap-y-2">
         {makes.map(({ make }) => (
           <li key={make}>
@@ -63,15 +52,14 @@ async function MakesDirectory() {
           </li>
         ))}
       </ul>
-    </section>
+    </TableDisclosure>
   );
 }
 
 /**
- * The sections the artboard draws, beside the right sidebar. Neither is
- * wrapped whole in a Suspense boundary: they keep their headings in the static
- * shell and hold their own boundaries around the parts that wait on the search
- * params.
+ * The share bar, the ranked list and the directory. None is wrapped whole in a
+ * Suspense boundary: the headings and the directory stay in the static shell,
+ * and boundaries sit around the parts that wait on the search params.
  */
 export function MakesContentSection({
   searchParams,
@@ -91,46 +79,6 @@ export function MakesContentSection({
       <SectionErrorBoundary title="Makes list unavailable">
         <MakesIndex searchParams={searchParams} />
       </SectionErrorBoundary>
-    </>
-  );
-}
-
-/**
- * What the page had before and the artboard leaves out: the summary, the
- * movers, the electric-only makes and the directory. Rendered the
- * full width, below the sidebar.
- */
-export function MakesSecondarySection({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
-  return (
-    <>
-      <section className="flex flex-col gap-2">
-        <SectionErrorBoundary title="Makes summary unavailable">
-          <MakesLead />
-        </SectionErrorBoundary>
-      </section>
-
-      <Hairline />
-
-      <section className="flex flex-col gap-6">
-        <SectionHead
-          eyebrow="Movers and electric vehicles"
-          title="Fastest growing, and electric-only makes"
-        />
-        <OverviewGrid>
-          <SectionErrorBoundary title="Movers unavailable">
-            <FastestGrowing searchParams={searchParams} />
-          </SectionErrorBoundary>
-          <SectionErrorBoundary title="Electric-only makes unavailable">
-            <ElectricOnlyMakes />
-          </SectionErrorBoundary>
-        </OverviewGrid>
-      </section>
-
-      <Hairline />
 
       <SectionErrorBoundary title="Makes directory unavailable">
         <MakesDirectory />

@@ -126,7 +126,6 @@ export async function loadDeregistrationsReport(
         color: details?.color ?? "var(--muted)",
         count,
         description: details?.description ?? "—",
-        label: details?.label ?? category,
         share: percentageOf(count, total),
         yearAgoChange:
           yearAgoCount > 0

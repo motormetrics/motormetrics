@@ -43,10 +43,17 @@ describe("ShareColumns", () => {
 
   it("should draw the selected month in the darker series", async () => {
     const screen = await render(
-      <ShareColumns columns={columns} ticks={[0, 10, 20, 30, 40]} />,
+      <ShareColumns
+        columns={columns}
+        label="Electric share"
+        ticks={[0, 10, 20, 30, 40]}
+      />,
       { wrapper },
     );
 
+    await expect
+      .element(screen.getByRole("group", { name: "Electric share" }))
+      .toBeInTheDocument();
     await vi.waitFor(() =>
       expect(
         screen.container.querySelectorAll(
@@ -65,6 +72,7 @@ describe("ShareColumns", () => {
           { ...second, label: "", year: "" },
           { ...third, label: "Oct", year: "2025" },
         ]}
+        label="Electric share"
         ticks={[0, 10, 20, 30, 40]}
       />,
       { wrapper },
@@ -84,7 +92,11 @@ describe("ShareColumns", () => {
 
   it("should move the page to the month behind the column that was clicked", async () => {
     const screen = await render(
-      <ShareColumns columns={columns} ticks={[0, 10, 20, 30, 40]} />,
+      <ShareColumns
+        columns={columns}
+        label="Electric share"
+        ticks={[0, 10, 20, 30, 40]}
+      />,
       { wrapper },
     );
 

@@ -70,7 +70,7 @@ export function ARFCalculator() {
         amountHeading="ARF"
         figures={figures}
         labelHeading="OMV band"
-        note="How this is calculated: each band of the OMV is charged at its own rate, and the bands are added up, before any VES or EEAI rebate or surcharge. Estimates only, not financial advice."
+        note="How this is calculated: each band of the OMV is charged at its own rate, and the bands are added up, before any VES or EEAI rebate or surcharge. Estimates only, not financial advice. MotorMetrics is not affiliated with LTA; check your figures on OneMotoring."
         rows={rows}
       >
         <NumberField

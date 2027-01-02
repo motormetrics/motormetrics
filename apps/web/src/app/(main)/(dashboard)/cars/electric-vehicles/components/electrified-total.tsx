@@ -3,13 +3,6 @@ import {
   loadEvMonth,
   type SelectionProps,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-report";
-import { mixCaption } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-summary";
-
-export async function MixCaption({ selection }: SelectionProps) {
-  const data = await loadEvMonth(await selection);
-
-  return data ? mixCaption(data.split, data.point.month, data.total) : null;
-}
 
 /**
  * The month's new cars by fuel type as a ruled list, each with its count and

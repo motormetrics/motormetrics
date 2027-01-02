@@ -1,101 +1,77 @@
-import { Skeleton, Typography } from "@heroui/react";
+import { Skeleton } from "@heroui/react";
 import { TwoShadeTrendChart } from "@web/app/(main)/(dashboard)/cars/components/two-shade-trend-chart";
-import type { MakeSectionProps } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/make-report";
+import type {
+  MakeReportData,
+  MakeSectionProps,
+} from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/make-report";
 import { periodLabel } from "@web/app/(main)/(dashboard)/cars/makes/[make]/components/period";
 import { axisTicks } from "@web/app/(main)/(dashboard)/components/overview-series";
-import { SectionHead, SourceNote } from "@web/components/shared/overview";
+import { SectionHead } from "@web/components/shared/overview";
 import {
   formatChartMonth,
   formatMonthLabel,
 } from "@web/utils/dates/format-month";
-import { Suspense } from "react";
 
-type ReportProps = Pick<MakeSectionProps, "report">;
-
-/** " Electric" after the make in the title, when a fuel type is selected. */
-async function TrendFuelType({ report }: ReportProps) {
-  const { fuelType } = await report;
-
-  return fuelType ? ` ${fuelType}` : null;
-}
-
-async function TrendCaption({ report }: ReportProps) {
-  const { month, seriesRange } = await report;
-
-  return `${periodLabel(month, seriesRange)} · hover or tap a bar for its value`;
-}
-
-/** The chart, the selected month darker, with its note and the summary line. */
-async function TrendFigure({ make, report }: MakeSectionProps) {
-  const { fuelType, month, series, summary } = await report;
+/** The chart, the selected month darker. */
+function TrendFigure({
+  report: { month, series, seriesRange },
+  title,
+}: {
+  report: MakeReportData;
+  title: string;
+}) {
+  const peak = series.reduce((best, row) =>
+    row.count > best.count ? row : best,
+  );
+  const selected = series.find((row) => row.month === month)?.count ?? 0;
 
   return (
-    <>
-      <TwoShadeTrendChart
-        data={series.map(({ count, month: seriesMonth }, index) => {
-          const isSelected = seriesMonth === month;
-          return {
-            count,
-            earlier: isSelected ? 0 : count,
-            label: formatChartMonth(seriesMonth),
-            latest: isSelected ? count : 0,
-            title: formatMonthLabel(seriesMonth),
-            year:
-              index === 0 || seriesMonth.endsWith("-01")
-                ? seriesMonth.slice(0, 4)
-                : "",
-          };
-        })}
-        height={220}
-        maxBarSize={40}
-        thinTicks
-        ticks={axisTicks(
-          series.map(({ count }) => count),
-          { zero: true },
-        )}
-        tooltipLabel="Registrations"
-      />
-      <SourceNote>
-        New car registrations, {make}
-        {fuelType ? `, ${fuelType} only.` : ", all fuel types."}
-      </SourceNote>
-      {summary ? (
-        <Typography.Paragraph className="tabular-nums" color="muted" size="sm">
-          {summary}
-        </Typography.Paragraph>
-      ) : null}
-    </>
+    <TwoShadeTrendChart
+      data={series.map(({ count, month: seriesMonth }, index) => {
+        const isSelected = seriesMonth === month;
+        return {
+          count,
+          earlier: isSelected ? 0 : count,
+          label: formatChartMonth(seriesMonth),
+          latest: isSelected ? count : 0,
+          title: formatMonthLabel(seriesMonth),
+          year:
+            index === 0 || seriesMonth.endsWith("-01")
+              ? seriesMonth.slice(0, 4)
+              : "",
+        };
+      })}
+      height={220}
+      label={`${title}, ${periodLabel(month, seriesRange)}. They peaked at ${peak.count.toLocaleString("en-SG")} in ${formatMonthLabel(peak.month)}; ${formatMonthLabel(month)} had ${selected.toLocaleString("en-SG")}.`}
+      maxBarSize={40}
+      thinTicks
+      ticks={axisTicks(
+        series.map(({ count }) => count),
+        { zero: true },
+      )}
+      tooltipLabel="Registrations"
+    />
   );
 }
 
-/**
- * The make's registrations by month. The heading is in the static shell; the
- * caption and the chart follow the period and fuel type, so each waits behind
- * its own boundary.
- */
+/** The make's registrations by month. */
 export function MakeTrend({ make, report }: MakeSectionProps) {
+  const title = `${make}${report?.fuelType ? ` ${report.fuelType}` : ""} registrations by month`;
+
   return (
     <section className="flex min-w-0 flex-col gap-4" id="make-trend">
       <SectionHead
         caption={
           // A non-breaking space holds the caption's line until it arrives.
-          <Suspense fallback={" "}>
-            <TrendCaption report={report} />
-          </Suspense>
+          report ? periodLabel(report.month, report.seriesRange) : "\u00a0"
         }
-        title={
-          <>
-            {make}
-            <Suspense fallback={null}>
-              <TrendFuelType report={report} />
-            </Suspense>{" "}
-            registrations by month
-          </>
-        }
+        title={title}
       />
-      <Suspense fallback={<Skeleton className="h-72 w-full" />}>
-        <TrendFigure make={make} report={report} />
-      </Suspense>
+      {report ? (
+        <TrendFigure report={report} title={title} />
+      ) : (
+        <Skeleton className="h-56 w-full" />
+      )}
     </section>
   );
 }

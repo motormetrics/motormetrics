@@ -4,6 +4,7 @@ import {
   loadShareHistory,
   type SelectionProps,
 } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-report";
+import { shareCaption } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/components/ev-summary";
 import {
   type ShareColumn,
   ShareColumns,
@@ -42,6 +43,7 @@ async function Columns({ selection }: SelectionProps) {
   return (
     <ShareColumns
       columns={columns}
+      label={shareCaption(months) ?? "Electric share of new cars by month"}
       ticks={axisTicks(
         columns.map((column) => column.share),
         { zero: true },

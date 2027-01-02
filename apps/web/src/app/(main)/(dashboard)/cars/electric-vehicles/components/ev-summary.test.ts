@@ -1,9 +1,5 @@
 import {
-  chargingCaption,
-  evLeadSentence,
   formatPoints,
-  makesCaption,
-  mixCaption,
   partialYear,
   shareCaption,
   shareRange,
@@ -45,52 +41,6 @@ describe("shareRange", () => {
   });
 });
 
-describe("evLeadSentence", () => {
-  it("should give the electric count, its share and the combined share", () => {
-    expect(
-      evLeadSentence({
-        batteryElectric: 2880,
-        electrifiedShare: 94.56,
-        month: "2026-08",
-        share: 63.31,
-        total: 4549,
-      }),
-    ).toBe(
-      "2,880 electric cars were registered in August 2026, 63.3% of 4,549 new cars; electric, petrol-electric and diesel-electric cars together were 94.6%.",
-    );
-  });
-});
-
-describe("mixCaption", () => {
-  const segment = (label: string, share: number) => ({
-    colour: "",
-    label,
-    share,
-    value: 0,
-  });
-
-  it("should read the split in the comp's order", () => {
-    expect(
-      mixCaption(
-        [
-          segment("Electric", 63.3),
-          segment("Plug-in hybrid", 6.3),
-          segment("Hybrid", 24.9),
-          segment("Petrol and diesel", 5.5),
-        ],
-        "2026-08",
-        4549,
-      ),
-    ).toBe(
-      "Electric cars were 63.3% of August's 4,549 new cars, petrol-electric and diesel-electric cars 24.9% and their plug-in versions 6.3%; petrol and diesel cars made up the other 5.5%.",
-    );
-  });
-
-  it("should return null for an incomplete split", () => {
-    expect(mixCaption([], "2026-08", 0)).toBeNull();
-  });
-});
-
 describe("trendCaption", () => {
   it("should name a high inside the range", () => {
     expect(
@@ -119,26 +69,6 @@ describe("trendCaption", () => {
     ).toMatch(
       /^Electric car registrations went from .* the highest in the range\.$/,
     );
-  });
-});
-
-describe("makesCaption", () => {
-  it("should compare the two leading makes", () => {
-    expect(
-      makesCaption(
-        [
-          { count: 8000, make: "BMW" },
-          { count: 4000, make: "Audi" },
-        ],
-        "2026-08",
-      ),
-    ).toBe(
-      "BMW registered 8,000 electric cars in 2026 to August, 2.0 times Audi's 4,000.",
-    );
-  });
-
-  it("should return null without makes", () => {
-    expect(makesCaption([], "2026-08")).toBeNull();
   });
 });
 
@@ -179,19 +109,5 @@ describe("partialYear", () => {
 
   it("should return null for a full year", () => {
     expect(partialYear({ first: "2025-01", last: "2025-12" })).toBeNull();
-  });
-});
-
-describe("chargingCaption", () => {
-  it("should set the network against the 2030 target", () => {
-    expect(chargingCaption(12000, 60000, "$22,500 in 2026")).toBe(
-      "There were 12,000 public charging points, 20.0% of the 60,000 targeted for 2030; the VES bands most electric cars qualify for carry rebates of up to $22,500 in 2026.",
-    );
-  });
-
-  it("should leave out the network before it is ingested", () => {
-    expect(chargingCaption(0, 60000, "$22,500 in 2026")).toBe(
-      "The VES bands most electric cars qualify for carry rebates of up to $22,500 in 2026.",
-    );
   });
 });

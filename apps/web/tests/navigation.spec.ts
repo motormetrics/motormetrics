@@ -2,12 +2,6 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Public navigation", () => {
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      window.localStorage.setItem(
-        "motormetrics:notification-prompt-dismissed",
-        "true",
-      );
-    });
     await page.goto("/");
   });
 

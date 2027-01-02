@@ -64,6 +64,22 @@ describe("loadRegistrationsReport", () => {
     expect(report).toMatchObject({ fuelType: "Electric", value: 4 });
   });
 
+  it("should treat the latest year as part-way for a fuel type last seen earlier", async () => {
+    vi.mocked(getMonthlyRegistrationTotalsByFuelType).mockResolvedValueOnce([
+      { month: "2025-06", total: 1 },
+    ]);
+
+    const report = await loadRegistrationsReport(
+      Promise.resolve({ fuelType: "Electric" }),
+    );
+
+    expect(report).toMatchObject({
+      isYearToDate: true,
+      latestMonth: "2025-06",
+      year: 2026,
+    });
+  });
+
   it("should fall back to every fuel type for an unknown one", async () => {
     const report = await loadRegistrationsReport(
       Promise.resolve({ fuelType: "junk" }),

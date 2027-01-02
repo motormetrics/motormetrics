@@ -29,16 +29,19 @@ interface TickProps {
  * Closing premiums per exercise, one line per selected category, on a shared
  * axis that spans the data rather than zero: over a year the premiums move a
  * few percent an exercise, and a zero base flattens them. A longer period can
- * still reach zero, so the section's source note says which it is.
+ * still reach zero, so the panel notes when it does not.
  */
 export function ResultsChart({
   categories,
   data,
+  label,
   tickMonths,
   ticks,
 }: {
   categories: COECategory[];
   data: ResultsPoint[];
+  /** The chart as a sentence, for screen readers. */
+  label: string;
   /** Months between x ticks, on first exercises. */
   tickMonths: number;
   /** Ticks from `axisTicks`, not anchored at zero. */
@@ -53,9 +56,11 @@ export function ResultsChart({
 
   return (
     <LineChart
+      aria-label={label}
       data={data}
       height={320}
       margin={{ bottom: 0, left: 0, right: 16, top: 12 }}
+      role="group"
     >
       <LineChart.Grid vertical={false} />
       <LineChart.XAxis

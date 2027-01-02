@@ -1,9 +1,9 @@
 import { NumberValue } from "@heroui-pro/react";
 import type { PopulationEntity } from "@web/app/(main)/(dashboard)/cars/annual/population-series";
-import { SectionHead, SourceNote } from "@web/components/shared/overview";
+import { SectionHead } from "@web/components/shared/overview";
 
 /** Years of the electric run-up listed under the headline figure. */
-export const FLEET_YEARS = 4;
+const FLEET_YEARS = 4;
 
 /**
  * How much of the car population is electric at the latest year end, and how
@@ -12,12 +12,9 @@ export const FLEET_YEARS = 4;
  */
 export function ElectricFleet({
   entity,
-  linked = true,
   years,
 }: {
   entity: PopulationEntity;
-  /** The link out to the electric vehicles page; that page itself omits it. */
-  linked?: boolean;
   years: string[];
 }) {
   const electric = entity.electric.at(-1) ?? 0;
@@ -37,11 +34,6 @@ export function ElectricFleet({
     <section className="flex min-w-0 flex-col gap-4">
       <SectionHead
         caption="31 December each year"
-        link={
-          linked
-            ? { href: "/cars/electric-vehicles", label: "All electric data" }
-            : undefined
-        }
         title={`Electric ${name} on the road`}
       />
 
@@ -95,11 +87,6 @@ export function ElectricFleet({
           ))}
         </ul>
       </div>
-
-      <SourceNote>
-        Electric {name} on the road at 31 December, {rows[0]?.year} to{" "}
-        {rows[lastIndex]?.year}. Bars share one zero-based scale.
-      </SourceNote>
     </section>
   );
 }

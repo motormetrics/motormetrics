@@ -39,9 +39,12 @@ interface TickProps {
  */
 export function ShareColumns({
   columns,
+  label,
   ticks,
 }: {
   columns: ShareColumn[];
+  /** The share over time in a sentence, for screen readers. */
+  label: string;
   /** Zero-based ticks from `axisTicks`. */
   ticks: number[];
 }) {
@@ -65,10 +68,12 @@ export function ShareColumns({
 
   return (
     <BarChart
+      aria-label={label}
       className={isPending ? "opacity-70" : undefined}
       data={columns}
       height={300}
       margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
+      role="group"
     >
       <BarChart.Grid vertical={false} />
       <BarChart.XAxis

@@ -30,25 +30,17 @@ export function PopulationByYear({
     };
   });
   const ticks = axisTicks(entity.series, { zero: false });
-  const step = (ticks[1] ?? 0) - (ticks[0] ?? 0);
-  const name = entity.name.toLowerCase();
+  const title = `${entity.name} on the road by year, ${years[0]} to ${years.at(-1)}`;
 
   return (
     <section className="flex min-w-0 scroll-mt-4 flex-col gap-4" id="vp-trend">
-      <SectionHead
-        caption={describePopulationTrend(entity, years)}
-        eyebrow="Figure 1 · Trend"
-        title={`${entity.name} on the road by year, ${years[0]} to ${years.at(-1)}`}
+      <SectionHead title={title} />
+      <PopulationChart
+        data={data}
+        label={describePopulationTrend(entity, years) ?? title}
+        ticks={ticks}
       />
-      <PopulationChart data={data} ticks={ticks} />
-      <SourceNote>
-        Source: LTA via DataMall · {entity.name} registered at 31 December each
-        year. Y-axis does not start at zero
-        {step > 0
-          ? `; gridlines every ${step.toLocaleString("en-SG")} ${name}`
-          : ""}
-        . Hover or tap for values.
-      </SourceNote>
+      <SourceNote>Axis does not start at zero</SourceNote>
     </section>
   );
 }

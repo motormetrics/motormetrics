@@ -45,13 +45,16 @@ const formatChange = (change: number, year: string): string =>
  *
  * Adapted from the home page's EV share chart. The y-axis spans the data, not
  * zero — the population moves by a few percent a year on a base of six
- * figures — and the section's source note says so.
+ * figures — and the note under the chart says so.
  */
 export function PopulationChart({
   data,
+  label,
   ticks,
 }: {
   data: PopulationPoint[];
+  /** The trend in a sentence, for screen readers. */
+  label: string;
   /** Ticks from `axisTicks`, not anchored at zero. */
   ticks: number[];
 }) {
@@ -59,9 +62,11 @@ export function PopulationChart({
 
   return (
     <AreaChart
+      aria-label={label}
       data={data}
       height={320}
       margin={{ bottom: 0, left: 0, right: 56, top: 12 }}
+      role="group"
     >
       <AreaChart.Grid
         horizontal={({ index, x1, x2, y1, y2 }: GridLineProps) => (

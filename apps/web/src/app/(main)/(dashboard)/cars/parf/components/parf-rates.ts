@@ -8,9 +8,9 @@ export interface AgeBracket {
 /**
  * The rebate schedule either side of Budget 2026.
  *
- * A plain module rather than a constant inside the calculator: the comparison
- * table is a server component, and every export of a `"use client"` module
- * crosses the boundary as a client reference rather than as its value.
+ * A plain module rather than a constant inside the calculator: the social
+ * video scenes read it on the server, and every export of a `"use client"`
+ * module crosses the boundary as a client reference rather than as its value.
  */
 export const AGE_BRACKETS: AgeBracket[] = [
   { key: "0", label: "5 years or younger", newRate: 0.3, oldRate: 0.75 },
@@ -24,6 +24,33 @@ export const AGE_BRACKETS: AgeBracket[] = [
 
 export const OLD_CAP = 60_000;
 export const NEW_CAP = 30_000;
+
+/**
+ * The rebate schedules, by when the car's COE was obtained, newest first.
+ * Before the 2nd February 2023 exercise the rebate had no cap.
+ */
+export const PARF_SCHEDULES = [
+  { cap: NEW_CAP, key: "2026", label: "From 2nd Feb 2026 exercise" },
+  { cap: OLD_CAP, key: "2023", label: "2nd Feb 2023 to 1st Feb 2026" },
+  { cap: null, key: "pre-2023", label: "Before 2nd Feb 2023 exercise" },
+] as const;
+
+export type ParfSchedule = (typeof PARF_SCHEDULES)[number];
+
+export const scheduleRate = (bracket: AgeBracket, { key }: ParfSchedule) =>
+  key === "2026" ? bracket.newRate : bracket.oldRate;
+
+/** The rebate on an ARF under one schedule, up to its cap if it has one. */
+export function scheduleRebate(
+  arf: number,
+  bracket: AgeBracket,
+  schedule: ParfSchedule,
+): number {
+  return Math.min(
+    arf * scheduleRate(bracket, schedule),
+    schedule.cap ?? Number.POSITIVE_INFINITY,
+  );
+}
 
 export interface ParfResult {
   newCapped: boolean;
@@ -49,19 +76,6 @@ export function calculateParf(arf: number, bracket: AgeBracket): ParfResult {
     oldUncapped,
     shortfall: oldRebate - newRebate,
   };
-}
-
-/**
- * The cut in percentage points across the brackets that pay a rebate, as one
- * figure when every bracket falls by the same amount, otherwise `null`.
- */
-export function uniformRateCut(brackets: readonly AgeBracket[]): number | null {
-  const cuts = new Set(
-    brackets
-      .filter(({ oldRate }) => oldRate > 0)
-      .map(({ newRate, oldRate }) => Math.round((oldRate - newRate) * 100)),
-  );
-  return cuts.size === 1 ? [...cuts][0] : null;
 }
 
 /** Whole Singapore dollars, as the calculator's money fields show them. */

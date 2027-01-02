@@ -1,6 +1,7 @@
 import { Typography } from "@heroui/react";
+import { groupByExercise } from "@web/app/(main)/(dashboard)/coe/components/coe-exercise-utils";
 import { DataSourcesSection } from "@web/app/(main)/(site)/learn/components/data-sources-section";
-import { FAQ_SECTIONS } from "@web/app/(main)/(site)/learn/components/faq-data";
+import { buildFaqSections } from "@web/app/(main)/(site)/learn/components/faq-data";
 import { FAQSection } from "@web/app/(main)/(site)/learn/components/faq-section";
 import { GLOSSARY_CATEGORIES } from "@web/app/(main)/(site)/learn/components/glossary-data";
 import { GlossarySection } from "@web/app/(main)/(site)/learn/components/glossary-section";
@@ -22,6 +23,7 @@ import {
   baseTwitter,
   learnCardImages,
 } from "@web/lib/metadata/social";
+import { getCoeResults } from "@web/queries/coe";
 import type { Metadata } from "next";
 import type { WebPage, WithContext } from "schema-dts";
 
@@ -56,7 +58,8 @@ const JUMP_LINKS = [
   { href: "#data-sources", label: "Where the data comes from" },
 ];
 
-export default function LearnPage() {
+export default async function LearnPage() {
+  const faqSections = buildFaqSections(groupByExercise(await getCoeResults()));
   const structuredData: WithContext<WebPage> = {
     "@context": "https://schema.org",
     "@type": "WebPage",
@@ -70,7 +73,7 @@ export default function LearnPage() {
     },
   };
 
-  const faqSchema = generateFAQPageSchema(FAQ_SECTIONS);
+  const faqSchema = generateFAQPageSchema(faqSections);
   const glossarySchema = generateDefinedTermSetSchema(GLOSSARY_CATEGORIES);
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: "Home", path: "/" },
@@ -91,8 +94,8 @@ export default function LearnPage() {
       />
 
       <OverviewPage className="gap-8 max-md:gap-6">
-        {/* The head, then the links down the page. Everything on this page
-            is fixed content, so all of it is in the static shell. */}
+        {/* The head, then the links down the page. The page is fixed
+            content and cached figures, so all of it is in the static shell. */}
         <div className="flex flex-col gap-4">
           <HeadTitle
             eyebrow="Guides"
@@ -135,7 +138,7 @@ export default function LearnPage() {
         <Hairline />
         <GlossarySection />
         <Hairline />
-        <FAQSection />
+        <FAQSection sections={faqSections} />
         <Hairline />
         <DataSourcesSection />
         <RelatedLinks

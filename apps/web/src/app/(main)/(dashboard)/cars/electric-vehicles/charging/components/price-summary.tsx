@@ -1,8 +1,5 @@
 import { Card, Skeleton, Typography } from "@heroui/react";
-import {
-  getChargingStats,
-  ZERO_RATE_DISCLAIMER,
-} from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/price-stats";
+import { getChargingStats } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/components/price-stats";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/search-params";
 import { siteTitle } from "@web/app/(main)/(dashboard)/cars/electric-vehicles/charging/utils/describe-connectors";
 import { getPostalDistrict } from "@web/config/postal-districts";
@@ -24,7 +21,8 @@ function PriceTile({
 }: {
   label: string;
   price: number | null;
-  caption: string;
+  /** The site charging the rate; the median has none. */
+  caption?: string;
 }) {
   return (
     <Card className="gap-1 p-6">
@@ -35,13 +33,9 @@ function PriceTile({
         {price == null ? "–" : `$${price.toFixed(2)}`}
         <span className="font-semibold text-base text-muted">/kWh</span>
       </span>
-      <Typography.Paragraph color="muted" size="sm" className="truncate">
-        {caption}
-      </Typography.Paragraph>
-      {/* Inside the tile, not under the row: below the tiles is the map. */}
-      {price === 0 ? (
-        <Typography.Paragraph color="muted" size="xs">
-          {ZERO_RATE_DISCLAIMER}
+      {caption ? (
+        <Typography.Paragraph color="muted" size="sm" className="truncate">
+          {caption}
         </Typography.Paragraph>
       ) : null}
     </Card>
@@ -123,17 +117,9 @@ async function PriceTiles({ searchParams }: PriceSummaryProps) {
         price={cheapestAc?.pricePerKwh ?? null}
       />
       <PriceTile
-        caption={`Singapore median across ${(stats?.locations ?? 0).toLocaleString("en-SG")} locations`}
-        label="Typical rate"
+        label="Typical rate · Singapore"
         price={stats?.medianPerKwh ?? null}
       />
-      {/* Moved into each $0.00 tile: under the tiles this sat on the map.
-      {cheapestDc?.pricePerKwh === 0 || cheapestAc?.pricePerKwh === 0 ? (
-        <Typography.Paragraph className="md:col-span-3" color="muted" size="xs">
-          {ZERO_RATE_DISCLAIMER}
-        </Typography.Paragraph>
-      ) : null}
-      */}
     </>
   );
 }

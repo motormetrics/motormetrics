@@ -27,7 +27,7 @@ export function ShareTable({
       <Table.ScrollContainer>
         <Table.Content
           aria-label={ariaLabel}
-          className="min-w-max tabular-nums"
+          className="tabular-nums md:min-w-max"
         >
           <Table.Header>
             <Table.Column isRowHeader>{firstColumn}</Table.Column>

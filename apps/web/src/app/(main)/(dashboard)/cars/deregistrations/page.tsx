@@ -1,32 +1,24 @@
-import { Skeleton, Typography } from "@heroui/react";
+import { Skeleton } from "@heroui/react";
 import {
   DeregistrationsHero,
-  DeregistrationsLead,
   ReportMonth,
 } from "@web/app/(main)/(dashboard)/cars/deregistrations/components/deregistrations-head";
-import {
-  DeregistrationsAbout,
-  DeregistrationsReport,
-} from "@web/app/(main)/(dashboard)/cars/deregistrations/components/deregistrations-report";
-import { DEREGISTRATIONS_FAQS } from "@web/app/(main)/(dashboard)/cars/deregistrations/components/faq-data";
+import { DeregistrationsReport } from "@web/app/(main)/(dashboard)/cars/deregistrations/components/deregistrations-report";
 import { loadDeregistrationsReport } from "@web/app/(main)/(dashboard)/cars/deregistrations/components/report-data";
 import { loadSearchParams } from "@web/app/(main)/(dashboard)/cars/deregistrations/search-params";
 import { SectionErrorBoundary } from "@web/components/error-boundary";
 import { MonthSelect } from "@web/components/shared/month-select";
-import { Hairline, OverviewPage } from "@web/components/shared/overview";
-import { PageFaq } from "@web/components/shared/page-faq";
-import { PageHead } from "@web/components/shared/page-head";
 import {
-  PageBody,
-  RelatedLinks,
-  ScopeControl,
-} from "@web/components/shared/page-layout";
+  Hairline,
+  OverviewPage,
+  SectionLink,
+  SourceNote,
+} from "@web/components/shared/overview";
+import { PageHead } from "@web/components/shared/page-head";
+import { PageBody, ScopeControl } from "@web/components/shared/page-layout";
 import { StructuredData } from "@web/components/structured-data";
 import { SITE_TITLE, SITE_URL } from "@web/config";
-import {
-  generateBreadcrumbSchema,
-  generateFAQPageSchema,
-} from "@web/lib/metadata";
+import { generateBreadcrumbSchema } from "@web/lib/metadata";
 import { baseOpenGraph, baseTwitter } from "@web/lib/metadata/social";
 import {
   fetchMonthsForDeregistrations,
@@ -117,22 +109,9 @@ export default function DeregistrationsPage({ searchParams }: PageProps) {
       />
 
       <PageBody>
-        <section className="flex flex-col gap-4">
-          <SectionErrorBoundary title="Deregistrations summary unavailable">
-            <DeregistrationsHero report={report} />
-          </SectionErrorBoundary>
-          {/* The boundary sits outside the paragraph: the skeleton is a div,
-              which a paragraph cannot hold. */}
-          <Suspense fallback={<Skeleton className="h-12 w-full" />}>
-            <Typography.Paragraph className="max-w-prose tabular-nums">
-              <DeregistrationsLead report={report} />
-            </Typography.Paragraph>
-          </Suspense>
-          <Typography.Paragraph color="muted" size="sm">
-            Source: LTA via DataMall. Scrapped or exported, by the COE category
-            the quota returns to.
-          </Typography.Paragraph>
-        </section>
+        <SectionErrorBoundary title="Deregistrations summary unavailable">
+          <DeregistrationsHero report={report} />
+        </SectionErrorBoundary>
 
         <Hairline />
 
@@ -140,28 +119,13 @@ export default function DeregistrationsPage({ searchParams }: PageProps) {
           <DeregistrationsReport report={report} />
         </SectionErrorBoundary>
 
-        <Hairline />
-
-        <DeregistrationsAbout />
-
-        <Hairline />
-
-        <StructuredData
-          data={{
-            "@context": "https://schema.org",
-            ...generateFAQPageSchema([{ items: DEREGISTRATIONS_FAQS }]),
-          }}
-        />
-        <PageFaq faqs={DEREGISTRATIONS_FAQS} />
+        <div className="flex flex-wrap items-center gap-4">
+          <SourceNote>Source: LTA via DataMall.</SourceNote>
+          <SectionLink href="/learn/check-parf-rebate">
+            How to check your PARF rebate
+          </SectionLink>
+        </div>
       </PageBody>
-
-      <RelatedLinks
-        links={[
-          { href: "/cars", label: "New registrations" },
-          { href: "/cars/annual", label: "Vehicle population" },
-          { href: "/cars/parf", label: "PARF calculator" },
-        ]}
-      />
     </OverviewPage>
   );
 }

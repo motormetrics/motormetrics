@@ -16,7 +16,7 @@ import { Suspense } from "react";
 const LEADERBOARD_SIZE = 6;
 
 /** Electric car registrations by make, year to date at the selected month. */
-export async function loadEvMakes({
+async function loadEvMakes({
   latestMonth,
   month,
 }: Pick<EvSelection, "latestMonth" | "month">) {
@@ -83,7 +83,7 @@ async function Leaderboard({ selection }: SelectionProps) {
   );
 }
 
-/** Figure 4's body: the year's leading electric makes. */
+/** The year's leading electric makes. */
 export function EvLeaderboard({ selection }: SelectionProps) {
   return (
     <div className="flex flex-col">

@@ -1,10 +1,7 @@
 import { Skeleton, Typography } from "@heroui/react";
 import { NumberValue } from "@heroui-pro/react";
 import type { ReportProps } from "@web/app/(main)/(dashboard)/cars/deregistrations/components/report-data";
-import {
-  leadSentence,
-  rangeStats,
-} from "@web/app/(main)/(dashboard)/cars/deregistrations/components/summary";
+import { rangeStats } from "@web/app/(main)/(dashboard)/cars/deregistrations/components/summary";
 import { RangeBar } from "@web/components/shared/range-bar";
 import { RangeFigure, RangeHero } from "@web/components/shared/range-hero";
 import {
@@ -40,7 +37,11 @@ async function HeroFigures({ report }: ReportProps) {
     total,
   } = await report;
   if (total === 0) {
-    return null;
+    return (
+      <Typography.Paragraph>
+        No deregistration data available for {formatMonthLabel(month)}.
+      </Typography.Paragraph>
+    );
   }
 
   const difference = total - priorTotal;
@@ -105,15 +106,5 @@ export function DeregistrationsHero({ report }: ReportProps) {
         <HeroFigures report={report} />
       </Suspense>
     </RangeHero>
-  );
-}
-
-/** The lead under the hero, from the month's largest category. */
-export async function DeregistrationsLead({ report }: ReportProps) {
-  const { categories, change, month, total } = await report;
-
-  return (
-    leadSentence(categories, total, month, change) ??
-    `No deregistration data available for ${formatMonthLabel(month)}.`
   );
 }

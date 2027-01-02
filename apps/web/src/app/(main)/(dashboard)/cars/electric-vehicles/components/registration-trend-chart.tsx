@@ -45,10 +45,13 @@ const DOT_LIMIT = 12;
  */
 export function RegistrationTrendChart({
   data,
+  label,
   range,
   ticks,
 }: {
   data: RegistrationTrendPoint[];
+  /** The trend in a sentence, for screen readers. */
+  label: string;
   range: Range;
   /** Zero-based ticks from `axisTicks`. */
   ticks: number[];
@@ -62,9 +65,11 @@ export function RegistrationTrendChart({
 
   return (
     <AreaChart
+      aria-label={label}
       data={data}
       height={300}
       margin={{ bottom: 0, left: 0, right: 64, top: 12 }}
+      role="group"
     >
       <defs>
         <linearGradient id="evTrendFill" x1="0" x2="0" y1="0" y2="1">

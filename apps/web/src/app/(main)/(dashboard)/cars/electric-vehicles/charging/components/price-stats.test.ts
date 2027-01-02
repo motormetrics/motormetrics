@@ -5,7 +5,7 @@ import {
 import { connector } from "@web/queries/ev-charging/fixtures";
 
 describe("deriveChargingStats", () => {
-  it("should count connectors, locations, DC sites and operators", () => {
+  it("should count connectors and locations and take the median rate", () => {
     const stats = deriveChargingStats([
       connector({ operator: "Op A", connectors: 4 }),
       connector({
@@ -24,20 +24,15 @@ describe("deriveChargingStats", () => {
     expect(stats).toEqual({
       connectors: 6,
       locations: 3,
-      dcLocations: 1,
-      operators: 2,
-      cheapestAc: 0.7,
-      cheapestDc: 0.5,
       medianPerKwh: 0.7,
     });
   });
 
-  it("should ignore hourly tariffs and return nulls without prices", () => {
+  it("should ignore hourly tariffs and return no median without prices", () => {
     const stats = deriveChargingStats([
       connector({ price: 2, priceType: "$/h" }),
     ]);
 
-    expect(stats.cheapestAc).toBeNull();
     expect(stats.medianPerKwh).toBeNull();
   });
 

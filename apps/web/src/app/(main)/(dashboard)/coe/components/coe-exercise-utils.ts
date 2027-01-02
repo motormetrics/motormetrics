@@ -17,7 +17,7 @@ export const COE_CATEGORIES: COECategory[] = [
   "Category E",
 ];
 
-/** The one-line note under each category name in the "All categories" table. */
+/** The one-line note under each category name. */
 export const CATEGORY_DESCRIPTIONS: Record<COECategory, string> = {
   "Category A": "Cars up to 1,600cc and 130bhp",
   "Category B": "Cars above 1,600cc or 130bhp",
@@ -143,28 +143,6 @@ export function summariseByYear(exercises: CoeExercise[]): CoeYear[] {
   })).sort((first, second) => second.year.localeCompare(first.year));
 }
 
-/**
- * The exercise with the highest closing premium per category. The earliest
- * exercise wins a tie, so the record names when the high was first set.
- */
-export function recordHighs(
-  exercises: CoeExercise[],
-): Partial<Record<COECategory, CoeExercise>> {
-  const highs: Partial<Record<COECategory, CoeExercise>> = {};
-
-  for (const exercise of exercises) {
-    for (const category of COE_CATEGORIES) {
-      const premium = exercise.results[category]?.premium;
-      const record = highs[category]?.results[category]?.premium;
-      if (premium !== undefined && (record === undefined || premium > record)) {
-        highs[category] = exercise;
-      }
-    }
-  }
-
-  return highs;
-}
-
 const ORDINALS = ["first", "second", "third"];
 
 /** `1` → "first". Falls back to the bare number for an unexpected round. */
@@ -219,8 +197,7 @@ const MIN_SINCE_EXERCISES = 6;
 
 /**
  * One category's move in the latest exercise, e.g. "Cat A rose $4,611 to
- * $130,001, its highest since Sep 2025". Plain text under the category table gives
- * search engines the result as a sentence, not only as chart and table cells.
+ * $130,001, its highest since Sep 2025".
  */
 export function describePremiumMove(
   exercises: CoeExercise[],
@@ -262,44 +239,18 @@ export function describePremiumMove(
 }
 
 /**
- * The summary line under the "All categories" table, e.g. "First bidding,
- * October 2026: Cat A rose …; Cat B fell …." Cat A and B carry most searches.
+ * The summary line under the category cards on /coe, e.g. "Cat A rose …; Cat B
+ * fell …." The page head names the exercise.
  */
 export function summariseExercise(
   exercises: CoeExercise[],
 ): string | undefined {
-  const latest = exercises.at(-1);
   const moves = (["Category A", "Category B"] as const).flatMap((category) => {
     const move = describePremiumMove(exercises, category);
     return move ? [move] : [];
   });
 
-  return latest && moves.length > 0
-    ? `${formatExercise(latest)}: ${moves.join("; ")}.`
-    : undefined;
-}
-
-/**
- * The summary line under the premium chart on `/coe/premiums`, e.g. "Second
- * bidding, September 2026: Cat B rose …." The history is one category's
- * exercises, oldest first, up to the exercise the page shows.
- */
-export function summariseCategoryExercise(
-  history: (CategoryFigures & { biddingNo: number; month: string })[],
-  category: COECategory,
-): string | undefined {
-  const latest = history.at(-1);
-  const move = describePremiumMove(
-    history.map(({ biddingNo, month, ...figures }) => ({
-      biddingNo,
-      key: `${month}:${biddingNo}`,
-      month,
-      results: { [category]: figures },
-    })),
-    category,
-  );
-
-  return latest && move ? `${formatExercise(latest)}: ${move}.` : undefined;
+  return moves.length > 0 ? `${moves.join("; ")}.` : undefined;
 }
 
 /** "up $4,200 on September", "down $900 on September" or "level with September". */
@@ -310,34 +261,6 @@ const describeChange = (current: number, previous: number, against: string) => {
   }
   return `${difference > 0 ? "up" : "down"} ${formatCurrency(Math.abs(difference))} on ${against}`;
 };
-
-/**
- * The summary line under the yearly averages on `/coe/results`, e.g. "2026
- * average: Cat A $105,100, up $8,200 on 2025's $96,900; Cat B …." Takes years
- * newest first, as `summariseByYear` returns them.
- */
-export function summariseYears(years: CoeYear[]): string | undefined {
-  const [current, previous] = years;
-  const averages = (["Category A", "Category B"] as const).flatMap(
-    (category) => {
-      const average = current?.categories[category]?.average;
-      if (average === undefined) {
-        return [];
-      }
-      const label = `${category.replace("Category", "Cat")} ${formatCurrency(average)}`;
-      const prior = previous?.categories[category]?.average;
-      return prior === undefined
-        ? [label]
-        : [
-            `${label}, ${describeChange(average, prior, `${previous.year}'s ${formatCurrency(prior)}`)}`,
-          ];
-    },
-  );
-
-  return current && averages.length > 0
-    ? `${current.year} average: ${averages.join("; ")}.`
-    : undefined;
-}
 
 /**
  * The summary line under the PQP rates table, e.g. "October 2026 PQP for a
@@ -455,57 +378,11 @@ export function premiumAxisTicks(values: number[]): number[] {
   );
 }
 
-export interface BidsAgainstQuotaRow {
-  bids: number;
-  /** Bid bar width, as a percentage of the shared scale. */
-  bidWidth: number;
-  category: COECategory;
-  /** Bids beyond the quota; 0 when bids fall short of it. */
-  overflow: number;
-  quota: number;
-  /** Quota span width, as a percentage of the shared scale. */
-  quotaWidth: number;
-  /** Bids per COE to 2 decimal places, e.g. "1.67". */
-  ratio: string;
-}
-
-/**
- * Bids and quota per category for one exercise, on one zero-based scale set
- * by the largest figure in the exercise, so every bar reads against the same
- * axis and no quota span runs past the track.
- */
-export function bidsAgainstQuota(exercise: CoeExercise): BidsAgainstQuotaRow[] {
-  const figures = COE_CATEGORIES.map((category) => ({
-    bids: exercise.results[category]?.bidsReceived ?? 0,
-    category,
-    quota: exercise.results[category]?.quota ?? 0,
-  }));
-  const scale = Math.max(
-    ...figures.flatMap((figure) => [figure.bids, figure.quota]),
-    1,
-  );
-
-  return figures.map(({ bids, category, quota }) => ({
-    bidWidth: (bids / scale) * 100,
-    bids,
-    category,
-    overflow: Math.max(bids - quota, 0),
-    quota,
-    quotaWidth: (quota / scale) * 100,
-    ratio: (quota > 0 ? bids / quota : 0).toFixed(2),
-  }));
-}
-
-/** Successful bids as a percentage of bids received; 0 when none were received. */
-export function successRate(bidsSuccess: number, bidsReceived: number): number {
-  return bidsReceived > 0 ? (bidsSuccess / bidsReceived) * 100 : 0;
-}
-
 /**
  * The exercise that follows the given one: the second round of the same month,
  * or the first round of the next month.
  *
- * Derived from the data rather than from the calendar, so the PQP section's
+ * Derived from the data rather than from the calendar, so the page foot's
  * "next exercise" note needs no current-time read (see `components/footer.tsx`).
  */
 export function nextExercise(exercise: { biddingNo: number; month: string }): {

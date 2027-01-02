@@ -54,7 +54,8 @@ const formatChange = (change: number): string =>
   `${change < 0 ? "−" : "+"}${Math.abs(change * 100).toFixed(1)}% vs previous exercise`;
 
 /**
- * The full-width premium history, one line per selected category's exercises.
+ * The full-width premium history: one line, or two when a second category is
+ * paired with the first.
  *
  * Pro's chart rather than hand-rolled SVG: this one carries axes, gridlines and
  * a tooltip, which is the boundary set in `apps/web/AGENTS.md`.
@@ -68,17 +69,20 @@ const formatChange = (change: number): string =>
 export function PremiumTrendChart({
   data,
   domain,
-  label = "Premium",
-  pairedLabel,
+  label,
+  name = "Premium",
+  pairedName,
   tickMonths,
   ticks,
 }: {
   data: PremiumPoint[];
   domain?: [number, number];
+  /** The chart as a sentence, for screen readers. */
+  label: string;
   /** The series name in the tooltip. */
-  label?: string;
+  name?: string;
   /** Names the `pairedPremium` line; without it only `premium` is drawn. */
-  pairedLabel?: string;
+  pairedName?: string;
   /**
    * Months between x ticks, on first exercises; 12 or more shows years only.
    * Recharts drops any that would collide on a narrow chart. Without it
@@ -119,10 +123,12 @@ export function PremiumTrendChart({
 
   return (
     <AreaChart
+      aria-label={label}
       className="[&_.recharts-cartesian-axis-tick-value]:text-xs"
       data={data}
       height={CHART_HEIGHT}
       margin={{ bottom: 0, left: 0, right: 84, top: CHART_TOP }}
+      role="group"
     >
       <defs>
         <linearGradient id="coePremiumFill" x1="0" x2="0" y1="0" y2="1">
@@ -221,12 +227,12 @@ export function PremiumTrendChart({
           )
         }
         fill="url(#coePremiumFill)"
-        name={label}
+        name={name}
         stroke="var(--chart-1)"
         strokeWidth={3}
         type="monotone"
       />
-      {pairedLabel ? (
+      {pairedName ? (
         <AreaChart.Area
           dataKey="pairedPremium"
           dot={({ cx, cy, index }: PointProps) => {
@@ -236,7 +242,7 @@ export function PremiumTrendChart({
               cy !== undefined &&
               pairedPremium !== undefined ? (
               <g key="paired-last-point">
-                <circle cx={cx} cy={cy} fill="var(--chart-2)" r={4} />
+                <circle cx={cx} cy={cy} fill="var(--chart-4)" r={4} />
                 <text
                   className="fill-foreground font-semibold text-xs tabular-nums"
                   dominantBaseline="middle"
@@ -251,8 +257,8 @@ export function PremiumTrendChart({
             );
           }}
           fill="none"
-          name={pairedLabel}
-          stroke="var(--chart-2)"
+          name={pairedName}
+          stroke="var(--chart-4)"
           strokeWidth={3}
           type="monotone"
         />
@@ -269,15 +275,15 @@ export function PremiumTrendChart({
               <ChartTooltip.Header>{point.title}</ChartTooltip.Header>
               <ChartTooltip.Item>
                 <ChartTooltip.Indicator color="var(--chart-1)" />
-                <ChartTooltip.Label>{label}</ChartTooltip.Label>
+                <ChartTooltip.Label>{name}</ChartTooltip.Label>
                 <ChartTooltip.Value>
                   {formatCurrency(point.premium)}
                 </ChartTooltip.Value>
               </ChartTooltip.Item>
-              {pairedLabel && point.pairedPremium !== undefined ? (
+              {pairedName && point.pairedPremium !== undefined ? (
                 <ChartTooltip.Item>
-                  <ChartTooltip.Indicator color="var(--chart-2)" />
-                  <ChartTooltip.Label>{pairedLabel}</ChartTooltip.Label>
+                  <ChartTooltip.Indicator color="var(--chart-4)" />
+                  <ChartTooltip.Label>{pairedName}</ChartTooltip.Label>
                   <ChartTooltip.Value>
                     {formatCurrency(point.pairedPremium)}
                   </ChartTooltip.Value>
