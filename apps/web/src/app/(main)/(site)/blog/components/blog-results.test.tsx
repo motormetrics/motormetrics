@@ -147,4 +147,22 @@ describe("BlogResults", () => {
         ],
       ]);
   });
+
+  it("should record a slow similar search as soon as its posts arrive", async () => {
+    // Answers after the search has already settled.
+    fetchMock.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return Response.json(["parf"]);
+    });
+    const screen = await renderResults("scrap value");
+
+    await expect
+      .poll(() => titles(screen), { timeout: 4000 })
+      .toEqual(["PARF rebates explained"]);
+    await expect
+      .poll(() => vi.mocked(posthog.capture).mock.calls.length, {
+        timeout: 500,
+      })
+      .toBe(1);
+  });
 });

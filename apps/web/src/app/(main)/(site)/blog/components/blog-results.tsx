@@ -34,6 +34,7 @@ export function BlogResults({
 }: Pick<BlogListProps, "categories" | "posts" | "trends">) {
   const [value] = useQueryState("q", blogSearchParams.q);
   const [similar, setSimilar] = useState<SimilarPosts>();
+  const [settledQuery, setSettledQuery] = useState("");
 
   const query = value.trim();
   const needle = query.toLowerCase();
@@ -87,21 +88,28 @@ export function BlogResults({
     : matches;
   const resultCount = results.length;
 
+  // Timed from the last keystroke, apart from the results, so waiting for
+  // similar posts does not delay the event past the reader opening one.
   useEffect(() => {
-    if (!query || isSearching) {
+    const timer = setTimeout(() => setSettledQuery(query), SEARCH_SETTLED_MS);
+
+    return () => {
+      clearTimeout(timer);
+      setSettledQuery("");
+    };
+  }, [query]);
+
+  useEffect(() => {
+    if (!query || settledQuery !== query || isSearching) {
       return;
     }
 
-    const timer = setTimeout(() => {
-      posthog.capture("blog_searched", {
-        match: needsSimilar ? "similar" : "text",
-        query,
-        result_count: resultCount,
-      });
-    }, SEARCH_SETTLED_MS);
-
-    return () => clearTimeout(timer);
-  }, [isSearching, needsSimilar, query, resultCount]);
+    posthog.capture("blog_searched", {
+      match: needsSimilar ? "similar" : "text",
+      query,
+      result_count: resultCount,
+    });
+  }, [isSearching, needsSimilar, query, resultCount, settledQuery]);
 
   return (
     <BlogList
