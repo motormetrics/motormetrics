@@ -2,6 +2,7 @@
 
 import { Accordion, Typography } from "@heroui/react";
 import { ChevronDown } from "lucide-react";
+import posthog from "posthog-js";
 
 export interface Faq {
   answer: string;
@@ -34,7 +35,15 @@ export function PageFaq({ faqs, expandFirst = false }: PageFaqProps) {
         variant="surface"
       >
         {faqs.map(({ answer, question }) => (
-          <Accordion.Item id={question} key={question}>
+          <Accordion.Item
+            id={question}
+            key={question}
+            onExpandedChange={(isExpanded) => {
+              if (isExpanded) {
+                posthog.capture("faq_opened", { question });
+              }
+            }}
+          >
             <Accordion.Heading>
               <Accordion.Trigger>
                 {question}

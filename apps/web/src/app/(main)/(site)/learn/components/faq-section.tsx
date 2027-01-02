@@ -3,6 +3,7 @@
 import { Accordion, Typography } from "@heroui/react";
 import type { FAQSectionData } from "@web/app/(main)/(site)/learn/components/faq-data";
 import { SectionHead, SourceNote } from "@web/components/shared/overview";
+import posthog from "posthog-js";
 
 /**
  * The questions, laid out like the glossary: the head above the groups, which
@@ -34,7 +35,14 @@ export function FAQSection({ sections }: { sections: FAQSectionData[] }) {
             </span>
             <Accordion>
               {section.items.map(({ answer, question }) => (
-                <Accordion.Item key={question}>
+                <Accordion.Item
+                  key={question}
+                  onExpandedChange={(isExpanded) => {
+                    if (isExpanded) {
+                      posthog.capture("faq_opened", { question });
+                    }
+                  }}
+                >
                   <Accordion.Heading>
                     <Accordion.Trigger>
                       {question}

@@ -6,10 +6,14 @@ import {
 } from "@web/app/(main)/(site)/blog/components/blog-list";
 import { blogSearchParams } from "@web/app/(main)/(site)/blog/search-params";
 import { useQueryState } from "nuqs";
+import posthog from "posthog-js";
 import { useEffect, useState } from "react";
 
 /** How long typing has to stop before the server is asked for similar posts. */
 const TYPING_PAUSE_MS = 500;
+
+/** How long a search has to stand before it counts as one the reader meant. */
+const SEARCH_SETTLED_MS = 1500;
 
 interface SimilarPosts {
   ids: string[];
@@ -81,6 +85,23 @@ export function BlogResults({
         (id) => posts.find((post) => post.id === id) ?? [],
       )
     : matches;
+  const resultCount = results.length;
+
+  useEffect(() => {
+    if (!query || isSearching) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      posthog.capture("blog_searched", {
+        match: needsSimilar ? "similar" : "text",
+        query,
+        result_count: resultCount,
+      });
+    }, SEARCH_SETTLED_MS);
+
+    return () => clearTimeout(timer);
+  }, [isSearching, needsSimilar, query, resultCount]);
 
   return (
     <BlogList

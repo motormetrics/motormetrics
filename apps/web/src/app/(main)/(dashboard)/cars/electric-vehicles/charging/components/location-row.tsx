@@ -13,6 +13,7 @@ import { districtForPostalCode } from "@web/config/postal-districts";
 import type { EvChargingLocation } from "@web/queries/ev-charging";
 import { ChevronRight } from "lucide-react";
 import { useQueryState } from "nuqs";
+import posthog from "posthog-js";
 import type { ReactNode } from "react";
 
 /**
@@ -40,6 +41,11 @@ export function LocationRow({
       <button
         className="flex w-full cursor-pointer items-center gap-4 rounded-xl text-left transition-colors hover:bg-default/60"
         onClick={() => {
+          posthog.capture("charging_site_selected", {
+            district: district?.slug ?? null,
+            operator: location.operator,
+            source: "list",
+          });
           setSite(location.locationId);
           document
             .getElementById(MAP_ANCHOR_ID)
