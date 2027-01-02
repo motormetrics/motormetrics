@@ -113,9 +113,7 @@ export async function FuelTable({ searchParams }: ReportProps) {
       // The column runs to the latest month whichever month is selected, so an
       // earlier year is the whole of it.
       yearLabel={
-        report.latestMonth.startsWith(`${report.year}-`)
-          ? `${report.year} to date`
-          : `All of ${report.year}`
+        report.isYearToDate ? `${report.year} to date` : `All of ${report.year}`
       }
     />
   );

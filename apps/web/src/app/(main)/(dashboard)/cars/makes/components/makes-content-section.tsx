@@ -35,7 +35,7 @@ async function MakesItemList() {
  * makes with registrations in the selected period, so this keeps a link in the
  * HTML to the pages of makes no longer sold.
  */
-async function MakesDirectory() {
+export async function MakesDirectory() {
   const makes = await getDistinctMakes();
 
   return (

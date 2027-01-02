@@ -68,9 +68,8 @@ export const loadRegistrationsReport = cache(
     );
     const year = Number(month.slice(0, 4));
     // The whole of an earlier year, or the latest year so far.
-    const yearEnd = newestMonth.startsWith(`${year}-`)
-      ? newestMonth
-      : `${year}-12`;
+    const isYearToDate = newestMonth.startsWith(`${year}-`);
+    const yearEnd = isYearToDate ? newestMonth : `${year}-12`;
 
     const [
       yearlyTotals,
@@ -116,6 +115,7 @@ export const loadRegistrationsReport = cache(
       comparison,
       fuelType,
       history,
+      isYearToDate,
       latestMonth,
       month,
       previousValue,
